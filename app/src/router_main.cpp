@@ -2132,6 +2132,17 @@ namespace
                     const auto* source = sourceChannels (r.sourceIndex);
                     if (source == nullptr)
                         continue;
+                    float panL = 1.0f, panR = 1.0f;
+                    if (source->size() == 1 && b->channels > 1
+                        && r.sourceIndex >= 0 && r.sourceIndex < (int) sources.size())
+                    {
+                        // Pan lives on the source.  A stereo source is panned in
+                        // its own buffer, but a mono source is duplicated by the
+                        // channel map, so pan has to be applied per output side.
+                        const float p = juce::jlimit (-1.0f, 1.0f, sources[(size_t) r.sourceIndex]->livePan.load());
+                        panL = p > 0.0f ? 1.0f - p : 1.0f;
+                        panR = p < 0.0f ? 1.0f + p : 1.0f;
+                    }
                     for (int destCh = 0; destCh < b->channels; ++destCh)
                     {
                         const int srcCh = destCh < (int) r.channelMap.size()
@@ -2140,7 +2151,7 @@ namespace
                             continue;
                         const auto& src = (*source)[(size_t) srcCh];
                         auto& dst = b->mix[(size_t) destCh];
-                        const float gain = destCh == 1 ? r.gainR : r.gainL;
+                        const float gain = destCh == 1 ? r.gainR * panR : r.gainL * panL;
                         for (int i = 0; i < n; ++i)
                             dst[(size_t) i] += src[(size_t) i] * gain;
                     }
@@ -2224,6 +2235,14 @@ namespace
                         if (! sourceSolo)
                             continue;
                     }
+                    float panL = 1.0f, panR = 1.0f;
+                    if (source->size() == 1 && d->channels > 1
+                        && r.sourceIndex >= 0 && r.sourceIndex < (int) sources.size())
+                    {
+                        const float p = juce::jlimit (-1.0f, 1.0f, sources[(size_t) r.sourceIndex]->livePan.load());
+                        panL = p > 0.0f ? 1.0f - p : 1.0f;
+                        panR = p < 0.0f ? 1.0f + p : 1.0f;
+                    }
                     for (int destCh = 0; destCh < d->channels; ++destCh)
                     {
                         const int srcCh = destCh < (int) r.channelMap.size()
@@ -2232,7 +2251,7 @@ namespace
                             continue;
                         const auto& src = (*source)[(size_t) srcCh];
                         auto& dst = d->mix[(size_t) destCh];
-                        const float gain = destCh == 1 ? r.gainR : r.gainL;
+                        const float gain = destCh == 1 ? r.gainR * panR : r.gainL * panL;
                         for (int i = 0; i < n; ++i)
                             dst[(size_t) i] += src[(size_t) i] * gain;
                     }

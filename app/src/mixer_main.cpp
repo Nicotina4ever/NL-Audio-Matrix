@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <algorithm>
+#include <array>
 #include <map>
 #include <memory>
 #include <vector>
@@ -74,9 +75,18 @@ static juce::String channelRangeText (int first, int count)
     return juce::String (first + 1) + "-" + juce::String (first + count);
 }
 
-static float dbToGain (float db)
+static float gainToDb (float gain)
 {
-    return db <= -100.0f ? 0.0f : std::pow (10.0f, db / 20.0f);
+    return gain <= 0.0f ? -100.0f : 20.0f * std::log10 (gain);
+}
+static float meterNormFromDb (float db)
+{
+    // Meter bars follow a dB scale.  A linear amplitude bar hides ordinary
+    // speech at -30 dBFS in the first 3 % of its height, which reads as a
+    // dead input indicator.  60 dB below full scale is the bar floor.
+    if (db <= -60.0f)
+        return 0.0f;
+    return juce::jlimit (0.0f, 1.0f, (db + 60.0f) / 60.0f);
 }
 
 // Palette derived from the NL Voice logo: deep violet-black surfaces,
@@ -1222,7 +1232,13 @@ public:
 
         fader.setSliderStyle (juce::Slider::LinearVertical);
         fader.setRange (-60.0, 12.0, 0.1);
-        fader.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        fader.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 64, 16);
+        fader.setTextValueSuffix (" dB");
+        fader.textFromValueFunction = [] (double v)
+        {
+            return (v > 0.0 ? "+" : "") + juce::String (v, 1);
+        };
+        fader.setDoubleClickReturnValue (true, 0.0);
         fader.setValue (source.gainDb, juce::dontSendNotification);
         fader.setColour (juce::Slider::thumbColourId, colAccent());
         fader.setColour (juce::Slider::trackColourId, colAccentDark());
@@ -1236,7 +1252,8 @@ public:
         };
         addAndMakeVisible (fader);
 
-        addAndMakeVisible (meter);
+        addAndMakeVisible (meterL);
+        addAndMakeVisible (meterR);
         gainLabel.setFont (uiFont (10.5f));
         gainLabel.setColour (juce::Label::textColourId, colText());
         gainLabel.setJustificationType (juce::Justification::centred);
@@ -1258,9 +1275,26 @@ public:
 
         pan.setSliderStyle (juce::Slider::LinearHorizontal);
         pan.setRange (-1.0, 1.0, 0.01);
-        pan.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        pan.setTextBoxStyle (juce::Slider::TextBoxRight, false, 52, 16);
         pan.setValue (source.pan, juce::dontSendNotification);
-        pan.setTooltip ("Pan L/R");
+        pan.setTooltip ("Pan: -100 = L, 0 = C, +100 = R (accetta anche L50 / R50)");
+        pan.textFromValueFunction = [] (double v)
+        {
+            const int percent = (int) std::lround (v * 100.0);
+            return (percent > 0 ? "+" : "") + juce::String (percent);
+        };
+        pan.valueFromTextFunction = [] (const juce::String& text)
+        {
+            auto t = text.trim().toUpperCase();
+            if (t.isEmpty() || t == "C")
+                return 0.0;
+            if (t.startsWithChar ('L'))
+                return -juce::jlimit (0.0, 100.0, t.substring (1).getDoubleValue()) / 100.0;
+            if (t.startsWithChar ('R'))
+                return juce::jlimit (0.0, 100.0, t.substring (1).getDoubleValue()) / 100.0;
+            return juce::jlimit (-100.0, 100.0, t.getDoubleValue()) / 100.0;
+        };
+        pan.setDoubleClickReturnValue (true, 0.0);
         pan.setColour (juce::Slider::thumbColourId, colAccent());
         pan.setColour (juce::Slider::trackColourId, colAccentDark());
         pan.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff2a303a));
@@ -1341,7 +1375,11 @@ public:
         updateLabels();
     }
 
-    void setMeterLevel (float l) { meter.setLevel (l); }
+    void setMeterLevels (float l, float r)
+    {
+        meterL.setLevel (l);
+        meterR.setLevel (r);
+    }
     void setDbText (float db)
     {
         const auto text = dbText (db) + " dB";
@@ -1410,7 +1448,12 @@ public:
         auto faderArea = r;
         auto meterColumn = faderArea.removeFromRight (34);
         peakLabel.setBounds (meterColumn.removeFromBottom (14));
-        meter.setBounds (meterColumn.withTrimmedTop (2).withTrimmedBottom (2));
+        auto bars = meterColumn.withTrimmedTop (2).withTrimmedBottom (2);
+        const int gap = 2;
+        const int barWidth = juce::jmax (6, (bars.getWidth() - gap) / 2);
+        meterL.setBounds (bars.removeFromLeft (barWidth));
+        bars.removeFromLeft (gap);
+        meterR.setBounds (bars);
         fader.setBounds (faderArea.reduced (4, 0));
     }
 
@@ -1440,7 +1483,7 @@ private:
     SourceModel source;
     juce::Label title, subtitle, gainLabel, peakLabel, panLabel;
     juce::Slider fader, pan;
-    MeterBar meter;
+    MeterBar meterL, meterR;
     juce::TextButton mute, sendButton, monitorButton, menu;
 };
 
@@ -1464,6 +1507,11 @@ public:
         fader.setRange (-60.0, 12.0, 0.1);
         fader.setTextBoxStyle (juce::Slider::TextBoxRight, false, 56, 18);
         fader.setTextValueSuffix (" dB");
+        fader.textFromValueFunction = [] (double v)
+        {
+            return (v > 0.0 ? "+" : "") + juce::String (v, 1);
+        };
+        fader.setDoubleClickReturnValue (true, 0.0);
         fader.setValue (destination.gainDb, juce::dontSendNotification);
         fader.setColour (juce::Slider::thumbColourId, colAccent());
         fader.setColour (juce::Slider::trackColourId, colAccentDark());
@@ -3548,7 +3596,7 @@ private:
         setStatus ("Motore fermo");
         startButton.setButtonText ("Avvia");
         formatLabel.setText ("", juce::dontSendNotification);
-        for (auto* strip : sourceStrips) strip->setMeterLevel (0.0f);
+        for (auto* strip : sourceStrips) strip->setMeterLevels (0.0f, 0.0f);
         for (auto* strip : destinationStrips) strip->setMeterLevel (0.0f);
     }
 
@@ -4047,9 +4095,19 @@ private:
                             // it holds a stable loudness reading. The number
                             // remains the peak and the peak-hold tick is above.
                             const float level = juce::jlimit (0.0f, 1.0f,
-                                dbToGain (rms));
+                                meterNormFromDb (rms));
                             meterLevels[id] = level;
                             meterDb[id] = peak;
+                            std::array<float, 2> channelLevels { 0.0f, 0.0f };
+                            if (auto* channelArray = node->getProperty ("channels").getArray())
+                            {
+                                for (int ch = 0; ch < 2 && ch < channelArray->size(); ++ch)
+                                    channelLevels[(size_t) ch] = meterNormFromDb (
+                                        gainToDb ((float) channelArray->getUnchecked (ch)));
+                                if (channelArray->size() == 1)
+                                    channelLevels[1] = channelLevels[0];
+                            }
+                            meterChannelLevels[id] = channelLevels;
                         }
                     }
                 }
@@ -4090,8 +4148,9 @@ private:
         for (int i = 0; i < sourceStrips.size() && i < (int) project.sources.size(); ++i)
         {
             const auto& s = project.sources[(size_t) i];
-            auto it = meterLevels.find (s.id);
-            sourceStrips[i]->setMeterLevel (it != meterLevels.end() ? it->second : 0.0f);
+            auto it = meterChannelLevels.find (s.id);
+            sourceStrips[i]->setMeterLevels (it != meterChannelLevels.end() ? it->second[0] : 0.0f,
+                                             it != meterChannelLevels.end() ? it->second[1] : 0.0f);
             auto dbit = meterDb.find (s.id);
             if (dbit != meterDb.end()) sourceStrips[i]->setDbText (dbit->second);
         }
@@ -4204,6 +4263,7 @@ private:
     juce::String preferredDriver;
     std::map<juce::String, float> meterLevels;
     std::map<juce::String, float> meterDb;
+    std::map<juce::String, std::array<float, 2>> meterChannelLevels;
     double actualRate = 0.0;
     int actualBuffer = 0;
     bool engineHealthy = false;
