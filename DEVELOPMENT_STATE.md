@@ -3,6 +3,18 @@
 **Updated:** 2026-11-17 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Incremento 2026-12-21 — ripresa del progetto
+
+- Consolidato in git l'incremento 1-17 novembre (commit `7eb3f33`): Mixer 0.2.0,
+  packaging parallelo, harness VM e report.
+- Mixer: gain e PAN regolabili scrivendo il valore (dB; PAN -100..+100, accetta
+  L/R/C); meter d'ingresso su scala dB con due barre L/R per sorgente.
+- Router: il PAN ora si applica anche alle sorgenti mono (prima solo stereo).
+  Prova deterministica L/C/R: -100/-13.98/-13.98 dB.
+- Inventario ASIO reale read-only sul PC: Apollo USB 10 in / 6 out, Focusrite 2 in / 2 out.
+- Selftest Mixer PASS 10/10; matrix e resampler del router PASS.
+- Restano aperti: identificazione/nomi di tutti i canali nelle GUI, routing
+  input->output (loopback o cavo fisico), pulizia dei residui e pubblicazione.
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer

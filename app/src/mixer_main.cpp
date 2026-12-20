@@ -399,6 +399,9 @@ static bool projectFromVar (const juce::var& v, ProjectModel& p, juce::String& e
 //==============================================================================
 struct AsioChannels
 {
+    // True when the driver actually answered --asio-info.  An empty list with
+    // probed=false means "could not ask", not "the device has no channels".
+    bool probed = false;
     juce::StringArray inputs, outputs;
     // Format reported by the driver when the device object is created.  These
     // are what "Auto / follow the interface" uses and what Settings displays.
@@ -529,10 +532,11 @@ static AsioChannels probeAsioChannels (const juce::String& driver)
 
     juce::String output;
     int exitCode = 0;
-    runRouterCommand ({ "--asio-info", driver }, 8000, output, exitCode);
+    runRouterCommand ({ "--asio-info", driver }, 20000, output, exitCode);
     if (exitCode != 0)
         return result;
 
+    result.probed = true;
     auto lines = juce::StringArray::fromLines (output);
     for (auto line : lines)
     {
@@ -2248,6 +2252,15 @@ private:
 
         if (nameEditor.getText().isEmpty())
             nameEditor.setText (defaultName(), false);
+        if (asio)
+        {
+            const auto driver = driverBox.getText();
+            auto it = inventory.asioChannels.find (driver);
+            if (it == inventory.asioChannels.end() || ! it->second.probed)
+                hint.setText ("Driver ASIO non disponibile: apri l'app della scheda o scegli un altro driver.", juce::dontSendNotification);
+            else if (it->second.inputs.isEmpty())
+                hint.setText ("Il driver non riporta canali di ingresso.", juce::dontSendNotification);
+        }
         resized();
     }
 
@@ -2296,7 +2309,8 @@ private:
         if (auto it = inventory.asioChannels.find (driver); it != inventory.asioChannels.end())
             channels = &it->second;
         const int count = channels != nullptr && ! channels->inputs.isEmpty()
-                              ? channels->inputs.size() : 2;
+                              ? channels->inputs.size()
+                              : juce::jmax (1, source.channelCount());
 
         juce::StringArray names;
         for (int i = 0; i < count; ++i)
@@ -2503,6 +2517,15 @@ private:
             refreshChannels();
         else
             refreshEndpointChannels();
+        if (asio)
+        {
+            const auto driver = driverBox.getText();
+            auto it = inventory.asioChannels.find (driver);
+            if (it == inventory.asioChannels.end() || ! it->second.probed)
+                hint.setText ("Driver ASIO non disponibile: apri l'app della scheda o scegli un altro driver.", juce::dontSendNotification);
+            else if (it->second.outputs.isEmpty())
+                hint.setText ("Il driver non riporta canali di uscita.", juce::dontSendNotification);
+        }
         resized();
     }
 
@@ -2559,7 +2582,8 @@ private:
         if (auto it = inventory.asioChannels.find (driver); it != inventory.asioChannels.end())
             channels = &it->second;
         const int count = channels != nullptr && ! channels->outputs.isEmpty()
-                              ? channels->outputs.size() : 2;
+                              ? channels->outputs.size()
+                              : juce::jmax (1, destination.channelCount());
 
         juce::StringArray names;
         for (int i = 0; i < count; ++i)

@@ -1,5 +1,22 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Mixer: controlli numerici, meter in dB e PAN mono
+
+- `NL Audio Mixer --ui-selftest`: PASS 10/10 (`audioOpened=false`).
+- PAN su sorgente mono, motore reale con config deterministica senza hardware
+  (sorgente test mono -> destinazione null stereo, `channelMap [0,0]`):
+  PAN L: L=-100 dB, R=-13.98 dB; PAN C: L=R=-13.98 dB; PAN R: L=-100 dB, R=-13.98 dB.
+  Prima della correzione il PAN di una sorgente mono non aveva effetto.
+- Meter d'ingresso: due barre L/R per sorgente su scala dB (-60..0), invece
+  dell'ampiezza lineare che rendeva quasi invisibile un segnale a -30 dBFS.
+- Gain e PAN hanno un campo numerico (gain in dB, PAN -100..+100, accetta anche
+  L50/R50/C) oltre al trascinamento.
+- `NLMatrixRouter --matrix-test` PASS (max_error 0); `--resampler-test` 4/4 PASS.
+- Inventario ASIO reale del PC (read-only): Universal Audio USB 10 in / 6 out
+  (in MIC/LINE/HIZ 1, MIC/LINE 2, MON L/R, VIRTUAL 1/2, AUX1 L/R, AUX2 L/R;
+  out MON L/R, VIRTUAL 1/2, HP L/R); Focusrite USB ASIO 2 in / 2 out
+  (Input 1/2, Output 1/2).
+
 ## Ultimo collaudo — guest Windows normale, due interfacce e Chrome
 
 **Campagna finale v6 PASS:100artefatti verificati.** Tutti i13passaggi del
