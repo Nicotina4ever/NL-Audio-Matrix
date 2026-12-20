@@ -96,6 +96,13 @@ add_executable(NLMatrixEndpointVolume src/endpoint_volume.cpp)
 target_link_libraries(NLMatrixEndpointVolume PRIVATE ole32 propsys)
 set_property(TARGET NLMatrixEndpointVolume PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
+# Native, explicit render -> capture pair verification; no JUCE/ASIO dependency.
+if(WIN32)
+    add_executable(NLMatrixEndpointCheck src/endpoint_pair_check.cpp)
+    target_link_libraries(NLMatrixEndpointCheck PRIVATE ole32 propsys uuid)
+    set_property(TARGET NLMatrixEndpointCheck PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+endif()
+
 add_executable(NLMatrixLoopbackTest src/loopback_test.cpp src/wasapi_loopback.cpp)
 target_link_libraries(NLMatrixLoopbackTest PRIVATE ole32 propsys)
 set_property(TARGET NLMatrixLoopbackTest PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
@@ -139,8 +146,41 @@ target_link_libraries(NLMatrixUI PRIVATE
     juce::juce_recommended_config_flags
     juce::juce_recommended_warning_flags)
 
+juce_add_gui_app(NLMatrixMixer
+    PRODUCT_NAME "NL Audio Mixer"
+    COMPANY_NAME "Nicola Lanci"
+    BUNDLE_ID "com.nicolalanci.nlaudiomixer"
+    VERSION "0.2.0"
+    NEEDS_WEB_BROWSER FALSE
+    NEEDS_CURL FALSE
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../assets/nlmatrix_icon_big.png"
+    ICON_SMALL "${CMAKE_CURRENT_SOURCE_DIR}/../assets/nlmatrix_icon_small.png")
+
+target_sources(NLMatrixMixer PRIVATE src/mixer_main.cpp)
+
+target_compile_definitions(NLMatrixMixer PRIVATE
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_ASIO=0
+    JUCE_WASAPI=0)
+
+set_property(TARGET NLMatrixMixer PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
+if(MSVC)
+    # The UI strings are UTF-8 (Italian accents and typographic separators).
+    target_compile_options(NLMatrixMixer PRIVATE /utf-8)
+endif()
+target_link_libraries(NLMatrixMixer PRIVATE
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+    juce::juce_core
+    juce::juce_events
+    juce::juce_data_structures
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags)
+
 if(WIN32)
     target_link_libraries(NLMatrixBridge PRIVATE ole32 propsys)
     target_link_libraries(NLMatrixRouter PRIVATE ole32 propsys mmdevapi)
     target_link_libraries(NLMatrixUI PRIVATE ole32 propsys mmdevapi)
+    target_link_libraries(NLMatrixMixer PRIVATE ole32 propsys)
 endif()

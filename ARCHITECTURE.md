@@ -1,5 +1,15 @@
 # ARCHITECTURE — NL Audio Matrix v2
 
+**Implementazione al 17/11/2026:** lo scheduler indipendente e' ora disponibile
+nel router con `graphClock: independent`; il mixer 0.2.0 espone Solo Windows.
+L'impostazione predefinita dei profili storici resta il master ASIO. Questo
+incremento non completa il DeviceManager/IPC/provisioning descritti come obiettivo
+in questo documento. Limiti e prove: `docs/ENGINE_V2.md`, `reports/TEST_STATUS.md`.
+Il clock recupera brevi ritardi con backlog massimo8blocchi; solo l'eccesso
+viene saltato/contato, per evitare perdita permanente di frame al primo jitter.
+Matrix originale e Mixer usano lo stesso router; il laboratorio VM usa un
+driver originale firmato in Windows normale, senza driver NL di test obbligatorio.
+
 **Versione:** 3.0 (scope universale multi-device)  
 **Data:** 24 ottobre 2026 (aggiornato 27 ottobre 2026)  
 **Stato:** architettura di riferimento; implementazione corrente engine **FINAL5** + GUI (vedi `docs/ENGINE_V2.md`, `TASKS.md`, `reports/TEST_STATUS.md`).  

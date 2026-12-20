@@ -15,6 +15,22 @@ $cert = Join-Path $PSScriptRoot "test-certs\NLMatrixTest.pfx"
 if (-not (Test-Path $msbuild)) { throw "MSBuild not found: $msbuild" }
 New-Item -ItemType Directory -Force -Path $package | Out-Null
 
+# The WDK is kept as a local NuGet cache, not committed.  If it is missing
+# (for example after a cleanup), restore it instead of failing with an
+# unresolved include path.  Nothing global is installed.
+$wdkRoot = Join-Path $root "tools\wdk-packages"
+if (-not (Test-Path $wdkRoot)) {
+    Write-Host "WDK cache missing, restoring from NuGet..."
+    $nuget = Join-Path $root "tools\nuget.exe"
+    if (-not (Test-Path $nuget)) { throw "nuget.exe not found: $nuget" }
+    New-Item -ItemType Directory -Force -Path $wdkRoot | Out-Null
+    & $nuget install Microsoft.Windows.WDK.x64 -Version 10.0.26100.6584 `
+        -OutputDirectory $wdkRoot -ExcludeVersion -NonInteractive
+    if ($LASTEXITCODE -ne 0) { throw "WDK restore failed" }
+}
+$wdkC = Join-Path $wdkRoot "microsoft.windows.wdk.x64\10.0.26100.6584\c"
+if (-not (Test-Path $wdkC)) { throw "WDK content not found: $wdkC" }
+
 $common = @("/m", "/p:Configuration=$Configuration", "/p:Platform=x64",
             "/p:EnableTestSign=false", "/p:EnableInf2cat=false",
             "/p:ApiValidator_Enable=false", "/v:minimal", "/nologo")
@@ -28,7 +44,7 @@ if ($LASTEXITCODE -ne 0) { throw "driver build failed" }
 $out = Join-Path $sysvad "TabletAudioSample\x64\$Configuration"
 Copy-Item (Join-Path $out "NLMatrixAudio.sys") $package -Force
 Copy-Item (Join-Path $out "ComponentizedAudioSample.inf") $package -Force
-$devcon = "K:\AI\NL Audio Matrix\tools\wdk-packages\microsoft.windows.wdk.x64\10.0.26100.6584\c\tools\10.0.26100.0\x64\devcon.exe"
+$devcon = Join-Path $wdkC "tools\10.0.26100.0\x64\devcon.exe"
 if (Test-Path $devcon) { Copy-Item $devcon $package -Force }
 $cer = Join-Path $PSScriptRoot "test-certs\NLMatrixTest.cer"
 if (Test-Path $cer) { Copy-Item $cer $package -Force }

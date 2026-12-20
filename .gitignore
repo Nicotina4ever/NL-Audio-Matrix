@@ -55,6 +55,21 @@ nuget.exe
 
 # VM, images, credentials, certificates, secrets
 vm/
+# Keep reproducible VM harness sources without exposing the local credential helper.
+!tools/vm/
+tools/vm/*
+!tools/vm/README.md
+!tools/vm/Collect-GuestAudioState.ps1
+!tools/vm/Prepare-GuestLab.ps1
+!tools/vm/Update-GuestSignedCable.ps1
+!tools/vm/Test-GuestFocusriteInput.ps1
+!tools/vm/Run-StandardWindowsAudioCheck.ps1
+!tools/vm/Run-StandardWindowsAudioCheck.Guest.ps1
+!tools/vm/Test-LegacyWindowsUi.Guest.ps1
+!tools/vm/ChromeAudioCaptureSmoke.Guest.ps1
+!tools/vm/chrome-audio-smoke.html
+!tools/vm/Dismiss-PlayerReloadDialog.ps1
+!tools/vm/Install-ParallelApps.Guest.ps1
 *.vmx
 *.vmdk
 *.vmsn
@@ -109,3 +124,9 @@ driver/package*/
 
 # per-teammate build dirs (regenerabili)
 app/build-*/
+
+# Local editor settings
+.vscode/
+
+# Third-party reference installers (not redistributable)
+references/

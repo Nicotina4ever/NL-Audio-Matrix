@@ -1,5 +1,59 @@
 # TASKS — NL Audio Matrix Product Completion
 
+## Ultimo incremento — VM normale e sviluppo parallelo (17/11/2026)
+
+| Attivita' | Stato reale |
+| --- | --- |
+| Snapshot e VM pronta | DONE, snapshot NL-pre-signed-cable-20261117; Windows11/Tools/Chrome |
+| Driver utilizzabile senza modalita' test | DONE in VM: VB-CABLE3.3.1.7 originale firmato gia' presente/verificato; TESTSIGNING No |
+| Focusrite nella VM | PASS acquisizione2in/0out,48k/256; identita' fisica canali ancora da provare |
+| Routing Windows completo della campagna | 13fasi PASS_WITH_STARTUP_TRANSIENTS, inclusi44.1->48 e riapertura |
+| Affidabilita' render nel breve test VM | FIXED e PASS v6: backend nativo con queue effettiva50ms;0errori/client vuoti/starvation/periodi persi;100artefatti verificati |
+| Continuazione Matrix originale | IMPLEMENTED e12controlli PASS, QuickConnect reale senza ASIO, preferenze invariate |
+| Chrome vede e riceve il microfono virtuale | PASS locale stereo48k; nessuna chiamata remota eseguita |
+| Portable con entrambe le GUI | IMPLEMENTED, build ripetibile, manifest, deploy guest e collegamenti separati |
+| Driver NL di produzione e indipendenza finale dai terzi | TODO; non richiesto per utilizzare questa portable con driver originali esistenti |
+| Chiamate reali, hotplug e stabilita' per ore | PENDING; non sostituiti da toni sintetici o breve soak |
+
+Il piano di aggiornamento del driver host sotto e' storico e non e' in attesa
+di conferma: l'utente ha spostato esplicitamente gli esperimenti nella VM.
+Evidenze: `reports/VM_PARALLEL_APPS_2026-11-17.md`.
+
+## Incremento 0.2.0 — driver esistenti e uso quotidiano
+
+| ID | Attivita' | Stato reale |
+| --- | --- | --- |
+| N1 | Connessione senza JSON, ritorno diretto opzionale | IMPLEMENTED, wizard/CLI13 prove PASS |
+| N2 | Profili GUI salva/carica, mancati binding preservati | IMPLEMENTED, selftest UI10 PASS, caricamento non avvia audio |
+| N3 | PANIC e stato periferiche offline/formato reale | IMPLEMENTED, layout960/1180/1600 verificato |
+| N4 | Capture/loopback/render recovery e mappa canali capture | IMPLEMENTED, callback9 PASS; hot-unplug fisico non provato |
+| N5 | SRC adattivo WASAPI anche a rate nominali uguali | FIXED, regressione callback PASS; test capture separato registra limite host |
+| N6 | Vero render->driver->capture indipendente | Tool/harness implementati; toni/gain/mute/N-1 parzialmente PASS, continuita' host legacy FAIL |
+| N7 | Driver quotidiano senza TESTSIGNING | VB-CABLE/VB-Matrix esistenti supportati; nessun driver NL richiesto |
+| N8 | Aggiornamento driver legacy 2014 al pacchetto firmato 2024 | PREPARED, approvazione host richiesta da AGENTS; firma SYS/CAT Valid; nessuna installazione |
+| N9 | Chiamata reale piattaforme, input hardware distinti, soak lungo | PENDING, non sostituiti dai test sintetici |
+
+L'utente richiede driver quotidiani utilizzabili: il percorso SysVAD test/VM
+non e' una dipendenza della consegna 0.2.0. I numeri storici sotto descrivono
+i rispettivi incrementi, non un'accettazione complessiva del prodotto.
+
+## Incremento operativo 2026-11-17 — NL Audio Mixer 0.1.1
+
+| ID | Attivita' | Stato | Criterio/evidenza |
+| --- | --- | --- | --- |
+| M1 | Routing senza master ASIO | DONE, offline | Clock dedicato/MMCSS, config independent, quattro canali, 14/14 casi; TEST_STATUS |
+| M2 | Protezione output ASIO | IMPLEMENTED, hardware pending | Maschere esplicite master/extra; nessun retry con tutti gli output; convivenza REAPER da provare |
+| M3 | Rescan GUI e process picker | IMPLEMENTED, visual pending | Aggiorna senza restart/retargeting; elenco .exe aggiornato aprendo il campo |
+| M4 | Preset ritorno remoto | IMPLEMENTED, platform pending | Process capture, scelta app richiesta, N-1; rimosso il capture del proprio cavo invio; monitor software silenziato |
+| M5 | Build/export/portable | IMPLEMENTED | Export offline, target CLI separati da virgole, tools/build-mixer-portable.ps1; hash e test TEST_STATUS |
+| M6 | VB-CABLE e OBS | ANALYZED | reports/VB_AUDIO_STATIC_ANALYSIS_2026-11-17.md, reports/OBS_AUDIO_REUSE_2026-11-17.md; nessun driver modificato/installato |
+| M7 | Sessione remota reale e ASIO multiclient | PARTIAL input-only | Focusrite ASIO 48k/256 input->null con REAPER aperto PASS; continuita' REAPER e client remoto ancora da provare; guida REMOTE_AUDIO_SETUP |
+| M8 | Eliminare endpoint di terzi | TODO, driver VM | Driver NL presente; provisioning/firma/produzione non risolti dal reverse engineering VB |
+| M9 | Sample rate/buffer e WASAPI reale | PARTIAL | Capture Focusrite PASS con 6 underrun startup, 0 steady; clock null 12 formati, 4 WARN ai blocchi piccoli; nessuna misura latenza totale |
+
+Il backlog storico seguente resta valido dove non sostituito da un risultato
+piu' recente. Nessun test storico VM prova automaticamente il mixer 0.1.1.
+
 **Version:** 4.2 — completion backlog (engine v2 cycle)
 **Updated:** 2026-10-30
 **Legend:** `TODO` · `IN PROGRESS` · `BLOCKED` · `TESTING` · `DONE`
@@ -58,6 +112,8 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 | C16 | Quick Connect da pulsante, sezione non piu permanente | DONE (VM GUI selftest 103/103, 2026-11-01) | User request: la sezione Quick Connect occupava spazio fisso. Chip rimosso dallo strip (5 chip: Routing/Studio/Mixer/Dispositivi/Diagnostica) e nuovo pulsante "Quick Connect" nella riga status in alto (130 px, 112 px in compact) che apre lo stesso dialog; restano le voci di menu e il comportamento del preset. L10n IT/EN + tooltip; layout self-test PASS a 1366x768, 1600x900, 1900x1020 |
 | C17 | Endpoint Windows visibili nel pannello Dispositivi | DONE (VM GUI selftest 103/103, 2026-11-01) | User request: "nel motore non dovrebbero esserci anche i WASAPI?". Footer read-only nel pannello Dispositivi con gruppi Render (destinazione) / Cattura (sorgente), una riga per endpoint con numero canali e nome; probe on-demand (createDevice + channel names) all'apertura del pannello e su "Refresh devices". Nessun endpoint aggiunto a devices[] o al profilo, nessun canale ASIO consumato. L10n IT/EN |
 | C18 | Pannelli ridimensionabili + misuratori staccabili | DONE (VM GUI selftest 103/103, 2026-11-01) | User request: pannelli non ridimensionabili/staccabili. Due splitter verticali (sinistra-patchbay, patchbay-destra) con clamp 300/220 px e patchbay >= 220 px, larghezze di sessione non persistite. Pulsante "Stacca"/"Detach" apre DetachedMetersWindow che riusa MeterPanel invariato, il main restituisce lo spazio alla lista Connessioni, chiusura X ripristina, distruzione nel ~MainComponent. Detach di elenchi/patchbay escluso: layout ed eventi vivono in MainComponent::resized() |
+| C19 | NL Audio Mixer: formato scheda Auto/esplicito | DONE (host, 2026-11-16) | User request: "deve tener conto del buffer size e sample rate ... seguire le impostazioni correnti della scheda". Router: `sampleRate: 0`/`buffer: 0` = segui la scheda (`getCurrentSampleRate()`/`getDefaultBufferSize()`); `--asio-info` riporta currentRate/defaultBuffer/currentBuffer/rates/buffers; override esplicito aperto esattamente, exit 24 se non offerto. GUI: `rateAuto`/`bufferAuto` persistiti, elenco frequenze/buffer reali, "Auto - segui la scheda", riepilogo formato e pulsante "Usa il formato attuale della scheda"; `engine.json` scrive 0/0 in Auto; limite 2 canali rimosso (1..32, limitato ai canali reali). Verifica: Auto 48000/256; esplicito 44100/512 telemetrato; Auto 44100/512; ripristino 48000/256 |
+| C20 | NL Audio Mixer: testo UI ASCII (fix mojibake) | DONE (host, 2026-11-16) | User request: la strip ASIO mostrava `ASIO Â· IN 1`. Causa: `juce::String(const char*)` accetta solo ASCII e i byte UTF-8 >127 vengono letti come Latin-1; non era il font. Tutte le stringhe UI di `mixer_main.cpp` sono ora ASCII (`ASIO - IN 1`, `Polarita'`, `gia'`, `e'`), `router_main.cpp` ripulito (`NxM`). Verificato a video su build Release. Restano le stringhe della vecchia `NLMatrixUI`, non usata dal mixer |
 | A12 | Graceful stop + device format telemetry (GUI integration API) | DONE — FINAL5 congelato e accettato | dev5 (2AE82FEB, not yet frozen): --control file graceful stop verified exit 0; METERS devices[] requested-vs-actual verified; exit 24 path for unavailable rate (code) ; sameTopology now includes device formats (live change logs restart-required); per-destination driverTargetMs override verified 80 ms; 10 s continuity regression PASS (0 gaps, 0 real splices, steady drop/underrun delta 0, starved 0) |
 | A13 | Multi-ASIO channel domain + always-on adaptive clock drift | TESTING — structural VM PASS; real audio/hardware pending | Extra ASIO devices are first-class: source/destination channels validated against each driver's own `getOpenedInputs/Outputs()`, any channel index (not only the master's 2); adaptive `MatrixRateConverter` always used for extra-ASIO input/output and for async WASAPI/process/driver sources even at equal nominal rate; METERS exposes per-node `deviceId`, `rate`, `converterTrimPpm`, `converterUnderruns`, `asyncSource`. Evidence: `app/profiles/tests/multi_asio/extra_device_channels.json` on VM opens FlexASIO master + ReaRoute extra 16/16 and accepts source/destination channels 15/16 (previously rejected); extra source trim ≈ +185 ppm. Real ReaRoute/apollo signal and long-run drift test pending |
 | A14 | ASIO channels 1-based, arbitrary per-channel access | DONE (VM) | UI Channel Picker + text field present ASIO channels 1-based (driver convention), profile/config model remains 0-based; explicit single-channel selection replaces the old ambiguous 0/1-based hints. Selftest 56/56 with new checks `ASIO channel UI displays 1-based channels` and `...maps 1-based channels to 0-based model`; channel discovery tests pass for ReaRoute 16 channels. No stereo-pair assumption: arbitrary indices can be entered/selected |
@@ -93,7 +149,7 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 | D7 | Release packaging | DONE (2026-10-30) | `tools/build-release.ps1` emits the complete NL installer ...-Setup-test-signed.exe (app + engine + driver + wizard, SHA256 14103f62…) and the portable user-mode zip (SHA256 d08f68e8…), with BUILD_INFO (build 20261028-0113-7adcedb, commit 5218c86), SHA256SUMS covering every asset, RELEASE_NOTES and GUIDA-INSTALLAZIONE. Build fails if signing private key material would be included. Verified by suite setupcheck 53/53 and portable distcheck PASS |
 | D8 | Licence decision/publication | BLOCKED | Owner decision required |
 | R1 | Pre-release publication v0.5.0-alpha.3 | DONE (2026-10-30) | Published as GitHub **pre-release** (draft=false, prerelease=true) at https://github.com/Nicotina4ever/NL-Audio-Matrix/releases/tag/v0.5.0-alpha.3 — 6 assets uploaded and re-downloaded with matching SHA256: setup `14103f62...`, portable `d08f68e8...`, SHA256SUMS, BUILD_INFO, RELEASE_NOTES, GUIDA-INSTALLAZIONE. Tag `v0.5.0-alpha.3` -> commit `eb1e0f7` (matches remote); `/releases/latest` is empty (no Stable/latest pointer). Reproducible with `tools/Publish-GitHubRelease.ps1` (uses the git credential, never prints it) |
-| D9 | Repository cleanup/consolidation (2026-10-27) | DONE | Docs consolidated (README/TASKS/DEVELOPMENT_STATE/TEST_STATUS + technical docs); obsolete moved to `da_eliminare/2026-10-27-consolidation/`; app build objects removed (regenerable); `.gitignore` updated; script/CMake references verified. VM untouched. Delete `da_eliminare` contents only after review (space is not freed by the move). Second cleanup 2026-10-31: external `K:\AI\_usbip_eval|_delivery_tests|_delivery_tools`, VM session scratch, stale `app/build-gui` and regenerables archived in `da_eliminare/2026-10-31-cleanup/` (839 files / 606 MB); harness paths and tracked files untouched. |
+| D9 | Repository cleanup/consolidation (2026-10-27) | DONE | Docs consolidated (README/TASKS/DEVELOPMENT_STATE/TEST_STATUS + technical docs); obsolete moved to `da_eliminare/2026-10-27-consolidation/`; app build objects removed (regenerable); `.gitignore` updated; script/CMake references verified. VM untouched. Delete `da_eliminare` contents only after review (space is not freed by the move). Third cleanup 2026-11-15 (NL Audio Mixer): `app/build` (286 MB, fully regenerable — `build-app.ps1 -Reconfigure` proven from zero), `installer/build`, `dist/0.5.0-alpha` (already on GitHub), WDK NuGet cache (410 MB, auto-restored by `driver/build-driver.ps1`), Python `__pycache__`, and superseded test runs (`studio_session` FAIL evidence, `send_cable`, `quickconnect_usermode`) moved to `da_eliminare/2026-11-15-mixer/` (814 MB) with a README documenting each item. Build script fixed: reconfigure now runs inside vcvars and pins `CMAKE_BUILD_TYPE` (a bare reconfigure defaulted to Debug and failed against the static `/MT` runtime). Portable `dist/NL-Audio-Mixer-0.1.0-portable/` (6.3 MB, 2 exe + LEGGIMI) verified byte-identical to the built binaries and exercised: engine running at 48 kHz/256, healthy, close-to-tray and full exit both clean with the router stopped.
 | D10 | Installer devcon presence detection (exit code vs output) | DONE (VM, 2026-10-29) | Root cause of `devcon update failed` fixed: devcon status exits 0 even with no match; presence now output-based via `DeviceExists`. Fresh-install branch verified (install EXITCODE=0, device present, service RUNNING), reuse branch OK; new installer hash `05195009...`; uninstall not re-tested |
 | D11 | Installer install/repair/upgrade/uninstall modes | DONE (VM, 2026-10-29) | `--mode install|repair|upgrade|uninstall /silent`, exit-code table 0/1/2/…/20, `%TEMP%\NLMatrixSetup-<mode>.log`, ARP ModifyPath→repair, presets kept on uninstall/repair. VM: upgrade 0, repair 0, uninstall 20+reboot then clean state, clean install 0, repeat 0 |
 | D12 | Standard Windows install mode (no TESTSIGNING, no NL driver) | DONE (VM, 2026-11-01) | `/no-driver` (alias `/app-only`, also `/no-driver` into the wizard) and automatic selection when test signing is not active: install/repair/upgrade deploy app+engine+uninstaller only, with **no** devcon/pnputil, no certificate store write, no NL endpoint requirement and no reboot; verification = payload hashes + `NLMatrixRouter.exe --buildinfo` + read-only endpoint inventory. VM (driver present, TESTSIGNING=Yes): `--mode install /no-driver /silent` exit 0 in 5.6 s, `--mode verify /no-driver /silent` exit 0 in 4.6 s, log states the skipped driver/certificate/endpoint steps. Build `f01edc7f…` |

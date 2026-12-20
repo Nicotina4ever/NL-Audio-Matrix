@@ -1,9 +1,256 @@
 # TEST_STATUS — NL Audio Matrix
 
+## Ultimo collaudo — guest Windows normale, due interfacce e Chrome
+
+**Campagna finale v6 PASS:100artefatti verificati.** Tutti i13passaggi del
+renderer nativo passano con transitori iniziali dichiarati; queue effettiva50ms,
+0errori/client vuoti/starvation e0periodi persi nei grafi48k e44.1k. MatrixUI12,
+MixerUI10, clock con stall30ms e client nativo stretto PASS. Evidenza canonica:
+`reports/vm-standard-audio/20261117-final-native-v6/collected/evidence/summary.json`.
+I FAIL delle campagne precedenti sotto non descrivono questo binario finale.
+
+Chrome sullo stesso router finale: PASS locale, toni1000/2000 distinti,
+0finestre con residui di fase oltre0.002. Evidenza
+`reports/vm-standard/20261117/chrome-final-separated.json`. Il precedente
+smoke1000/1040 ha FAIL sporadico conservato in `chrome-final-native.json`;
+il test d'identita' separa ora i toni, mantenendo un warning indipendente per
+i residui di fase. Non e' una certificazione della continuita' del browser.
+
+**VB-CABLE3.3.1.7 firmato in VM, TESTSIGNING No; host invariato.** Snapshot
+`NL-pre-signed-cable-20261117`. Il driver target era gia' presente, la verifica
+non lo ha reinstallato. FocusriteASIO48k/256:931callback,238336frame,2in/0out PASS.
+
+Routing reale13fasi e native8s: **PASS_WITH_STARTUP_TRANSIENTS**, con misure
+startup separate e criteri stretti dopo1s. Matrix originale QuickConnect reale:
+12controlli PASS; MixerUI10 PASS. Chrome getUserMedia exact CABLE Output:
+PASS stereo48k/16bit, echo/noise/AGCfalse,20finestre, toni1000/1040 distinti,
+nessun fake device, WAV o chiamata remota. Le prime campagne aggregate FAIL
+restano conservate; non vengono sostituite retroattivamente.
+
+Config finale13/13 PASS (`reports/mixer-config/20261117-152804-281/summary.json`),
+wizard13/13 PASS (`reports/mixer-remote-setup/20261117-152804-283/summary.json`).
+L'ultimo mixer rifiuta profili engine/matrice e tipi sorgente ignoti.
+Manifest della portable registra gli hash effettivamente consegnati.
+Report completo: `reports/VM_PARALLEL_APPS_2026-11-17.md`.
+
+Regressioni delle campagne successive conservate: v3 fullmix FAIL e v4 soak
+44.1->48 FAIL. Fix clock: recupero bounded8blocchi, stall30ms nel guest PASS
+(636.393ms contro634.667 attesi,0periodi saltati). v4 restava a4residui grandi
+pur con clock/ring regolari. Il renderer nativo successivo applica davvero il
+buffer Windows20/50/100ms (JUCE shared richiedeva il minimo del device), registra
+la coda effettiva e la include nella stima di latenza. Campagna finale:
+`reports/vm-standard-audio/20261117-final-native-v6/`.
+
+Non ancora certificati: chiamate reali, canali fisici con segnali distinti,
+hotplug e uso per ore. L'apertura GUI nella console tramite automazione VMware
+non e' stata accettata come prova visiva; il suo FAIL rimane separato dai selftest
+GUI e dal QuickConnect reale passati. Nessun router di prova resta attivo.
+Il FAIL sul driver2014 host nelle sezioni seguenti
+rimane storico e distinto dai risultati del driver moderno guest.
+
+## 2026-11-17 — consegna applicazione 0.2.0 e verifica dei driver effettivi
+
+**App build/test PASS; continuita' end-to-end sul vecchio driver host FAIL.**
+La portable usa driver Windows esistenti e non richiede il kernel NL di test.
+Non equivale a dichiarare funzionante ogni driver, scheda o piattaforma.
+
+| Ambito | Risultato reale | Evidenza |
+| --- | --- | --- |
+| Mixer0.2: wizard->profilo->config motore | 13/13 PASS, diretto/processo/capture, ASIO auto/manuale e input2 | `reports/mixer-remote-setup/20261117-020119-690/summary.json` |
+| Export configurazioni | 11/11 PASS, anche 192k/64 ASIO | `reports/mixer-config/20261117-020118-667/summary.json` |
+| GUI e profili | 10/10 PASS; header960/1180/1600, save/load senza audio, binding mancanti non rimappati | `reports/mixer-020-ui/selftest.json`, 3 snapshot PNG |
+| Callback recovery/rate/channel map | 9/9 PASS, incluso render same-rate adattivo | `NLMatrixRouter --capture-recovery-test`; log `reports/capture-recovery/` |
+| Clock/matrice/SRC | Clock14/14, matrice errore0/underrun0, SRC4/4 | `reports/independent-clock/20261117-014830-449/`; nuova regressione same-rate eseguita sul router successivo |
+| Hardware capture Input2 con backend recovery nuovo | PASS input-only, un canale selezionato, 48k/256, 236032 frame, zero output | `reports/capture-readonly/20261117-021342-691/summary.json` |
+| Vero driver render->capture | Toni/canali e riapertura PASS nelle prime prove; criteri di fase piu' stretti FAIL | `reports/ENDPOINT_PAIR_CHECK_2026-11-17.md` |
+| NL->driver->client capture indipendente | Gain/mute/unmute/fullmix verificati parzialmente; interruzione al primo errore di fase, accettazione complessiva FAIL | `reports/SIGNED_ENDPOINT_ROUTE_2026-11-17.md` e `reports/signed-endpoint-route/` |
+| A/B completamente nativo senza NL/JUCE | FAIL di fase a3.558 s, zero starvation/flag capture; esclusa causa esclusivamente NL | `reports/rea-vbcable-20261117/native-pair-1000-1040-8sec-strict.json` |
+
+**Identita' driver host:** servizio VBAudioVACMME carica
+`C:\Windows\System32\drivers\vbaudio_cable64_win7.sys`, 41192 byte, SHA256
+`C7F3BE383C81AB9AA642479F95872E40E19A4CFD72D4C8D7DE80ABC11B713E21`.
+PnP `oem133.inf`, versione **1.0.3.5**, 9 febbraio 2014. Non e' il driver
+Win10/11 3.3.1.7 analizzato nel pacchetto locale. Le prime prove erano sufficienti
+per mappa/tono, non per continuita': il successivo FAIL stretto prevale.
+
+Il native A/B riproduce un salto visibile soprattutto sui1040Hz; il1000Hz puo'
+mascherare uno shift multiplo10ms. La perdita480frame e' un'ipotesi, non una
+localizzazione provata. Il lettore/metodo di misura e l'audio engine Windows
+non sono completamente esclusi; non attribuire il difetto al nuovo driver non
+installato. Il render NL aveva anche un bypass same-rate reale, corretto e
+coperto da regressione, ma tale fix non risolve il problema riprodotto nativamente.
+
+**VB-Matrix:** nessun engine del fornitore attivo. Il default XML seleziona
+Focusrite ASIO e rotte VAIO1->Focusrite out1/2; nessuna coppia diretta VAIO->VAIO
+dimostrata. Non e' stata avviata l'app ne' modificato il suo routing. Non assumere
+che In2->Out2 sia un cavo senza leggere la configurazione.
+
+**Preparato, non applicato:** `tools/Prepare-VirtualDriverUpdate.ps1`, piano
+`reports/virtual-driver-update/20261117-020506/plan.json`, confronto2014/2024,
+SYS/CAT del pacchetto nuovo con firma Valid, checklist esportazione OEM/restore
+point/ripristino. Aggiornamento host subordinato alla conferma esplicita AGENTS.
+Nessun driver installato/disinstallato, nessuna impostazione driver/Windows/
+REAPER/Console modificata, nessun reboot, audio diagnostico solo su coppia
+virtuale CABLE esplicita e libera. Tutti i processi di prova sono stati chiusi.
+
+Binari0.2.0: Mixer `CAFE2D7379D4F63836BE27487CA5C43FB2FB43FD9B134B570B86983C095B821C`;
+Router `CDCD73FFB9A169472D2ABBD65DB43380352B6944721C10D81B462C70C6FD5F98`;
+EndpointCheck `C83B25596405F1B2B10F3BD50E6EDDE7E80D6CFB252BCE0FC4FEF6B5C98CD438`.
+Portable e ZIP in `dist/NL-Audio-Mixer-0.2.0-portable*` con guida, manifest e
+BUILD_INFO. Le prove restanti richiedono il driver aggiornato autorizzato o un
+percorso alternativo verificato, chiamata reale, segnali hardware distinti,
+hot-unplug e soak lungo. Non considerare questi risultati una chiusura di tutto
+il backlog universale multi-device/provisioning.
+
+## 2026-11-17 — prova successiva Focusrite e matrice sample rate/buffer
+
+L'utente conferma Focusrite collegata e piattaforme target generiche, incluse
+SessionLinkPRO, Source-Connect e Cleanfeed in Chrome. Nessuna chiamata remota
+avviata, nessuna uscita fisica/virtuale scritta, nessun WAV registrato.
+
+| Prova | Risultato | Evidenza |
+| --- | --- | --- |
+| Focusrite ASIO input -> null, Auto, 5 s | PASS apertura/telemetria; 48000 Hz/256, 2 ingressi, 0 output ASIO, 236032 frame | `reports/capture-readonly/20261117-012847-222/summary.json` |
+| Focusrite WASAPI capture -> grafo indipendente -> null, 5 s | PASS apertura/telemetria; grafo 48000 Hz/256, 235776 frame; 6 underrun di avvio, nessun incremento dopo 1 s | `reports/capture-readonly/20261117-012853-181/summary.json` |
+| Grafo indipendente: 44.1/48/96 kHz x 64/128/256/512 campioni | 12/12 formati accettati con segnale, ma 4 WARN temporali | `reports/graph-formats/20261117-012702-058/summary.json` |
+
+ASIO: 0 underrun/drop sia all'avvio sia nel tratto steady; WASAPI: 0 drop e
+0 incremento underrun dopo il warmup dichiarato di 1 s. REAPER PID 23720 resta
+in esecuzione prima/dopo entrambe le prove: questo non dimostra continuita'
+della sua riproduzione. Formato letto dopo i test: Focusrite ancora 48 kHz,
+buffer predefinito 256. Nessuna prova hardware a frequenza/buffer diversi:
+la matrice formati usa esclusivamente generatori/sink null.
+
+Scadenze scheduler perse nel test breve: 44.1 kHz/64 = 1, 48 kHz/64 = 4,
+96 kHz/64 = 59, 96 kHz/128 = 1. Altre 8 combinazioni = 0. Esito complessivo
+**PASS_WITH_TIMING_WARNINGS**, non garanzia di audio senza dropout. La prova
+in parallelo ad altra attivita' dell'host e' indicativa, non un benchmark
+comparativo controllato; i conteggi non sono limiti universali dei dispositivi.
+Il summary annota i giudizi temporali ricavati dai contatori originali,
+senza modificare le misure. 256 e 512 campioni non hanno perso scadenze in
+questa prova; latenza end-to-end e soak restano da misurare.
+
+Strumenti aggiunti: `tools/Test-CaptureReadOnly.ps1` (input e canali espliciti,
+nessuna uscita, controllo warmup/steady) e `tools/Test-GraphFormats.ps1`.
+Sintassi PowerShell PASS. Nessuna modifica ai binari/ZIP rispetto all'incremento
+0.1.1 sotto; hash router/mixer riconfermati identici. La guida operativa per
+ritorni diretti, cattura processo, isolamento browser, frequenze e budget di
+buffer e' `docs/REMOTE_AUDIO_SETUP.md`.
+
+**Restano non verificati:** identita' canale/buffer con segnali distinti,
+campioni registrati a valle, invio attraverso endpoint virtuale alla piattaforma,
+chiamate Source-Connect/SessionLinkPRO/Cleanfeed, continuita' REAPER, latenze,
+drift lungo e hotplug. L'assenza di isolamento delle singole schede Chrome
+tramite semplice process capture e' documentata; non viene promessa compatibilita'
+universale di tutte le app o separazione di pagine dello stesso browser.
+
+## 2026-11-17 — NL Audio Mixer 0.1.1: build e prove sul PC
+
+**Esito: PASS per build e test offline; audio fisico/remoto NON collaudato.**
+Nessun driver installato, VM avviata/modificata, default Windows cambiato o
+flusso audio fisico aperto. REAPER era in esecuzione (PID 23720) e non e' stato
+fermato. Inventario read-only: Focusrite capture/render e VB-CABLE presenti,
+entrambi stereo 48 kHz; nessun endpoint Apollo nell'inventario rilevato.
+
+| Verifica | Risultato reale | Evidenza |
+| --- | --- | --- |
+| Build router + mixer | Exit 0, MSVC/Ninja Release | `pwsh tools/build-app.ps1 -Targets NLMatrixRouter,NLMatrixMixer`; warning preesistenti non bloccanti |
+| Config esportati dalla GUI | PASS 11/11 | `reports/mixer-config/20261117-004323-782/summary.json` |
+| Clock indipendente + N-1 + errori configurazione | PASS 14/14 | `reports/independent-clock/20261117-004251-112/summary.json` |
+| Matrice 4x8 -> 4x8 | PASS, errore massimo 0, underflow 0 | stessa directory: `matrix-test.log`, `offline-tests-summary.json` |
+| SRC | PASS 4/4: 96->48, 44.1->48, 48->96, 48->48 kHz | stessa directory: `resampler-test.log` |
+| VB-CABLE statico REA | Import/export PE osservati; nessun caricamento/decompilazione | `reports/VB_AUDIO_STATIC_ANALYSIS_2026-11-17.md` |
+| OBS audio | Confronto sorgenti; capacita' fondamentali gia' in NL | `reports/OBS_AUDIO_REUSE_2026-11-17.md` |
+
+Clock: 48000 Hz / 256 campioni, due sorgenti di test su quattro canali,
+187392 frame / 732 callback (mix completo), 187136 / 731 (mix-minus).
+Zero periodi scheduler persi in entrambe le prove di 4 s; engineHealthy
+sempre true nel tratto steady, `asio` vuoto. RMS L -12.05398 -> -15.05513 dBFS,
+delta **3.00115 dB** (atteso 3.0103). Picchi con ritorno escluso 0.25 su tutti
+quattro i canali. L'endpoint render con identita' inesistente rimane offline:
+nessun ripiego su un'uscita reale. Sono misure interne al grafo, non campioni
+acquisiti da un endpoint Windows o una prova di latenza/continuita' hardware.
+
+Export mixer: Solo Windows anche con nessun ASIO installato; identita' main/extra,
+rate/buffer auto e manuali, gain/mute/polarita'/pan/enabled, mix-minus, mapping
+mono/stereo verso quattro canali, rifiuto del progetto senza sorgenti, profilo
+ASIO 192 kHz / 64 campioni accettato. Le guardie scheduler si applicano soltanto
+al clock indipendente. Solo
+export e `--validate`; nessuna sessione utente letta/scritta dal percorso CLI.
+
+Artefatti finali:
+
+- Mixer SHA256 `FB16F62FA0C3FA3D7A53FBE7E38AF3BCC7120D62A66454D9CC7C067BD35F5679`.
+- Router SHA256 `B31D8E08487D144ACB5D21CD5410ACC68A51DD7820F30F7DE13975C01E3BBEE4`.
+- Portable `dist/NL-Audio-Mixer-0.1.1-portable/`, ZIP omonimo, BUILD_INFO e SHA256SUMS;
+  nessun driver o componente OBS incluso. ZIP SHA256
+  `D44AEFD3975D4042FC0EA6D5C2E7B3FF3EA192CA651CF29FE08E2F4A11527652`.
+  Ricostruzione con `pwsh tools/build-mixer-portable.ps1` eseguita con exit 0
+  e Ninja "no work to do" dopo la build completa. ZIP: 5 file, 4 membri
+  verificati byte-per-byte contro SHA256SUMS, nessun payload driver/DLL;
+  `reports/mixer-config/20261117-004323-782/package-verification.json`.
+
+**Non verificati:** selezione processi/layout/rescan a video, hotplug audio
+fisico, flussi WASAPI indipendenti end-to-end, sessione remota reale,
+multiclient ASIO con REAPER/UAD Console, ingressi Apollo, soak/drift/latency.
+**Non completati:** provisioning dinamico driver NL, firma di produzione,
+rimozione definitiva degli endpoint di terzi, guardie 32ch dei backend legacy.
+Prossima prova: scheda fisica con REAPER e piattaforma remota, invio e ritorno
+separati, N-1 e monitoraggio senza duplicazioni; harness VM esistenti restano
+disponibili per il driver proprietario, senza aver avviato la VM qui.
+
+Le sezioni sotto sono evidenze storiche, non un PASS retroattivo del mixer 0.1.1.
+
 **Documento unico di stato test.** Aggiornare questo file soltanto dopo un test
 significativo; non creare report duplicati. Le evidenze restano nei log indicati.
 
-- **Ultimo aggiornamento:** 2026-10-30 15:50 (Europe/Rome)
+- **Ultimo aggiornamento:** 2026-11-16 (Europe/Rome)
+
+- **NL Audio Mixer — formato della scheda (2026-11-16, host):** il motore ora
+  accetta `sampleRate: 0` / `buffer: 0` come "segui la scheda": legge
+  `getCurrentSampleRate()` e `getDefaultBufferSize()` dal driver ASIO prima di
+  aprire e usa quei valori, senza forzare 48 kHz/256. `--asio-info` riporta
+  `currentRate`, `defaultBuffer`, `currentBuffer`, `rates`, `buffers` reali.
+  Verifiche eseguite: Auto su Focusrite → `following the interface at 48000 Hz /
+  256 samples`, motore `running` a 48 kHz/256; esplicito 44100/512 → aperto
+  esattamente a 44100/512 (`engineRate=44100`, `engineBuffer=512`); Auto
+  successivo → segue 44100/512 (il driver conserva l'ultimo formato), poi
+  ripristinato 48000/256. La GUI scrive `sampleRate: 0`/`buffer: 0` con
+  `rateAuto: true` in `engine.json` e mostra "48.0 kHz - 256 campioni - motore
+  attivo - segue la scheda". Impostazioni: elenco frequenze/buffer offerti dal
+  driver, "Auto - segui la scheda" e pulsante "Usa il formato attuale della
+  scheda" (verificato a video). Rimosso anche il limite artificiale a 2 canali
+  nel sanitize delle sorgenti/uscite (ora 1..32, limitato ai canali reali).
+  Portable aggiornata e riavviata dalla sua cartella: mixer
+  `A86FA2A3…`, router `9EB164F0…`, SHA256 identici agli artefatti di build;
+  motore `running`, `engineHealthy=true`, 48 kHz/256, sessione Auto.
+- **Corretto testo mojibake nel mixer (2026-11-16):** la strip mostrava
+  `ASIO Â· IN 1` perche' `juce::String(const char*)` interpreta i byte >127 come
+  Latin-1: i separatori `·` e le accentate UTF-8 venivano doppio-decodificati.
+  Tutte le stringhe UI di `mixer_main.cpp` sono ora ASCII (`ASIO - IN 1`,
+  `Polarita'`, `gia'`, `e'`), verificato a video; `router_main.cpp` ripulito
+  allo stesso modo (`NxM`). Restano da uniformare le stringhe della vecchia
+  `NLMatrixUI` (`ui_main.cpp` e pannelli), non usata dal mixer.
+- **NL Audio Mixer 0.1.0 — build e avvio reale (2026-11-15, host):** nuova app
+  `NLMatrixMixer.exe` (4,67 MB) + `NLMatrixRouter.exe` (1,68 MB) in
+  `dist/NL-Audio-Mixer-0.1.0-portable/`; SHA256 identici agli artefatti di
+  `app/build/*/Release/` dopo **ricostruzione completa da zero**
+  (`tools/build-app.ps1 -Reconfigure`). Eseguito dalla cartella portable:
+  `engineState=running`, `engineHealthy=true`, `asioError=false`,
+  `asioRestarts=0`, Focusrite USB ASIO 48 kHz / 256 campioni, 2 ingressi
+  e 0 uscite (nessun Apollo collegato). Chiusura finestra → ridotto in tray
+  (reversibile); `WM_QUIT` → processo terminato con `NLMatrixRouter` fermato,
+  nessun orfano. Non è un test di segnale acustico: la catena dati è verificata
+  dai METERS, non da un loopback analogico.
+- **Corretto `tools/build-app.ps1 -Reconfigure`:** eseguiva `cmake` fuori da
+  vcvars (Ninja e compilatore assenti) e non fissava `CMAKE_BUILD_TYPE`, quindi
+  configurava Debug e falliva il link contro il runtime statico `/MT`
+  (`LNK2001 _CrtDbgReport`, `_malloc_dbg`). Ora configura nella shell VC++ e
+  segue `-Configuration`.
+- **Pulizia 2026-11-15:** 814 MB spostati in `da_eliminare/2026-11-15-mixer/`
+  (build rigenerabili, cache WDK, dist superata, test superati) con README per
+  voce; `driver/build-driver.ps1` ora ripristina la cache WDK da NuGet.
+  Dettaglio in `DEVELOPMENT_STATE.md`.
 - **Pubblicazione (2026-10-30 15:48, R1):** pre-release GitHub `v0.5.0-alpha.3` pubblicata (https://github.com/Nicotina4ever/NL-Audio-Matrix/releases/tag/v0.5.0-alpha.3), tag -> commit `eb1e0f7`, **6 asset** caricati e riscaricati con SHA256 identico (setup `14103f62…`, portable `d08f68e8…`); `prerelease=true`, nessun puntatore Stable/latest (`/releases/latest` = 404). Push e pubblicazione fatti con la credenziale già presente in git, senza stamparla né salvarla.
 - **Installer completo (2026-10-30 15:00, A30):** nuovo setup unico `NL-Audio-Matrix-0.5.0-alpha-Setup-test-signed.exe` (SHA256 `14103f62de1232089a87462d8be38894784efe0c195cb2c1429c5fe5b0a65122`, build `5218c86`) verificato in VM con la suite `setupcheck` (`tools/vm/Run-SetupLifecycleCheck.ps1`): **53/53 check PASS, 0 FAIL** (`reports/setupcheck/2026-10-30-145731/`, riepilogo `reports/automation/latest-summary.json`). Copre: wizard avviato con finestra reale + screenshot; `--mode diagnose` con identità PnP (`ROOT\MEDIA\0000`, hardware ID `Root\NLMatrixVirtualAudio`, INF `oem9.inf`), versione file `.sys` caricata, 8 endpoint, Secure Boot disattivato / TESTSIGNING attivo / HVCI disattivo, 0 eventi Code Integrity; `--mode verify /app-selftest` (avvio e arresto normale dell'app, exit 0); install/repair (file cancellato ripristinato)/upgrade/reinstall idempotente con **1 device e 1 pacchetto driver**, profili utente conservati; uninstall exit 20 con app, ARP, Start Menu, certificato, pacchetto, device e 8 endpoint rimossi; dopo il riavvio il verifier RunOnce (asInvoker) riporta rimozione pulita e cancella marcatore e voce RunOnce; reinstallazione pulita con 8 endpoint e verifica finale.
 - **Build verificata (2026-10-30 12:15):** Alpha 0.5.0-alpha, driver DriverVer `10/30/2026,0.38.34.360` (invariato), GUI selftest VM **98/98** (tray failures 0), Studio suite **4/4**, lifecycle **8/8**, Quick Connect dalla GUI con client reale PASS (`reports/automation/qc-gui4/`). Criteri endpoint separati: `smoke` PASS (4 capture + driver ABI 4/4), `endpoints8` PASS (8 identità, mic=4 return=4), `endpoints` audio ancora bloccato da A22.

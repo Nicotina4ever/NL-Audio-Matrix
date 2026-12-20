@@ -1,5 +1,72 @@
 # ENGINE V2 — buffering, clocking, telemetry and recovery
 
+## Update 2026-11-17: native shared-mode render queue
+
+Windows render destinations now use `WasapiRenderOutput`, an explicit native
+shared-mode client with the endpoint's actual mix format. The client queue
+requests renderTargetMs (Low20/Balanced50/Safe100ms), independently of the graph
+ring. JUCE's standard shared renderer initialized its client with the minimum
+device period; a large graph ring did not protect that short Windows queue.
+The worker owns all COM objects, initialization, PCM16/24/32 or float32 packing,
+polling, retry and teardown. DSP uses the existing adaptive SRC with preallocated
+blocks. No default device, exclusive ownership or third-party endpoint name is
+assumed. Missing/ambiguous endpoints and changed incompatible layouts stay offline.
+
+Telemetry includes negotiated nativeRenderQueueMs, client empty-queue events in
+writerTimeouts, API errors and write ticks. estimatedPipelineMs includes the
+actual client queue, graph cushion and block estimate; network latency remains
+outside that estimate. It is not a measured end-to-end latency.
+
+## Update 2026-11-17: endpoint recovery and same-rate drift correction
+
+WASAPI render now always uses the adaptive rate converter. Equal nominal rates
+do not mean the independent graph/ASIO master and Windows endpoint share a clock;
+the old direct-ring bypass could introduce phase slips. A callback regression
+test verifies adaptive consumption at 48000->48000 with an off-target ring fill.
+
+Capture and render retry workers own their backend, stream and callbacks.
+Capture channels are explicit physical indices mapped into stable graph rings;
+reconnect accepts a new actual rate and uses SRC, while incompatible channel
+layouts stay offline. Loopback recovery fixes a moved-pointer dereference and
+no longer rejects a source merely because its nominal rate differs from the graph.
+Source ring discards are requested by an atomic and consumed only by the graph
+thread, preserving SPSC ownership. Shutdown signals all workers before joining.
+
+`--capture-recovery-test` verifies production callback and sink paths offline;
+real endpoint tests are recorded separately in `reports/TEST_STATUS.md`. No
+physical hot-unplug or live platform call is implied by the callback tests.
+
+## Update 2026-11-17: optional independent graph clock
+
+The router now accepts `graphClock: "independent"`, `graphSampleRate` (default
+48000) and `graphBuffer` (default 256). A dedicated GraphClockDevice scheduler
+drives the existing graph callback without opening a master ASIO stream. Its
+Windows high-resolution waitable timer is cancellable; MMCSS is applied once
+on the thread, waits are outside DSP, and absolute deadlines prevent accumulated
+sleep error. Brief wake delays are recovered against those deadlines with a
+backlog bounded to eight blocks (42.67ms at48k/256). Only excess backlog is
+skipped and counted in schedulerMissedPeriods. Previously every late period
+was skipped, draining the render cushion faster than the drift servo could
+recover. `--clock-recovery-test` injects a30ms stall into the actual scheduler
+without hardware and verifies elapsed time/frame cadence with no skipped block.
+The legacy `graphClock: "asio"` default preserves existing profiles.
+
+WASAPI/process capture, render, test/null and NL transport retain their existing
+asynchronous paths. ASIO sources/destinations in independent mode require an
+explicit ASIO `deviceId` in `devices[]` and use the extra-device rings/SRC.
+Telemetry includes `graphClock` and `schedulerMissedPeriods`; `asio` is empty
+without a master. Offline four-channel and N-1 checks pass; hardware drift,
+long-running stability and end-to-end latency remain unverified in this mode.
+
+Resource guards for the timer/buffer implementation: 8000..384000 Hz,
+16..8192 samples, and a block period of 0.5..100 ms. These do not restrict
+device/channel counts and apply only in independent mode; ASIO profiles such
+as 192 kHz / 64 samples retain their existing validation. ASIO open failures no longer retry with all outputs;
+both master and extra output masks are derived from explicit destinations.
+Render reconnect preserves its configured channel count. Existing limits in
+legacy WASAPI helpers (including 32-channel guards) remain documented work;
+this increment does not claim universal dynamic backends are complete.
+
 Status: implemented 2026-10-27. This document describes the audio-engine architecture
 that replaced the original fixed-pacing writer. It is the reference for the buffer
 modes exposed in the GUI and for the METERS fields.
@@ -31,7 +98,7 @@ the A/B control). The fix is architectural, not "bigger buffers everywhere":
     process capture ─ ring ───┤                                          (ring + kernel queue)
     driver render   ─ ring ───┘
 
-* The master ASIO callback is the graph clock. Every device that is not the
+* In legacy ASIO mode, the master ASIO callback is the graph clock. Every device that is not the
   master exchanges audio through SPSC rings; its callback only moves samples.
 * The callback performs no allocation (pointer views are pre-allocated per node),
   no I/O, no logging; FP flush-to-zero is enabled on the audio thread.

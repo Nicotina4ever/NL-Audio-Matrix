@@ -4044,6 +4044,7 @@ namespace
             int endpointIndex = 0; // virtual endpoint: 0 = NL Mic 1
             bool bidirectional = false;
             bool testTone = false;
+            bool independentClock = false;
             // Windows-endpoint (user-mode) path.
             bool useWindowsEndpoint = false;
             juce::String renderEndpoint;  // send leg: Windows render endpoint
@@ -4075,9 +4076,16 @@ namespace
             asioLabel.setText ("Motore ASIO principale", juce::dontSendNotification);
             asioLabel.setColour (juce::Label::textColourId, Palette::text.withAlpha (0.75f));
             asioLabel.setFont (juce::FontOptions (13.0f));
-            asioLabel.setTooltip (L10n::utf8 ("Driver ASIO del master clock. Ogni sorgente/destinazione può usare un driver ASIO aggiuntivo nello stesso motore."));
+            asioLabel.setTooltip (L10n::utf8 ("Clock del grafo: driver ASIO oppure clock indipendente per sorgenti e uscite Windows. I dispositivi ASIO aggiuntivi restano espliciti."));
             addAndMakeVisible (asioLabel);
-            asioBox.onChange = [this] { setStatus (L10n::tr ("Motore ASIO: ", "ASIO engine: ") + asioBox.getText()); };
+            asioBox.onChange = [this]
+            {
+                refreshAudioBar();
+                setStatus (masterDriverName().isEmpty()
+                    ? L10n::tr ("Clock indipendente: usa sorgenti e uscite Windows oppure dispositivi ASIO espliciti",
+                                 "Independent clock: use Windows sources/outputs or explicit ASIO devices")
+                    : L10n::tr ("Motore ASIO: ", "ASIO engine: ") + masterDriverName());
+            };
             addAndMakeVisible (startStop);
             addAndMakeVisible (applyButton);
             addAndMakeVisible (saveButton);
@@ -5101,6 +5109,103 @@ namespace
             (*step)();
         }
 
+        void runIndependentClockTest (const juce::File& directory)
+        {
+            directory.createDirectory();
+            const auto logFile = directory.getChildFile ("legacy-independent.log");
+            logFile.replaceWithText ("NLMatrixUI independent graph compatibility test\n");
+            bool allPass = true;
+            auto check = [&] (bool ok, const juce::String& label)
+            {
+                allPass = allPass && ok;
+                logFile.appendText (juce::String (ok ? "PASS " : "FAIL ") + label + "\n");
+            };
+            sessionPersistenceEnabled = false;
+            sources.clear(); destinations.clear(); buses.clear(); routes.clear();
+            currentProfileFile = juce::File();
+            asioBox.setSelectedId (independentClockItemId, juce::dontSendNotification);
+            preferredSampleRate = 44100.0;
+            preferredBuffer = 256;
+            profileName.setText ("Legacy independent offline proof", juce::dontSendNotification);
+            Source source;
+            source.id = "tone"; source.name = "Test"; source.type = "test"; source.channels = { 0, 1 };
+            sources.push_back (source);
+            Destination destination;
+            destination.id = "null"; destination.name = "Offline sink"; destination.type = "null";
+            destination.channels = { 0, 1 };
+            destinations.push_back (destination);
+            Route route;
+            route.sourceId = "tone"; route.destinationId = "null";
+            routes.push_back (route);
+            const auto profile = directory.getChildFile ("legacy-independent.json");
+            juce::String error;
+            check (writeProfile (profile, error), "production profile writer succeeds");
+            const auto saved = juce::JSON::parse (profile);
+            auto* root = saved.getDynamicObject();
+            check (root != nullptr && root->getProperty ("graphClock").toString() == "independent",
+                   "profile selects independent graph clock");
+            check (root != nullptr && root->getProperty ("asio").toString().isEmpty(),
+                   "profile names no implicit master ASIO");
+            check (root != nullptr && (double) root->getProperty ("graphSampleRate") == 44100.0
+                   && (int) root->getProperty ("graphBuffer") == 256, "graph format exported");
+            preferredSampleRate = 96000.0;
+            check (readProfile (profile, error) && masterDriverName().isEmpty()
+                   && preferredSampleRate == 44100.0 && preferredBuffer == 256,
+                   "profile reload restores independent clock and format");
+            refreshDevices();
+            check (masterDriverName().isEmpty() && asioBox.getSelectedId() == independentClockItemId,
+                   "device refresh preserves independent clock choice");
+            sources[0].type = "asio-in";
+            sources[0].deviceId.clear();
+            check (! writeProfile (directory.getChildFile ("must-not-write.json"), error),
+                   "independent profile rejects an unbound ASIO node");
+            sources[0].type = "test";
+            juce::ChildProcess child;
+            const auto exe = routerExecutable();
+            const bool started = child.start (juce::StringArray { exe.getFullPathName(), "--config",
+                profile.getFullPathName(), "--seconds", "2.2" },
+                juce::ChildProcess::wantStdOut | juce::ChildProcess::wantStdErr);
+            juce::String output;
+            if (started)
+            {
+                char buffer[4096];
+                const auto deadline = juce::Time::getMillisecondCounterHiRes() + 8000.0;
+                while (child.isRunning() && juce::Time::getMillisecondCounterHiRes() < deadline)
+                {
+                    const int bytes = child.readProcessOutput (buffer, (int) sizeof (buffer));
+                    if (bytes > 0) output += juce::String::fromUTF8 (buffer, bytes);
+                    juce::Thread::sleep (10);
+                }
+                if (child.isRunning()) child.kill();
+                for (;;)
+                {
+                    const int bytes = child.readProcessOutput (buffer, (int) sizeof (buffer));
+                    if (bytes <= 0) break;
+                    output += juce::String::fromUTF8 (buffer, bytes);
+                }
+            }
+            directory.getChildFile ("legacy-router-output.log").replaceWithText (output);
+            bool healthy = false;
+            for (const auto& line : juce::StringArray::fromLines (output))
+                if (line.startsWith ("METERS "))
+                {
+                    const auto parsed = juce::JSON::parse (line.substring (7));
+                    if (auto* meter = parsed.getDynamicObject())
+                        healthy = healthy || ((bool) meter->getProperty ("engineHealthy")
+                            && meter->getProperty ("graphClock").toString() == "independent"
+                            && (double) meter->getProperty ("engineRate") == 44100.0
+                            && (juce::int64) meter->getProperty ("callbacks") > 10);
+                }
+            check (started && child.getExitCode() == 0 && healthy,
+                   "generated profile runs on current router without opening audio endpoints");
+            logFile.appendText (allPass ? "RESULT PASS\n" : "RESULT FAIL\n");
+            if (auto* app = juce::JUCEApplication::getInstance())
+            {
+                app->setApplicationReturnValue (allPass ? 0 : 1);
+                app->systemRequestedQuit();
+            }
+        }
+
         void runSelfTest()
         {
             // Whole-run snapshot of the real preferences: the self-test must be
@@ -5901,7 +6006,7 @@ namespace
                                      && qcSendDestination.endpoint == choice.renderEndpoint
                                      && qcSendDestination.channels == std::vector<int> { 0, 1 }
                                      && sources.front().channels
-                                            == std::vector<int> { choice.channel1 - 1 };
+                                            == std::vector<int> { 0, 1 };
                     endpointReturnOk = qcReturnSource.type == "capture"
                                        && qcReturnSource.endpoint == choice.captureEndpoint
                                        && destinations.back().type == "asio-out"
@@ -6211,21 +6316,22 @@ namespace
                             presetEndpointName = first->getProperty ("endpoint").toString();
                         }
                 }
-                const auto wantedAsio = choice.testTone ? asioBox.getText().trim()
+                const auto wantedAsio = choice.testTone ? masterDriverName()
                                                         : choice.driver.trim();
+                const int wantedChannel = choice.testTone && choice.useWindowsEndpoint ? 0 : choice.channel1 - 1;
                 if (choice.useWindowsEndpoint)
                 {
                     // Endpoint mode: the send leg is a Windows render endpoint,
                     // not an NL Mic index, so the preset must name it.
                     presetOk = (wantedAsio.isEmpty() || presetAsio == wantedAsio)
-                               && presetChannel == choice.channel1 - 1
+                               && presetChannel == wantedChannel
                                && presetDestinationType == "render"
                                && presetEndpointName == choice.renderEndpoint;
                 }
                 else
                 {
                     presetOk = (wantedAsio.isEmpty() || presetAsio == wantedAsio)
-                               && presetChannel == choice.channel1 - 1
+                               && presetChannel == wantedChannel
                                && presetEndpoint == choice.endpointIndex;
                 }
                 log ("PRESET asio=" + presetAsio + " channel0=" + juce::String (presetChannel)
@@ -6564,9 +6670,8 @@ namespace
         // G4/C16: ASIO device formats (sample rate / buffer size / rate Auto).
         juce::String masterDriverName() const
         {
-            if (asioBox.getText().isNotEmpty())
-                return asioBox.getText();
-            return asioDrivers.isEmpty() ? juce::String() : asioDrivers[0];
+            return asioBox.getSelectedId() == independentClockItemId ? juce::String()
+                                                                    : asioBox.getText().trim();
         }
 
         DeviceFormatChoice formatForDriver (const juce::String& driver) const
@@ -6634,6 +6739,7 @@ namespace
             const auto master = masterDriverName();
             auto masterChoice = formatForDriver (master);
             masterChoice.role = L10n::tr ("Motore principale", "Main engine");
+            if (master.isEmpty()) masterChoice.driver = L10n::tr ("Clock indipendente", "Independent clock");
             result.push_back (masterChoice);
 
             const auto used = usedNodeNamesByDevice();
@@ -6665,8 +6771,8 @@ namespace
             };
             auto masterChoice = formatForDriver (master);
             AudioFormatBar::DeviceRowData masterRow;
-            masterRow.deviceId = master.isEmpty() ? juce::String() : "asio:" + master;
-            masterRow.driver = master;
+            masterRow.deviceId = master.isEmpty() ? juce::String ("graph") : "asio:" + master;
+            masterRow.driver = master.isEmpty() ? L10n::tr ("Clock indipendente", "Independent clock") : master;
             masterRow.master = true;
             masterRow.sampleRate = masterChoice.sampleRate;
             masterRow.bufferSize = masterChoice.bufferSize;
@@ -6761,17 +6867,14 @@ namespace
                 return false;
             const auto ins = device->getInputChannelNames();
             const auto outs = device->getOutputChannelNames();
-            juce::BigInteger inMask, outMask;
-            inMask.setRange (0, ins.size(), true);
-            outMask.setRange (0, outs.size(), true);
-            const auto error = device->open (inMask, outMask, preferredSampleRate, 0);
-            if (error.isNotEmpty())
-                return false;
+            juce::ignoreUnused (ins, outs);
+            // Capabilities/current settings are available from the constructed
+            // driver object. A format probe must not claim physical I/O streams.
             currentRate = device->getCurrentSampleRate();
             currentBuffer = device->getCurrentBufferSizeSamples();
+            if (currentBuffer <= 0) currentBuffer = device->getDefaultBufferSize();
             for (auto r : device->getAvailableSampleRates()) availableRates.push_back (r);
             for (auto b : device->getAvailableBufferSizes()) availableBuffers.push_back (b);
-            device->close();
             return ! availableRates.empty();
         }
 
@@ -9130,7 +9233,8 @@ namespace
                     at->scanForDevices();
                     auto* selectedDevice = forSource ? &sourceDevice : &destinationDevice;
                     const auto deviceName = selectedDevice->getSelectedId() > 1
-                                                ? selectedDevice->getText() : asioBox.getText();
+                                                ? selectedDevice->getText() : masterDriverName();
+                    if (deviceName.isEmpty()) return names;
                     auto device = std::unique_ptr<juce::AudioIODevice> (
                         at->createDevice (deviceName, deviceName));
                     if (device != nullptr)
@@ -9271,7 +9375,7 @@ namespace
             if (type == "asio-in" || type == "asio-out")
             {
                 juce::ComboBox& selectedDevice = forSource ? sourceDevice : destinationDevice;
-                device = selectedDevice.getSelectedId() > 1 ? selectedDevice.getText() : asioBox.getText();
+                device = selectedDevice.getSelectedId() > 1 ? selectedDevice.getText() : masterDriverName();
             }
             else if (type == "loopback" || type == "capture" || type == "render")
                 device = forSource ? sourceEndpoint.getText() : destinationEndpoint.getText();
@@ -9368,7 +9472,14 @@ namespace
         //======================================================================
         void refreshDevices()
         {
+            const auto previousMaster = masterDriverName();
+            const bool previousIndependent = asioBox.getSelectedId() == independentClockItemId;
+            const auto previousSourceEndpoint = sourceEndpoint.getText();
+            const auto previousDestinationEndpoint = destinationEndpoint.getText();
+            const auto previousSourceDevice = sourceDevice.getText();
+            const auto previousDestinationDevice = destinationDevice.getText();
             asioBox.clear();
+            asioDrivers.clear();
             if (auto at = std::unique_ptr<juce::AudioIODeviceType> (
                     juce::AudioIODeviceType::createAudioIODeviceType_ASIO()))
             {
@@ -9398,6 +9509,14 @@ namespace
                     asioBox.setSelectedId (preferred, juce::dontSendNotification);
                 }
             }
+            asioBox.addItem (L10n::tr ("Solo Windows / clock indipendente",
+                                       "Windows only / independent clock"), independentClockItemId);
+            if (previousIndependent || (previousMaster.isEmpty() && asioDrivers.isEmpty()))
+                asioBox.setSelectedId (independentClockItemId, juce::dontSendNotification);
+            else if (previousMaster.isNotEmpty())
+                asioBox.setText (previousMaster, juce::dontSendNotification);
+            if (previousSourceDevice.isNotEmpty()) sourceDevice.setText (previousSourceDevice, juce::dontSendNotification);
+            if (previousDestinationDevice.isNotEmpty()) destinationDevice.setText (previousDestinationDevice, juce::dontSendNotification);
 
             wasapiEndpoints.clear();
             wasapiRenderEndpoints.clear();
@@ -9431,6 +9550,8 @@ namespace
                 sourceEndpoint.setSelectedId (1, juce::dontSendNotification);
                 destinationEndpoint.setSelectedId (1, juce::dontSendNotification);
             }
+            if (previousSourceEndpoint.isNotEmpty()) sourceEndpoint.setText (previousSourceEndpoint, juce::dontSendNotification);
+            if (previousDestinationEndpoint.isNotEmpty()) destinationEndpoint.setText (previousDestinationEndpoint, juce::dontSendNotification);
             // C16: the extra-device rows follow the enumerated ASIO drivers.
             refreshAudioBar();
             if (devicesPanelVisible)
@@ -10211,11 +10332,29 @@ namespace
         //======================================================================
         bool writeProfile (const juce::File& file, juce::String& error)
         {
+            const auto masterDriver = masterDriverName();
+            const bool independent = masterDriver.isEmpty();
+            if (independent)
+            {
+                const bool unboundSource = std::any_of (sources.begin(), sources.end(), [] (const Source& s)
+                    { return s.type == "asio-in" && (s.deviceId.isEmpty() || s.deviceId == "asio:"); });
+                const bool unboundDestination = std::any_of (destinations.begin(), destinations.end(), [] (const Destination& d)
+                    { return d.type == "asio-out" && (d.deviceId.isEmpty() || d.deviceId == "asio:"); });
+                if (unboundSource || unboundDestination)
+                {
+                    error = L10n::tr ("Clock indipendente: seleziona un dispositivo esplicito per ogni nodo ASIO",
+                                       "Independent clock: select an explicit device for each ASIO node");
+                    return false;
+                }
+            }
             auto rootVar = juce::var (new juce::DynamicObject());
             auto* root = rootVar.getDynamicObject();
             root->setProperty ("version", 3);
             root->setProperty ("name", profileName.getText());
-            root->setProperty ("asio", asioBox.getText());
+            root->setProperty ("asio", masterDriver);
+            root->setProperty ("graphClock", independent ? "independent" : "asio");
+            root->setProperty ("graphSampleRate", preferredSampleRate > 0.0 ? preferredSampleRate : 48000.0);
+            root->setProperty ("graphBuffer", preferredBuffer > 0 ? preferredBuffer : 256);
             // Engine v2 buffering policy.  The router compares this object as
             // part of its topology key, so a change requires a restart.
             root->setProperty ("engine", engineSettings.toVar());
@@ -10242,7 +10381,6 @@ namespace
                 d->setProperty ("rateAuto", master ? preferredRateAuto : format.rateAuto);
                 deviceArray.add (deviceObj);
             };
-            const auto masterDriver = masterDriverName();
             if (masterDriver.isNotEmpty())
                 addDevice (masterDriver, true);
             for (const auto& driver : asioDrivers)
@@ -10379,7 +10517,18 @@ namespace
             routes.clear();
             profileName.setText (root->getProperty ("name").toString(), juce::dontSendNotification);
             profileName.setCaretPosition (0); // show the start, not the scrolled end
-            asioBox.setText (root->getProperty ("asio").toString(), juce::dontSendNotification);
+            const bool independent = root->getProperty ("graphClock").toString() == "independent"
+                                     || root->getProperty ("asio").toString().isEmpty();
+            if (independent)
+            {
+                asioBox.setSelectedId (independentClockItemId, juce::dontSendNotification);
+                const double graphRate = (double) root->getProperty ("graphSampleRate");
+                const int graphBuffer = (int) root->getProperty ("graphBuffer");
+                if (graphRate > 0.0) preferredSampleRate = graphRate;
+                if (graphBuffer > 0) preferredBuffer = graphBuffer;
+            }
+            else
+                asioBox.setText (root->getProperty ("asio").toString(), juce::dontSendNotification);
             // A loaded profile carries the buffering policy it was saved with:
             // take it over so a later save does not silently reset it to
             // Balanced.  Profiles without an engine section keep the current
@@ -10420,8 +10569,8 @@ namespace
                                           ? (bool) o->getProperty ("rateAuto") : true;
                     deviceFormats[choice.deviceId] = choice;
                     devicesLoaded = true;
-                    if ((bool) o->getProperty ("clockMaster")
-                        || o->getProperty ("driver").toString() == root->getProperty ("asio").toString())
+                    if (! independent && ((bool) o->getProperty ("clockMaster")
+                        || o->getProperty ("driver").toString() == root->getProperty ("asio").toString()))
                     {
                         if (choice.sampleRate > 0.0) preferredSampleRate = choice.sampleRate;
                         if (choice.bufferSize > 0) preferredBuffer = choice.bufferSize;
@@ -10653,7 +10802,8 @@ namespace
 
         juce::String topologyKey() const
         {
-            juce::String key = asioBox.getText();
+            juce::String key = masterDriverName().isEmpty() ? "graph:independent" : masterDriverName();
+            key << "|GRAPH:" << preferredSampleRate << ':' << preferredBuffer;
             for (const auto& s : sources)
                 key << "|S:" << s.id << ':' << s.type << ':' << s.endpoint
                     << ':' << s.process << ':' << s.bus;
@@ -10995,8 +11145,14 @@ namespace
             choice.endpointIndex = juce::jlimit (0, 3, choice.endpointIndex);
             choice.renderEndpoint = choice.renderEndpoint.trim();
             choice.captureEndpoint = choice.captureEndpoint.trim();
-            const auto driver = choice.driver.trim().isNotEmpty()
-                                    ? choice.driver.trim() : asioBox.getText().trim();
+            const auto driver = choice.independentClock ? juce::String()
+                : (choice.driver.trim().isNotEmpty() ? choice.driver.trim() : masterDriverName());
+            if (choice.independentClock && choice.bidirectional)
+            {
+                setStatus (L10n::tr ("Quick Connect indipendente: configura il ritorno Windows nella matrice",
+                                     "Independent Quick Connect: configure the Windows return in the matrix"));
+                return;
+            }
             if (! choice.testTone && driver.isEmpty())
             {
                 setStatus (L10n::tr ("Quick Connect: seleziona prima il driver ASIO principale",
@@ -11039,9 +11195,12 @@ namespace
                 src.type = "asio-in";
                 src.deviceId = "asio:" + driver;
             }
-            // One single ASIO channel, mapped exactly to the channel the user
-            // picked (the model stays 0-based, the UI shows 1-based).
-            src.channels = { choice.channel1 - 1 };
+            // Physical ASIO sources stay on the single channel explicitly
+            // selected. The Windows diagnostic stimulus has distinct L/R tones
+            // so an independent recorder can prove both channel identities.
+            src.channels = choice.testTone && choice.useWindowsEndpoint
+                               ? std::vector<int> { 0, 1 }
+                               : std::vector<int> { choice.channel1 - 1 };
             src.x = 120.0f;
             src.y = 220.0f;
             sources.push_back (src);
@@ -11134,7 +11293,9 @@ namespace
             profileName.setText ("Quick Connect", juce::dontSendNotification);
             // The generated project names its ASIO engine device explicitly, so
             // the router opens exactly the device the user picked.
-            if (driver.isNotEmpty() && asioBox.getText().trim() != driver)
+            if (choice.independentClock)
+                asioBox.setSelectedId (independentClockItemId, juce::dontSendNotification);
+            else if (driver.isNotEmpty() && asioBox.getText().trim() != driver)
                 asioBox.setText (driver, juce::dontSendNotification);
             liveProjectIsQuickConnect = true;
             qcDriver = driver;
@@ -11170,7 +11331,7 @@ namespace
         void quickConnect()
         {
             QuickConnectChoice choice;
-            choice.driver = asioBox.getText().trim();
+            choice.driver = masterDriverName();
             choice.channel1 = 1;
             choice.endpointIndex = 0;
             quickConnectWith (choice);
@@ -11179,7 +11340,7 @@ namespace
         void showQuickConnectDialog()
         {
             juce::StringArray drivers;
-            const auto master = asioBox.getText().trim();
+            const auto master = masterDriverName();
             if (master.isNotEmpty()) drivers.add (master);
             for (const auto& d : asioDrivers)
                 if (! drivers.contains (d)) drivers.add (d);
@@ -11728,6 +11889,7 @@ namespace
         int engineBuffer = 0;
         juce::int64 engineCallbacks = 0;
         double preferredSampleRate = 48000.0;
+        static constexpr int independentClockItemId = 900000;
         int preferredBuffer = 256;
         // devices[].rateAuto of the master ASIO device (true = Auto).
         bool preferredRateAuto = true;
@@ -12413,9 +12575,20 @@ namespace
                                   || args.contains ("--preftest") || args.contains ("--traytest")
                                   || args.contains ("--studiotest")
                                   || args.contains ("--quickconnecttest")
+                                  || args.contains ("--independent-test")
                                   || args.contains ("--guiverify");
             if (auto* content = window->getMainComponent(); testMode)
                 content->setSessionPersistenceEnabled (false);
+
+            const int independentTest = args.indexOf ("--independent-test");
+            if (independentTest >= 0)
+            {
+                if (auto* content = window->getMainComponent())
+                    content->runIndependentClockTest (independentTest + 1 < args.size()
+                        ? juce::File (args[independentTest + 1])
+                        : juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("nlmatrix_legacy_independent"));
+                return;
+            }
 
             const int qcTestIndex = args.indexOf ("--quickconnecttest");
             if (qcTestIndex >= 0)
@@ -12434,6 +12607,7 @@ namespace
                     choice.endpointIndex = juce::jlimit (0, 3, argValue ("--qc-endpoint").getIntValue());
                     choice.bidirectional = args.contains ("--qc-bidirectional");
                     choice.testTone = args.contains ("--qc-test-tone");
+                    choice.independentClock = args.contains ("--qc-independent-clock");
                     // User-mode path: --qc-windows-endpoint sends the signal to
                     // an already-signed Windows render endpoint instead of an
                     // NL Mic published by the kernel driver.
@@ -12471,12 +12645,14 @@ namespace
             }
             const int profileIndex = args.indexOf ("--profile");
             if (profileIndex >= 0 && profileIndex + 1 < args.size())
+            {
                 if (auto* content = window->getMainComponent())
                 {
                     content->loadProfileFile (juce::File (args[profileIndex + 1]));
                     if (! testMode)
                         content->autostartEngineIfConfigured();
                 }
+            }
             else if (auto* content = window->getMainComponent())
             {
                 juce::Component::SafePointer<MainComponent> safe (content);

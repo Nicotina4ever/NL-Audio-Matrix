@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>NL local virtual microphone check</title>
+<style>body{font:16px system-ui;background:#151921;color:#e9eef8;padding:24px}pre{white-space:pre-wrap}</style>
+<h1>NL local virtual microphone check</h1>
+<p>Local input analysis only. No call, recording, upload or audible monitoring.</p>
+<pre id="status">Waiting for the isolated test controller.</pre>
+<script>
+'use strict';
+window.__NL_RESULT = {status:'waiting', pass:false};
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function show(value) {
+  window.__NL_RESULT = value;
+  document.getElementById('status').textContent = JSON.stringify(value, null, 2);
+}
+function amplitude(samples, frequency, rate, windowed = true) {
+  const omega = 2 * Math.PI * frequency / rate;
+  const coefficient = 2 * Math.cos(omega);
+  let previous = 0, beforePrevious = 0, weightSum = 0;
+  for (let index = 0; index < samples.length; index++) {
+    // Hann weighting suppresses finite-window leakage between the two tones.
+    // This checks channel identity, not phase continuity (tested natively).
+    const weight = windowed ? 0.5 - 0.5 * Math.cos(2 * Math.PI * index / (samples.length - 1)) : 1;
+    const sample = samples[index] * weight;
+    weightSum += weight;
+    const current = sample + coefficient * previous - beforePrevious;
+    beforePrevious = previous;
+    previous = current;
+  }
+  return 2 * Math.sqrt(Math.max(0, previous*previous + beforePrevious*beforePrevious - coefficient*previous*beforePrevious)) / weightSum;
+}
+window.__NL_START = async function(config) {
+  let stream, context;
+  const started = performance.now();
+  try {
+    show({status:'running', stage:'permission', pass:false});
+    if (!window.isSecureContext || !navigator.mediaDevices) throw new Error('A trustworthy local origin and MediaDevices are required');
+    const permission = await navigator.permissions.query({name:'microphone'});
+    if (permission.state !== 'granted') throw new Error('Microphone permission was not pregranted; no default input was opened');
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const inputs = devices.filter(d => d.kind === 'audioinput');
+    const matches = inputs.filter(d => d.label === config.captureLabel);
+    if (matches.length !== 1) throw new Error(`Expected one exact capture label, found ${matches.length}: ${config.captureLabel}`);
+    const selected = matches[0];
+    if (!('setSinkId' in AudioContext.prototype)) throw new Error('Silent AudioContext output is unavailable; no monitoring graph was created');
+    context = new AudioContext({sampleRate:48000, sinkId:{type:'none'}});
+    await context.setSinkId({type:'none'});
+    if (!context.sinkId || context.sinkId.type !== 'none') throw new Error('AudioContext did not confirm the silent output device');
+    show({status:'running', stage:'exact-capture', pass:false, selectedLabel:selected.label});
+    stream = await navigator.mediaDevices.getUserMedia({video:false, audio:{
+      deviceId:{exact:selected.deviceId}, channelCount:{exact:2},
+      echoCancellation:false, noiseSuppression:false, autoGainControl:false
+    }});
+    const tracks = stream.getAudioTracks();
+    if (tracks.length !== 1) throw new Error('Expected one real audio track');
+    const settings = tracks[0].getSettings();
+    if (settings.deviceId !== selected.deviceId || tracks[0].label !== config.captureLabel) throw new Error('Actual input differs from the exact selected device');
+    if (settings.channelCount !== 2) throw new Error('The browser did not open two channels');
+    const source = context.createMediaStreamSource(stream);
+    const splitter = context.createChannelSplitter(2);
+    source.connect(splitter);
+    const analysers = [0,1].map(channel => {
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 32768;
+      analyser.smoothingTimeConstant = 0;
+      splitter.connect(analyser, channel, 0);
+      analyser.connect(context.destination); // The confirmed sink is type:none.
+      return analyser;
+    });
+    await context.resume();
+    await wait(1200);
+    const readings = [];
+    const duration = Math.min(6, Math.max(3, Number(config.seconds) || 4));
+    const measureStart = performance.now();
+    while ((performance.now()-measureStart)/1000 < duration) {
+      const channels = analysers.map((analyser, channel) => {
+        const samples = new Float32Array(analyser.fftSize);
+        const spectrum = new Float32Array(analyser.frequencyBinCount);
+        analyser.getFloatTimeDomainData(samples);
+        analyser.getFloatFrequencyData(spectrum);
+        let energy=0, peak=0;
+        for (const value of samples) { energy += value*value; peak=Math.max(peak,Math.abs(value)); }
+        // Wide spacing tests identity without confusing broad phase-step
+        // sidebands with leakage into a neighbouring 40Hz-spaced channel.
+        const expectedHz = 1000+1000*channel;
+        const otherHz = 2000-1000*channel;
+        const own = amplitude(samples,expectedHz,context.sampleRate);
+        const other = amplitude(samples,otherHz,context.sampleRate);
+        const predictor = 2*Math.cos(2*Math.PI*expectedHz/context.sampleRate);
+        let phaseResidualPeak=0, phaseResidualsAboveThreshold=0;
+        for(let index=2; index<samples.length; index++) {
+          const residual=Math.abs(samples[index]-predictor*samples[index-1]+samples[index-2]);
+          phaseResidualPeak=Math.max(phaseResidualPeak,residual);
+          if(residual>0.002) phaseResidualsAboveThreshold++;
+        }
+        const firstBin=Math.floor((expectedHz-100)*analyser.fftSize/context.sampleRate);
+        const lastBin=Math.ceil((expectedHz+100)*analyser.fftSize/context.sampleRate);
+        let strongest=firstBin;
+        for(let bin=firstBin+1;bin<=lastBin;bin++) if(spectrum[bin]>spectrum[strongest]) strongest=bin;
+        return {channel1Based:channel+1, expectedHz,
+          measuredFftHz:strongest*context.sampleRate/analyser.fftSize,
+          rms:Math.sqrt(energy/samples.length), peak, toneAmplitude:own,
+          otherToneDb:20*Math.log10(Math.max(other,1e-12)/Math.max(own,1e-12)),
+          rectangularOtherToneDb:20*Math.log10(Math.max(amplitude(samples,otherHz,context.sampleRate,false),1e-12)/Math.max(amplitude(samples,expectedHz,context.sampleRate,false),1e-12)),
+          phaseResidualPeak,phaseResidualsAboveThreshold};
+      });
+      readings.push({seconds:(performance.now()-measureStart)/1000, channels});
+      await wait(200);
+    }
+    const channels=[0,1].map(channel=>{
+      const values=readings.map(r=>r.channels[channel]);
+      const average=key=>values.reduce((sum,r)=>sum+r[key],0)/values.length;
+      const result={channel1Based:channel+1, expectedHz:1000+1000*channel,
+        meanRms:average('rms'), minimumRms:Math.min(...values.map(v=>v.rms)),
+        meanToneAmplitude:average('toneAmplitude'), measuredFftHz:average('measuredFftHz'),
+        worstOtherToneDb:Math.max(...values.map(v=>v.otherToneDb)),
+        worstRectangularOtherToneDb:Math.max(...values.map(v=>v.rectangularOtherToneDb)),
+        phaseResidualPeak:Math.max(...values.map(v=>v.phaseResidualPeak)),
+        phaseResidualWindows:values.filter(v=>v.phaseResidualsAboveThreshold>0).length};
+      result.pass=result.meanRms>0.055 && result.meanRms<0.085 && result.minimumRms>0.05 &&
+        result.meanToneAmplitude>0.08 && result.meanToneAmplitude<0.12 &&
+        Math.abs(result.measuredFftHz-result.expectedHz)<4 && result.worstOtherToneDb < -25;
+      return result;
+    });
+    show({status:'complete', pass:channels.every(c=>c.pass), continuityWarning:channels.some(c=>c.phaseResidualWindows>0), selectedLabel:selected.label,
+      trackLabel:tracks[0].label, settings, audioContextRate:context.sampleRate,
+      audioContextSink:context.sinkId, contextState:context.state,
+      permission:permission.state, samplesPersisted:false, networkMediaSent:false,
+      audibleOutput:false, spectralWindow:'Hann, coherent gain corrected; rectangular values retained', measurementWindows:readings.length, channels, readings,
+      elapsedSeconds:(performance.now()-started)/1000,
+      scope:'Local Chrome getUserMedia from the exact Windows virtual input. No remote call or continuity certification.'});
+  } catch(error) {
+    show({status:'complete', pass:false, error:String(error && error.message || error),
+      samplesPersisted:false, networkMediaSent:false, audibleOutput:false,
+      elapsedSeconds:(performance.now()-started)/1000});
+  } finally {
+    if(stream) stream.getTracks().forEach(track=>track.stop());
+    if(context) await context.close();
+  }
+  return window.__NL_RESULT;
+};
+</script>
+</html>

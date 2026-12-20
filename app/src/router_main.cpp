@@ -1,18 +1,19 @@
 /*
-    NLMatrixRouter — config-driven N×M audio patchbay.
+    NLMatrixRouter - config-driven NxM audio patchbay.
 
-    One ASIO device (full-duplex) plus any number of Windows endpoints.
+    Independent graph scheduler or legacy master-ASIO clock, with additional
+    ASIO devices and Windows endpoints connected through asynchronous rings.
     Sources can be:
-      - asio-in  : one or two ASIO input channels
+      - asio-in  : explicitly selected ASIO input channels
       - loopback : any WASAPI render endpoint, captured natively without a
                    capture endpoint such as CABLE Output
       - capture  : any WASAPI capture endpoint (microphone, virtual capture)
 
     Destinations can be:
-      - asio-out : one or two ASIO output channels (REAPER/Apollo path)
+      - asio-out : explicitly selected ASIO output channels (REAPER/Apollo path)
       - render   : any WASAPI render endpoint (application return, monitor)
 
-    Routes are explicit N×M entries. Mix-minus is expressed by simply not
+    Routes are explicit NxM entries. Mix-minus is expressed by simply not
     routing a source to its own return destination; no hidden assumptions.
     Configuration is a JSON preset, so different sessions can be saved as
     separate files.
@@ -31,6 +32,7 @@
 #include "process_loopback.h"
 #include "nl_driver_client.h"
 #include "matrix_engine.h"
+#include "wasapi_render.h"
 #include "engine_tuning.h"
 #include <windows.h>
 
@@ -38,6 +40,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 
 #if JUCE_WINDOWS
  #include <timeapi.h>
@@ -71,8 +74,8 @@ namespace
     // by design so that writer threads are re-created with the new targets).
     static nlmatrix::EngineTuning gEngineTuning;
 
-    // Current graph sample rate.  The master ASIO callback clock; updated on
-    // device (re)open.  Read by device writers, never written by them.
+    // Current graph sample rate, set by the selected clock at device (re)open.
+    // Read by device writers, never written by them.
     static std::atomic<double> gGraphRate { 48000.0 };
 
     // Discards the oldest frames of a ring until at most keepFrames remain.
@@ -132,6 +135,137 @@ namespace
 
         ThreadRtScope (const ThreadRtScope&) = delete;
         ThreadRtScope& operator= (const ThreadRtScope&) = delete;
+    };
+
+    struct WorkerComScope
+    {
+        WorkerComScope() : status (CoInitializeEx (nullptr, COINIT_MULTITHREADED)) {}
+        ~WorkerComScope() { if (SUCCEEDED (status)) CoUninitialize(); }
+        HRESULT status;
+    };
+
+    // A graph-only device preserves the callback lifecycle without opening any
+    // physical stream. The scheduler's waits/syscalls are outside the DSP call.
+    class GraphClockDevice final : public juce::AudioIODevice
+    {
+    public:
+        GraphClockDevice (double rate, int block)
+            : AudioIODevice ("NL independent graph clock", "GraphScheduler"), sampleRate (rate), bufferSize (block)
+        {
+            stopEvent = CreateEventW (nullptr, TRUE, FALSE, nullptr);
+            timer = CreateWaitableTimerExW (nullptr, nullptr, 0x00000002, TIMER_ALL_ACCESS);
+            if (timer == nullptr)
+                timer = CreateWaitableTimerW (nullptr, FALSE, nullptr);
+        }
+        ~GraphClockDevice() override
+        {
+            close();
+            if (timer != nullptr) CloseHandle (timer);
+            if (stopEvent != nullptr) CloseHandle (stopEvent);
+        }
+        juce::StringArray getOutputChannelNames() override { return {}; }
+        juce::StringArray getInputChannelNames() override { return {}; }
+        juce::Array<double> getAvailableSampleRates() override { return { sampleRate }; }
+        juce::Array<int> getAvailableBufferSizes() override { return { bufferSize }; }
+        int getDefaultBufferSize() override { return bufferSize; }
+        juce::String open (const juce::BigInteger& inputs, const juce::BigInteger& outputs,
+                           double rate, int block) override
+        {
+            close();
+            if (! inputs.isZero() || ! outputs.isZero())
+                return "Independent graph clock has no physical channels";
+            if (timer == nullptr || stopEvent == nullptr)
+                return "Could not create graph scheduler wait handles";
+            sampleRate = rate;
+            bufferSize = block;
+            opened = true;
+            return {};
+        }
+        void close() override { stop(); opened = false; }
+        bool isOpen() override { return opened; }
+        void start (juce::AudioIODeviceCallback* next) override
+        {
+            stop();
+            if (! opened || next == nullptr) return;
+            callback = next;
+            callback->audioDeviceAboutToStart (this);
+            ResetEvent (stopEvent);
+            missedPeriods.store (0);
+            playing.store (true, std::memory_order_release);
+            worker = std::thread ([this]
+            {
+                ThreadRtScope realtime;
+                using Clock = std::chrono::steady_clock;
+                const auto period = std::chrono::duration_cast<Clock::duration> (
+                    std::chrono::duration<double> ((double) bufferSize / sampleRate));
+                auto deadline = Clock::now();
+                const HANDLE handles[] { stopEvent, timer };
+                while (playing.load (std::memory_order_acquire))
+                {
+                    const auto now = Clock::now();
+                    if (now < deadline)
+                    {
+                        LARGE_INTEGER due;
+                        due.QuadPart = -juce::jmax<int64_t> (1,
+                            std::chrono::duration_cast<std::chrono::nanoseconds> (deadline - now).count() / 100);
+                        if (! SetWaitableTimer (timer, &due, 0, nullptr, nullptr, FALSE))
+                            break;
+                        if (WaitForMultipleObjects (2, handles, FALSE, INFINITE) != WAIT_OBJECT_0 + 1)
+                            break;
+                    }
+                    if (! playing.load (std::memory_order_acquire)) break;
+                    // Buffer storage was prepared by AboutToStart on the control
+                    // thread. No allocation, lock or OS call is added to DSP.
+                    callback->audioDeviceIOCallbackWithContext (nullptr, 0, nullptr, 0, bufferSize, {});
+                    deadline += period;
+                    const auto after = Clock::now();
+                    if (after >= deadline)
+                    {
+                        // Normal OS/VM wake jitter must not permanently remove
+                        // graph frames: the asynchronous rings absorb a short
+                        // burst while we catch up on absolute deadlines. Bound
+                        // that backlog to eight blocks so a suspended/overloaded
+                        // graph cannot spin through an unbounded stale history.
+                        const auto missed = (after - deadline) / period + 1;
+                        constexpr int64_t maxCatchUpBlocks = 8;
+                        if (missed > maxCatchUpBlocks)
+                        {
+                            const auto skipped = missed - maxCatchUpBlocks;
+                            missedPeriods.fetch_add ((uint64_t) skipped, std::memory_order_relaxed);
+                            deadline += period * skipped;
+                        }
+                    }
+                }
+                playing.store (false, std::memory_order_release);
+            });
+        }
+        void stop() override
+        {
+            playing.store (false, std::memory_order_release);
+            if (stopEvent != nullptr) SetEvent (stopEvent);
+            if (worker.joinable()) worker.join();
+            if (callback != nullptr) callback->audioDeviceStopped();
+            callback = nullptr;
+        }
+        bool isPlaying() override { return playing.load (std::memory_order_acquire); }
+        juce::String getLastError() override { return {}; }
+        int getCurrentBufferSizeSamples() override { return bufferSize; }
+        double getCurrentSampleRate() override { return sampleRate; }
+        int getCurrentBitDepth() override { return 32; }
+        juce::BigInteger getActiveOutputChannels() const override { return {}; }
+        juce::BigInteger getActiveInputChannels() const override { return {}; }
+        int getOutputLatencyInSamples() override { return 0; }
+        int getInputLatencyInSamples() override { return 0; }
+        uint64_t getMissedPeriods() const { return missedPeriods.load (std::memory_order_relaxed); }
+    private:
+        double sampleRate;
+        int bufferSize;
+        bool opened = false;
+        std::atomic<bool> playing { false };
+        std::atomic<uint64_t> missedPeriods { 0 };
+        juce::AudioIODeviceCallback* callback = nullptr;
+        std::thread worker;
+        HANDLE stopEvent = nullptr, timer = nullptr;
     };
 
     //==============================================================================
@@ -472,6 +606,9 @@ namespace
         int version = 2;
         juce::String name;
         juce::String asio;
+        juce::String graphClock { "asio" };
+        double graphSampleRate = 48000.0;
+        int graphBuffer = 256;
         nlmatrix::EngineTuning engine;
         std::vector<DeviceDef> devices;
         std::vector<BusDef> buses;
@@ -590,6 +727,30 @@ namespace
         config.version = juce::jmax (2, (int) prop (parsed, "version").toString().getIntValue());
         config.name = stringProp (parsed, "name");
         config.asio = stringProp (parsed, "asio");
+        const auto clock = stringProp (parsed, "graphClock").trim().toLowerCase();
+        if (clock.isNotEmpty()) config.graphClock = clock;
+        if (config.graphClock != "asio" && config.graphClock != "independent")
+        {
+            error = "graphClock must be asio or independent";
+            return false;
+        }
+        if (! prop (parsed, "graphSampleRate").isVoid())
+            config.graphSampleRate = prop (parsed, "graphSampleRate").toString().getDoubleValue();
+        if (! prop (parsed, "graphBuffer").isVoid())
+            config.graphBuffer = prop (parsed, "graphBuffer").toString().getIntValue();
+        // Resource guards for the scheduler and existing ring capacity, not
+        // limits on the channel/device inventory.
+        if (config.graphClock == "independent"
+            && (! std::isfinite (config.graphSampleRate) || config.graphSampleRate < 8000.0
+            || config.graphSampleRate > 384000.0 || config.graphBuffer < 16
+            || config.graphBuffer > 8192
+            || config.graphBuffer / config.graphSampleRate < 0.0005
+            || config.graphBuffer / config.graphSampleRate > 0.1))
+        {
+            error = "graphSampleRate must be 8000..384000 Hz and graphBuffer 16..8192 samples (0.5..100 ms)";
+            return false;
+        }
+        if (config.graphClock == "independent") config.asio.clear();
         config.engine = nlmatrix::EngineTuning::fromVar (prop (parsed, "engine"));
         if (auto* deviceArray = prop (parsed, "devices").getArray())
         {
@@ -600,9 +761,12 @@ namespace
                 d.backend = stringProp (item, "backend").toLowerCase();
                 d.driver = stringProp (item, "driver");
                 d.displayName = stringProp (item, "displayName");
+                // 0 means "follow the interface": the engine resolves it from
+                // the driver's current rate instead of forcing a default.
                 d.sampleRate = prop (item, "sampleRate").toString().getDoubleValue();
-                if (d.sampleRate <= 0.0) d.sampleRate = 48000.0;
+                if (d.sampleRate < 0.0) d.sampleRate = 0.0;
                 d.bufferSize = (int) prop (item, "buffer").toString().getIntValue();
+                if (d.bufferSize < 0) d.bufferSize = 0;
                 d.clockMaster = (bool) prop (item, "clockMaster");
                 d.rateAuto = prop (item, "rateAuto").isVoid() ? true : (bool) prop (item, "rateAuto");
                 if (d.id.isEmpty() || d.backend.isEmpty())
@@ -613,7 +777,7 @@ namespace
                 config.devices.push_back (d);
             }
         }
-        if (config.asio.isEmpty() && config.devices.empty())
+        if (config.graphClock == "asio" && config.asio.isEmpty() && config.devices.empty())
         {
             error = "missing \"asio\" device name";
             return false;
@@ -823,6 +987,31 @@ namespace
             }
         }
 
+        if (config.graphClock == "independent")
+        {
+            auto explicitAsioDevice = [&] (const juce::String& id)
+            {
+                return id.isNotEmpty() && std::any_of (config.devices.begin(), config.devices.end(),
+                    [&] (const DeviceDef& d)
+                    {
+                        return d.id == id && d.backend == "asio"
+                               && (d.driver.isNotEmpty() || d.displayName.isNotEmpty());
+                    });
+            };
+            for (const auto& s : config.sources)
+                if (s.type == "asio-in" && ! explicitAsioDevice (s.deviceId))
+                {
+                    error = "independent clock: asio-in source needs an explicit ASIO deviceId: " + s.id;
+                    return false;
+                }
+            for (const auto& d : config.destinations)
+                if (d.type == "asio-out" && ! explicitAsioDevice (d.deviceId))
+                {
+                    error = "independent clock: asio-out destination needs an explicit ASIO deviceId: " + d.id;
+                    return false;
+                }
+        }
+
         // Zero routes is a valid live state: deleting the last cable must
         // update the running graph to silence, not be rejected as an invalid
         // profile (which would keep the previous audio path alive).
@@ -865,8 +1054,8 @@ namespace
     {
     public:
         CaptureCallback (nlmatrix::MatrixRing& r, std::atomic<float>& peak,
-                         std::atomic<double>& rate)
-            : ring (r), peakOut (peak), rateOut (rate)
+                         std::atomic<double>& rate, std::vector<int> inputMap = {})
+            : ring (r), peakOut (peak), rateOut (rate), channelMap (std::move (inputMap))
         {
             const int n = ring.getChannels();
             tmp.assign ((size_t) n, {});
@@ -874,6 +1063,7 @@ namespace
 
         void audioDeviceAboutToStart (juce::AudioIODevice* device) override
         {
+            error.store (false, std::memory_order_release);
             const int block = device != nullptr ? device->getCurrentBufferSizeSamples() : 512;
             for (auto& channel : tmp)
                 channel.assign ((size_t) juce::jmax (2048, block), 0.0f);
@@ -897,8 +1087,9 @@ namespace
             {
                 auto& channel = tmp[(size_t) ch];
                 std::fill (channel.begin(), channel.begin() + n, 0.0f);
-                if (ch < numInputs && input[ch] != nullptr)
-                    std::copy (input[ch], input[ch] + n, channel.begin());
+                const int physical = channelMap.empty() ? ch : channelMap[(size_t) ch];
+                if (physical >= 0 && physical < numInputs && input[physical] != nullptr)
+                    std::copy (input[physical], input[physical] + n, channel.begin());
                 pointers[(size_t) ch] = channel.data();
             }
             ring.write (pointers.data(), channelCount, n);
@@ -917,6 +1108,7 @@ namespace
         nlmatrix::MatrixRing& ring;
         std::atomic<float>& peakOut;
         std::atomic<double>& rateOut;
+        std::vector<int> channelMap;
         std::vector<std::vector<float>> tmp;
         std::array<const float*, 32> pointers {};
     };
@@ -936,6 +1128,7 @@ namespace
 
         void audioDeviceAboutToStart (juce::AudioIODevice* device) override
         {
+            error.store (false, std::memory_order_release);
             const int block = device != nullptr ? device->getCurrentBufferSizeSamples() : 512;
             for (auto& channel : tmp)
                 channel.assign ((size_t) juce::jmax (2048, block), 0.0f);
@@ -991,25 +1184,14 @@ namespace
                 }
             }
 
-            bool starved = false;
-            if (std::abs (deviceSampleRate - graphSampleRate) <= 0.5)
-            {
-                const int got = ring.read (pointers.data(), channelCount, n);
-                if (got < n)
-                {
-                    starved = true;
-                    for (int ch = 0; ch < channelCount; ++ch)
-                        std::fill (tmp[(size_t) ch].begin() + got, tmp[(size_t) ch].begin() + n, 0.0f);
-                }
-            }
-            else
-            {
-                const int needed = (int) std::ceil ((double) n * graphSampleRate / deviceSampleRate) + 2;
-                const auto before = converter.getUnderruns();
-                converter.read (ring, pointers.data(), channelCount, n,
-                                graphSampleRate, deviceSampleRate, targetFrames);
-                starved = converter.getUnderruns() != before || availableBefore < needed;
-            }
+            // WASAPI and the graph have independent clocks even when their
+            // nominal rates match. Bypassing SRC here also bypassed the fill
+            // servo, eventually overflowing/starving otherwise healthy streams.
+            const int needed = (int) std::ceil ((double) n * graphSampleRate / deviceSampleRate) + 2;
+            const auto before = converter.getUnderruns();
+            converter.read (ring, pointers.data(), channelCount, n,
+                            graphSampleRate, deviceSampleRate, targetFrames);
+            const bool starved = converter.getUnderruns() != before || availableBefore < needed;
 
             if (starved)
             {
@@ -1067,6 +1249,16 @@ namespace
     //==============================================================================
     struct SourceRuntime
     {
+        ~SourceRuntime()
+        {
+            processWatchStop.store (true, std::memory_order_release);
+            if (processWatch.joinable()) processWatch.join();
+            driverStop.store (true, std::memory_order_release);
+            if (driverThread.joinable()) driverThread.join();
+            if (captureDevice != nullptr) { captureDevice->stop(); captureDevice->close(); }
+            if (loopback != nullptr) loopback->stop();
+            if (processCapture != nullptr) processCapture->stop();
+        }
         SourceDef def;
         std::unique_ptr<nlmatrix::MatrixRing> ring;
         std::unique_ptr<nlmatrix::MatrixRing> asioInputRing;
@@ -1075,10 +1267,17 @@ namespace
         std::thread processWatch;
         std::atomic<bool> processWatchStop { false };
         std::atomic<bool> online { true };
+        // Only the graph consumes source rings. Recovery asks it to discard
+        // stale frames instead of creating a second consumer on a watcher.
+        std::atomic<bool> discardPending { false };
         std::atomic<bool> enabled { true };
         std::atomic<bool> muted { false };
         float smoothedGain = 1.0f;
         std::atomic<float> targetGainDb { 0.0f };
+        // Live pan/polarity: the control thread updates these from a rewritten
+        // config; the audio callback never reads the mutable Config object.
+        std::atomic<float> livePan { 0.0f };
+        std::atomic<bool> livePolarity { false };
         std::unique_ptr<NlDriverClient> driver;
         std::thread driverThread;
         std::atomic<bool> driverStop { false };
@@ -1111,6 +1310,11 @@ namespace
         std::atomic<float> peakR { 0.0f };
         std::array<std::atomic<float>, 32> channelPeak {};
         std::atomic<bool> clipped { false };
+        // RMS accumulation for metering: the graph thread adds per-block sums,
+        // the control thread exchanges them when telemetry is written.
+        std::atomic<double> rmsSumL { 0.0 };
+        std::atomic<double> rmsSumR { 0.0 };
+        std::atomic<uint64_t> rmsSamples { 0 };
     };
 
     // Multi-channel loopback sink: delivers the channels of a render endpoint's
@@ -1123,7 +1327,7 @@ namespace
     {
         return [source] (const float* const* channels, int numChannels, int numFrames)
         {
-            if (source->ring == nullptr || numFrames <= 0)
+            if (source->ring == nullptr || numFrames <= 0 || ! source->online.load (std::memory_order_acquire))
                 return;
             auto& ring = *source->ring;
             const int ringChannels = juce::jmin (ring.getChannels(),
@@ -1153,25 +1357,13 @@ namespace
         };
     }
 
-    // Multi-channel counterpart of drainRingTo() for loopback reconnects.
-    static void drainRingChannels (nlmatrix::MatrixRing& ring, int keepFrames,
-                                   std::vector<std::vector<float>>& scratch,
-                                   std::vector<float*>& pointers)
+    static bool acceptsCaptureFormat (int requiredChannels, const std::vector<int>& map,
+                                      int actualChannels, double actualRate)
     {
-        int toDrop = ring.available() - juce::jmax (0, keepFrames);
-        const int channels = juce::jmin (ring.getChannels(), (int) scratch.size());
-        if (channels <= 0 || scratch[0].empty())
-            return;
-        while (toDrop > 0)
-        {
-            const int chunk = juce::jmin (toDrop, (int) scratch[0].size());
-            for (int ch = 0; ch < channels; ++ch)
-                pointers[(size_t) ch] = scratch[(size_t) ch].data();
-            const int got = ring.read (pointers.data(), channels, chunk);
-            if (got <= 0)
-                break;
-            toDrop -= got;
-        }
+        if (requiredChannels <= 0 || actualChannels < requiredChannels || actualChannels > 32
+            || ! std::isfinite (actualRate) || actualRate <= 0.0) return false;
+        return std::all_of (map.begin(), map.end(), [actualChannels] (int channel)
+                            { return channel >= 0 && channel < actualChannels; });
     }
 
     // Minimal JSON string escaping for the machine-readable reports.
@@ -1219,6 +1411,15 @@ namespace
 
     struct DestinationRuntime
     {
+        std::atomic<double> nativeRenderQueueMs { 0.0 };
+        ~DestinationRuntime()
+        {
+            processWatchStop.store (true, std::memory_order_release);
+            if (processWatch.joinable()) processWatch.join();
+            driverStop.store (true, std::memory_order_release);
+            if (driverThread.joinable()) driverThread.join();
+            if (renderDevice != nullptr) { renderDevice->stop(); renderDevice->close(); }
+        }
         DestinationDef def;
         std::unique_ptr<nlmatrix::MatrixRing> ring;
         std::unique_ptr<nlmatrix::MatrixRing> asioOutputRing;
@@ -1249,6 +1450,10 @@ namespace
         std::atomic<float> peakR { 0.0f };
         std::array<std::atomic<float>, 32> channelPeak {};
         std::atomic<bool> clipped { false };
+        // RMS accumulation for metering (see SourceRuntime).
+        std::atomic<double> rmsSumL { 0.0 };
+        std::atomic<double> rmsSumR { 0.0 };
+        std::atomic<uint64_t> rmsSamples { 0 };
         // Click-free stream (re)connect: destination audio ramps in over 20 ms
         // when the writer connects and ramps out before the thread stops, so a
         // buffer/rate change that restarts the router does not produce a click.
@@ -1330,6 +1535,7 @@ namespace
     {
     public:
         bool open (const juce::String& name, bool needInput, bool needOutput,
+                   const std::vector<int>& requestedOutputs,
                    double requestedRate, int requestedBuffer, bool rateAuto,
                    juce::String& error, bool& rateFallback, bool& bufferFallback,
                    double& effectiveRate)
@@ -1354,14 +1560,25 @@ namespace
             const auto outs = device->getOutputChannelNames();
             juce::BigInteger inMask, outMask;
             if (needInput) inMask.setRange (0, ins.size(), true);
-            if (needOutput) outMask.setRange (0, outs.size(), true);
+            if (needOutput)
+                for (int ch : requestedOutputs)
+                {
+                    if (ch < 0 || ch >= outs.size())
+                    {
+                        error = "requested ASIO output channel out of range: " + juce::String (ch);
+                        return false;
+                    }
+                    outMask.setBit (ch);
+                }
 
             const auto availableRates = device->getAvailableSampleRates();
             const auto availableBuffers = device->getAvailableBufferSizes();
             availableRatesCache = availableRates;
             availableBuffersCache = availableBuffers;
-            double rateToOpen = requestedRate > 0.0 ? requestedRate : 48000.0;
-            int bufferToRequest = requestedBuffer > 0 ? requestedBuffer : 256;
+            double rateToOpen = requestedRate > 0.0 ? requestedRate : device->getCurrentSampleRate();
+            if (rateToOpen <= 0.0) rateToOpen = 48000.0;
+            int bufferToRequest = requestedBuffer > 0 ? requestedBuffer : device->getDefaultBufferSize();
+            if (bufferToRequest <= 0) bufferToRequest = 256;
             if (rateAuto)
             {
                 if (! availableRates.isEmpty() && ! availableRates.contains (rateToOpen))
@@ -1389,12 +1606,7 @@ namespace
                 bufferFallback = true;
             }
 
-            auto err = device->open (inMask, outMask, rateToOpen, bufferToRequest);
-            if (err.isNotEmpty() && needInput && ! needOutput)
-            {
-                outMask.setRange (0, outs.size(), true);
-                err = device->open (inMask, outMask, rateToOpen, bufferToRequest);
-            }
+            const auto err = device->open (inMask, outMask, rateToOpen, bufferToRequest);
             if (err.isNotEmpty())
             {
                 error = name + ": " + err + " (requested " + juce::String (rateToOpen, 0) + " Hz / "
@@ -1746,6 +1958,21 @@ namespace
                 for (auto& channel : s->buf)
                     std::fill (channel.begin(), channel.begin() + n, 0.0f);
 
+                if (s->ring != nullptr && s->discardPending.exchange (false, std::memory_order_acq_rel))
+                {
+                    // Sole-consumer flush, followed by a silent block that
+                    // lets the converter reset its interpolation history.
+                    s->ring->read (nullptr, 0, s->ring->available());
+                    for (int ch = 0; ch < s->channels; ++ch)
+                        s->readPtrs[(size_t) ch] = s->buf[(size_t) ch].data();
+                    const double rate = s->sampleRate.load (std::memory_order_acquire);
+                    s->converter.read (*s->ring, s->readPtrs.data(), s->channels, n,
+                                       rate > 0.0 ? rate : callbackRate, callbackRate, 0);
+                    for (auto& channel : s->buf)
+                        std::fill (channel.begin(), channel.begin() + n, 0.0f);
+                    continue;
+                }
+
                 if (s->def.type == "test")
                 {
                     const bool emitMarkers = s->def.markers;
@@ -1840,39 +2067,46 @@ namespace
                     for (auto& channel : s->buf)
                         std::fill (channel.begin(), channel.begin() + n, 0.0f);
                 else
+                {
                     rampGain (s->buf, s->smoothedGain, s->targetGainDb.load());
+                    const float p = juce::jlimit (-1.0f, 1.0f, s->livePan.load());
+                    const float lg = p > 0.0f ? 1.0f - p : 1.0f;
+                    const float rg = p < 0.0f ? 1.0f + p : 1.0f;
+                    const float polarity = s->livePolarity.load() ? -1.0f : 1.0f;
+                    for (int ch = 0; ch < s->channels; ++ch)
                     {
-                        const float p = juce::jlimit (-1.0f, 1.0f, s->def.pan);
-                        const float lg = p > 0.0f ? 1.0f - p : 1.0f;
-                        const float rg = p < 0.0f ? 1.0f + p : 1.0f;
-                        const float polarity = s->def.polarity ? -1.0f : 1.0f;
-                        for (int ch = 0; ch < s->channels; ++ch)
-                        {
-                            const float factor = polarity * (s->channels > 1
-                                                              ? (ch == 0 ? lg : ch == 1 ? rg : 1.0f)
-                                                              : 1.0f);
-                            if (std::abs (factor - 1.0f) > 1.0e-6f)
-                                for (int i = 0; i < n; ++i)
-                                    s->buf[(size_t) ch][(size_t) i] *= factor;
-                        }
+                        const float factor = polarity * (s->channels > 1
+                                                          ? (ch == 0 ? lg : ch == 1 ? rg : 1.0f)
+                                                          : 1.0f);
+                        if (std::abs (factor - 1.0f) > 1.0e-6f)
+                            for (int i = 0; i < n; ++i)
+                                s->buf[(size_t) ch][(size_t) i] *= factor;
                     }
+                }
 
                 float pl = 0.0f, pr = 0.0f;
                 bool clip = false;
+                double sumL = 0.0, sumR = 0.0;
                 for (int ch = 0; ch < s->channels; ++ch)
                 {
                     const auto& channel = s->buf[(size_t) ch];
                     float peak = 0.0f;
+                    double sumSq = 0.0;
                     for (int i = 0; i < n; ++i)
                     {
-                        const float magnitude = std::abs (channel[(size_t) i]);
+                        const float sample = channel[(size_t) i];
+                        const float magnitude = std::abs (sample);
                         peak = juce::jmax (peak, magnitude);
                         clip = clip || magnitude > 1.0f;
+                        sumSq += (double) sample * (double) sample;
                     }
-                    if (ch == 0) pl = peak;
-                    if (ch == 1) pr = peak;
+                    if (ch == 0) { pl = peak; sumL = sumSq; }
+                    if (ch == 1) { pr = peak; sumR = sumSq; }
                     s->channelPeak[(size_t) ch].store (juce::jmax (s->channelPeak[(size_t) ch].load(), peak));
                 }
+                s->rmsSumL.fetch_add (sumL);
+                s->rmsSumR.fetch_add (sumR);
+                s->rmsSamples.fetch_add ((uint64_t) n);
                 if (pl > s->peakL.load()) s->peakL.store (pl);
                 if (pr > s->peakR.load()) s->peakR.store (pr);
                 if (clip) s->clipped.store (true);
@@ -2014,10 +2248,12 @@ namespace
 
                 float pl = 0.0f, pr = 0.0f;
                 bool clip = false;
+                double sumL = 0.0, sumR = 0.0;
                 for (int ch = 0; ch < d->channels; ++ch)
                 {
                     auto& channel = d->mix[(size_t) ch];
                     float peak = 0.0f;
+                    double sumSq = 0.0;
                     for (int i = 0; i < n; ++i)
                     {
                         const float sample = channel[(size_t) i];
@@ -2025,11 +2261,15 @@ namespace
                         const float clamped = juce::jlimit (-1.0f, 1.0f, sample);
                         channel[(size_t) i] = clamped;
                         peak = juce::jmax (peak, std::abs (clamped));
+                        sumSq += (double) clamped * (double) clamped;
                     }
-                    if (ch == 0) pl = peak;
-                    if (ch == 1) pr = peak;
+                    if (ch == 0) { pl = peak; sumL = sumSq; }
+                    if (ch == 1) { pr = peak; sumR = sumSq; }
                     d->channelPeak[(size_t) ch].store (juce::jmax (d->channelPeak[(size_t) ch].load(), peak));
                 }
+                d->rmsSumL.fetch_add (sumL);
+                d->rmsSumR.fetch_add (sumR);
+                d->rmsSamples.fetch_add ((uint64_t) n);
                 if (pl > d->peakL.load()) d->peakL.store (pl);
                 if (pr > d->peakR.load()) d->peakR.store (pr);
                 if (clip) d->clipped.store (true);
@@ -2218,6 +2458,8 @@ namespace
     static bool sameTopology (const Config& a, const Config& b)
     {
         if (a.asio != b.asio || a.engine != b.engine
+            || a.graphClock != b.graphClock || a.graphSampleRate != b.graphSampleRate
+            || a.graphBuffer != b.graphBuffer
             || a.devices.size() != b.devices.size()
             || a.sources.size() != b.sources.size()
             || a.destinations.size() != b.destinations.size()
@@ -2283,6 +2525,8 @@ namespace
                   << " build " << nlmatrix::buildId() << "\n";
         std::cout << "Config: " << configFile.getFullPathName() << "\n";
         std::cout << "ASIO: " << config.asio << "\n";
+        const bool independentClock = config.graphClock == "independent";
+        std::cout << "Graph clock: " << config.graphClock << "\n";
         gEngineTuning = config.engine;
         std::cout << "Sources: " << config.sources.size()
                   << ", destinations: " << config.destinations.size()
@@ -2298,11 +2542,13 @@ namespace
         int asioRestarts = 0;
         double lastRestartAttemptMs = -1.0e9;
 
-        double requestedRate = 48000.0;
-        int requestedBuffer = 256;
+        // 0 means "follow the interface".  The driver is queried after the
+        // device object exists (its constructor reads the current ASIO rate).
+        double requestedRate = 0.0;
+        int requestedBuffer = 0;
         const DeviceDef* mainDeviceDef = nullptr;
         for (const auto& deviceDef : config.devices)
-            if (deviceDef.backend == "asio"
+            if (! independentClock && deviceDef.backend == "asio"
                 && (deviceDef.clockMaster || deviceDef.driver == config.asio))
             {
                 if (deviceDef.sampleRate > 0.0) requestedRate = deviceDef.sampleRate;
@@ -2311,22 +2557,26 @@ namespace
                 break;
             }
 
-        auto at = asioType();
-        if (at == nullptr)
+        auto at = independentClock ? nullptr : asioType();
+        if (! independentClock && at == nullptr)
         {
             std::cerr << "ASIO unavailable.\n";
             return 2;
         }
-        at->scanForDevices();
-        const auto asioNames = at->getDeviceNames (false);
-        const auto asioName = chooseName (asioNames, config.asio, "Universal Audio");
-        if (asioName.isEmpty())
+        if (at != nullptr) at->scanForDevices();
+        const auto asioNames = at != nullptr ? at->getDeviceNames (false) : juce::StringArray {};
+        const auto asioName = independentClock ? juce::String {} : chooseName (asioNames, config.asio, "Universal Audio");
+        if (! independentClock && asioName.isEmpty())
         {
             std::cerr << "ASIO device not found: " << config.asio << "\n";
             return 3;
         }
 
-        std::unique_ptr<juce::AudioIODevice> asioDevice (at->createDevice (asioName, asioName));
+        std::unique_ptr<juce::AudioIODevice> asioDevice;
+        if (independentClock)
+            asioDevice = std::make_unique<GraphClockDevice> (config.graphSampleRate, config.graphBuffer);
+        else
+            asioDevice.reset (at->createDevice (asioName, asioName));
         if (asioDevice == nullptr)
         {
             std::cerr << "Could not create ASIO device.\n";
@@ -2344,13 +2594,11 @@ namespace
             if (dd.backend == "asio" && dd.id.isNotEmpty()
                 && (dd.driver.isNotEmpty() ? dd.driver : dd.displayName) != config.asio)
                 plannedExtraIds.insert (dd.id);
-        bool needOutputs = false;
         juce::BigInteger outMask;
         for (const auto& d : config.destinations)
         {
             if (d.type != "asio-out" || plannedExtraIds.count (d.deviceId) != 0)
                 continue;
-            needOutputs = true;
             for (int ch : d.channels)
                 if (ch >= 0 && ch < asioOuts.size())
                     outMask.setBit (ch);
@@ -2374,17 +2622,36 @@ namespace
         double rateToOpen = requestedRate;
         int bufferToOpen = requestedBuffer > 0 ? requestedBuffer : 256;
         const bool masterRateAuto = mainDeviceDef == nullptr || mainDeviceDef->rateAuto;
+        // "Follow the interface": when the project leaves rate/buffer at 0, use
+        // the values the ASIO driver already has.  This is what keeps the mixer
+        // in step with UAD Console / the Windows sound settings instead of
+        // silently forcing 48 kHz or a different buffer on the card.
+        if (requestedRate <= 0.0)
+        {
+            const double driverRate = asioDevice->getCurrentSampleRate();
+            rateToOpen = driverRate > 0.0 ? driverRate : 48000.0;
+            std::cout << "Master sample rate Auto: following the interface at "
+                      << rateToOpen << " Hz.\n";
+        }
+        if (requestedBuffer <= 0)
+        {
+            const int driverBuffer = asioDevice->getDefaultBufferSize();
+            bufferToOpen = driverBuffer > 0 ? driverBuffer : 256;
+            std::cout << "Master buffer Auto: following the interface at "
+                      << bufferToOpen << " samples.\n";
+        }
         bool masterRateFallback = false;
         bool masterBufferFallback = false;
         const auto masterAvailableRates = asioDevice->getAvailableSampleRates();
         const auto masterAvailableBuffers = asioDevice->getAvailableBufferSizes();
         if (masterRateAuto)
         {
-            if (! masterAvailableRates.isEmpty() && ! masterAvailableRates.contains (requestedRate))
+            if (! masterAvailableRates.isEmpty() && ! masterAvailableRates.contains (rateToOpen))
             {
-                rateToOpen = pickNearestRate (masterAvailableRates, requestedRate);
-                masterRateFallback = rateToOpen != requestedRate;
-                std::cout << "Master sample rate Auto: requested " << requestedRate
+                const auto previous = rateToOpen;
+                rateToOpen = pickNearestRate (masterAvailableRates, rateToOpen);
+                masterRateFallback = rateToOpen != previous;
+                std::cout << "Master sample rate Auto: " << previous
                           << " Hz is not available; using " << rateToOpen
                           << " Hz (" << describeFormats (masterAvailableRates, {}) << ").\n";
             }
@@ -2401,42 +2668,31 @@ namespace
         // Buffer size is a request, not a strict contract: some drivers round it.
         if (! masterAvailableBuffers.isEmpty() && ! masterAvailableBuffers.contains (bufferToOpen))
         {
+            const auto previous = bufferToOpen;
             bufferToOpen = pickBufferSize (masterAvailableBuffers, bufferToOpen);
             masterBufferFallback = true;
-            std::cout << "Master buffer: requested " << requestedBuffer
+            std::cout << "Master buffer: " << previous
                       << " samples is not available; using " << bufferToOpen
                       << " samples (" << describeFormats ({}, masterAvailableBuffers) << ").\n";
         }
 
-        auto asioError = asioDevice->open (inMask, outMask, rateToOpen, bufferToOpen);
-        if (asioError.isNotEmpty() && needOutputs)
-        {
-            // Some ASIO drivers only accept the full output mask.  Fall back
-            // explicitly and report it; never silently claim unused outputs.
-            std::cerr << "Selective ASIO output mask rejected by the driver; retrying with all outputs.\n";
-            outMask.setRange (0, asioOuts.size(), true);
-            asioError = asioDevice->open (inMask, outMask, rateToOpen, bufferToOpen);
-        }
-        if (asioError.isNotEmpty() && ! needOutputs)
-        {
-            // A few drivers require at least one output stream to open; this is
-            // a compatibility fallback, not a graph destination.
-            outMask.setRange (0, asioOuts.size(), true);
-            asioError = asioDevice->open (inMask, outMask, rateToOpen, bufferToOpen);
-        }
+        const auto asioError = asioDevice->open (inMask, outMask, rateToOpen, bufferToOpen);
         if (asioError.isNotEmpty())
         {
             std::cerr << "Could not open ASIO device: " << asioError << "\n";
+            std::cerr << "Requested channel mask preserved; no unrequested outputs were opened. "
+                         "If the driver requires outputs, configure an explicit output route.\n";
             return 5;
         }
 
         const double asioRate = asioDevice->getCurrentSampleRate();
         const int asioBufferActual = asioDevice->getCurrentBufferSizeSamples();
         gGraphRate.store (asioRate, std::memory_order_release);
-        std::cout << "ASIO rate: " << asioRate << " Hz, buffer "
+        std::cout << (independentClock ? "Graph rate: " : "ASIO rate: ") << asioRate << " Hz, buffer "
                   << asioBufferActual << " (requested "
-                  << requestedRate << " Hz / " << requestedBuffer
-                  << (mainDeviceDef != nullptr ? " by device definition" : " default") << ")\n";
+                  << rateToOpen << " Hz / " << bufferToOpen
+                  << (requestedRate > 0.0 || requestedBuffer > 0 ? " by device definition"
+                                                                 : " by following the interface") << ")\n";
         if (rateToOpen > 0.0 && std::abs (asioRate - rateToOpen) > 0.5)
         {
             std::cerr << "Device format not available: requested ASIO rate "
@@ -2445,8 +2701,8 @@ namespace
             asioDevice->close();
             return 24;
         }
-        if (requestedBuffer > 0 && asioBufferActual != requestedBuffer)
-            std::cerr << "Warning: requested ASIO buffer " << requestedBuffer
+        if (bufferToOpen > 0 && asioBufferActual != bufferToOpen)
+            std::cerr << "Warning: requested ASIO buffer " << bufferToOpen
                       << " but the driver opened " << asioBufferActual << " samples\n";
         {
             AsioFormatInfo info;
@@ -2502,7 +2758,11 @@ namespace
             juce::String openError;
             bool extraRateFallback = false, extraBufferFallback = false;
             double extraEffectiveRate = -1.0;
-            if (! extra->open (driver, needInputs, needOutputs, deviceDef.sampleRate,
+            std::vector<int> requestedOutputs;
+            for (const auto& d : config.destinations)
+                if (d.deviceId == deviceDef.id && d.type == "asio-out")
+                    requestedOutputs.insert (requestedOutputs.end(), d.channels.begin(), d.channels.end());
+            if (! extra->open (driver, needInputs, needOutputs, requestedOutputs, deviceDef.sampleRate,
                                deviceDef.bufferSize, deviceDef.rateAuto, openError,
                                extraRateFallback, extraBufferFallback, extraEffectiveRate))
             {
@@ -2555,6 +2815,8 @@ namespace
             rt->def = def;
             rt->targetGainDb.store (def.gainDb);
             rt->muted.store (def.muted);
+            rt->livePan.store (def.pan);
+            rt->livePolarity.store (def.polarity);
             rt->channels = (def.type == "asio-in" || def.type == "test") ? juce::jmax (1, (int) def.channels.size()) : 2;
             rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
             if (extraAsioIds.count (def.deviceId) != 0)
@@ -2577,7 +2839,7 @@ namespace
                 rt->testFrequencies.resize ((size_t) rt->channels);
                 for (int ch = 0; ch < rt->channels; ++ch)
                     rt->testFrequencies[(size_t) ch] = def.baseFrequency + ch * 40.0;
-                rt->sampleRate.store (48000.0, std::memory_order_release);
+                rt->sampleRate.store (asioRate, std::memory_order_release);
                 rt->online = true;
             }
             else if (def.type == "asio-in")
@@ -2634,7 +2896,7 @@ namespace
                 if (! def.channels.empty())
                 {
                     for (int ch : def.channels)
-                        rt->captureMap.push_back (juce::jlimit (0, 31, ch));
+                        rt->captureMap.push_back (ch);
                 }
                 else
                 {
@@ -2655,10 +2917,13 @@ namespace
                 std::cout << "\n";
 
                 rt->loopback = std::make_unique<WasapiLoopbackCapture>();
+                rt->online = false;
                 auto sink = makeLoopbackSink (rt.get());
                 std::string loopError;
                 if (rt->loopback->startMulti (
-                        std::wstring (def.endpoint.toWideCharPointer()), sink, loopError))
+                        std::wstring (def.endpoint.toWideCharPointer()), sink, loopError)
+                    && acceptsCaptureFormat (rt->channels, rt->captureMap,
+                                              rt->loopback->getChannelCount(), rt->loopback->getSampleRate()))
                 {
                     if (rt->loopback->getSampleRate() > 0.0)
                         rt->sampleRate.store (rt->loopback->getSampleRate(),
@@ -2722,7 +2987,13 @@ namespace
             }
             else if (def.type == "capture")
             {
-                const auto name = chooseName (winIns, def.endpoint, "CABLE Output");
+                rt->captureMap = def.channels;
+                if (! rt->captureMap.empty())
+                {
+                    rt->channels = (int) rt->captureMap.size();
+                    rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
+                }
+                const auto name = chooseName (winIns, def.endpoint, {});
                 if (name.isEmpty())
                 {
                     std::cerr << "Source " << def.id
@@ -2739,25 +3010,15 @@ namespace
                 else
                 {
                     const auto ins = rt->captureDevice->getInputChannelNames();
-                    if ((int) ins.size() != rt->channels && ! ins.isEmpty())
+                    if (rt->captureMap.empty() && (int) ins.size() != rt->channels && ! ins.isEmpty())
                     {
                         rt->channels = juce::jlimit (1, 32, ins.size());
                         rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
                     }
-                    rt->captureCallback = std::make_unique<CaptureCallback> (*rt->ring, rt->peak,
-                                                                             rt->sampleRate);
-                    juce::BigInteger mask;
-                    mask.setRange (0, ins.size(), true);
-                    juce::BigInteger noOut;
-                    const auto err = rt->captureDevice->open (mask, noOut, asioRate, 512);
-                    if (err.isNotEmpty())
-                    {
-                        std::cerr << "Source " << def.id
-                                  << " offline: capture open failed: " << err
-                                  << " (engine continues)\n";
-                        rt->captureDevice.reset();
-                        rt->online = false;
-                    }
+                    // Only inventory/geometry is read here. The watcher owns
+                    // creation, open, start, stop and COM lifetime of streams.
+                    rt->captureDevice.reset();
+                    rt->online = false;
                 }
             }
             else if (def.type == "driver")
@@ -2789,7 +3050,7 @@ namespace
                                 {
                                     std::cerr << "Source " << source->def.id
                                               << " offline (NLMatrixAudio driver): " << error
-                                              << " — retrying\n";
+                                              << " - retrying\n";
                                     reportedOffline = true;
                                 }
                                 std::this_thread::sleep_for (std::chrono::milliseconds (500));
@@ -2804,7 +3065,7 @@ namespace
                                 {
                                     std::cerr << "Source " << source->def.id
                                               << " offline (driver info): " << error
-                                              << " — retrying\n";
+                                              << " - retrying\n";
                                     reportedOffline = true;
                                 }
                                 std::this_thread::sleep_for (std::chrono::milliseconds (500));
@@ -2960,7 +3221,7 @@ namespace
             }
             else if (def.type == "render")
             {
-                const auto name = chooseName (winOuts, def.endpoint, "CABLE Input");
+                const auto name = chooseName (winOuts, def.endpoint, {});
                 if (name.isNotEmpty())
                 {
                     rt->renderDevice.reset (wt->createDevice (name, {}));
@@ -2972,24 +3233,8 @@ namespace
                             rt->channels = juce::jlimit (1, 32, outs.size());
                             rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
                         }
-                        rt->renderCallback = std::make_unique<RenderCallback> (*rt->ring, rt->peak,
-                                                                               asioRate,
-                                                                               rt->writerStarved,
-                                                                               rt->ringFillFrames,
-                                                                               rt->ringTargetFrames);
-                        juce::BigInteger mask;
-                        mask.setRange (0, juce::jmin (32, outs.size()), true);
-                        juce::BigInteger noIn;
-                        const auto err = rt->renderDevice->open (noIn, mask, asioRate, 512);
-                        if (err.isEmpty())
-                            rt->online = true;
-                        else
-                        {
-                            std::cerr << "Destination " << def.id
-                                      << " offline: " << err << " (will retry)\n";
-                            rt->renderDevice.reset();
-                            rt->online = false;
-                        }
+                        rt->renderDevice.reset();
+                        rt->online = false;
                     }
                 }
                 if (rt->renderDevice == nullptr)
@@ -3519,6 +3764,7 @@ namespace
             source->processWatchStop.store (false, std::memory_order_relaxed);
             source->processWatch = std::thread ([source, rate = asioRate]
             {
+                WorkerComScope com;
                 const auto sink = [ring = source->ring.get(), peak = &source->peak]
                     (const float* l, const float* r, int frames)
                 {
@@ -3531,7 +3777,6 @@ namespace
                 };
 
                 int failures = 0;
-                std::vector<float> drainL (4096, 0.0f), drainR (4096, 0.0f);
                 while (! source->processWatchStop.load (std::memory_order_acquire))
                 {
                     if (! source->enabled.load (std::memory_order_acquire))
@@ -3550,6 +3795,11 @@ namespace
                     source->online.store (running, std::memory_order_relaxed);
                     if (! running)
                     {
+                        if (source->processCapture != nullptr)
+                        {
+                            source->processCapture->stop();
+                            source->processCapture.reset();
+                        }
                         unsigned long pid = findProcessIdForSource (source->def);
 
                         if (pid != 0)
@@ -3559,7 +3809,7 @@ namespace
                             if (capture->start (pid, source->def.includeProcessTree,
                                                 rate, sink, error))
                             {
-                                drainRingTo (*source->ring, 0, drainL, drainR);
+                                source->discardPending.store (true, std::memory_order_release);
                                 source->processCapture = std::move (capture);
                                 source->online.store (true, std::memory_order_relaxed);
                                 failures = 0;
@@ -3585,6 +3835,104 @@ namespace
                     }
                     juce::Thread::sleep (500);
                 }
+                if (source->processCapture != nullptr)
+                {
+                    source->processCapture->stop();
+                    source->processCapture.reset();
+                }
+            });
+        }
+
+        // Capture endpoint streams have a single control owner, including COM
+        // and callbacks. Ring/channel geometry remains fixed for the graph.
+        for (auto& s : sources)
+        {
+            if (s->def.type != "capture") continue;
+            auto* source = s.get();
+            source->processWatchStop.store (false, std::memory_order_relaxed);
+            source->processWatch = std::thread ([source, graphRate = asioRate]
+            {
+                WorkerComScope com;
+                auto deviceType = wasapiType();
+                int failures = 0;
+                while (! source->processWatchStop.load (std::memory_order_acquire))
+                {
+                    const bool enabled = source->enabled.load (std::memory_order_acquire);
+                    const bool running = enabled && source->captureDevice != nullptr
+                        && source->captureDevice->isPlaying() && source->captureCallback != nullptr
+                        && ! source->captureCallback->error.load (std::memory_order_acquire);
+                    source->online.store (running, std::memory_order_release);
+                    if (! running)
+                    {
+                        if (source->captureDevice != nullptr)
+                        {
+                            source->captureDevice->stop();
+                            source->captureDevice->close();
+                            source->captureDevice.reset();
+                        }
+                        source->captureCallback.reset();
+                        if (enabled && deviceType != nullptr)
+                        {
+                            deviceType->scanForDevices();
+                            const auto name = chooseName (deviceType->getDeviceNames (true), source->def.endpoint, {});
+                            juce::String error = "capture endpoint not found";
+                            if (name.isNotEmpty())
+                            {
+                                auto device = std::unique_ptr<juce::AudioIODevice> (deviceType->createDevice ({}, name));
+                                if (device != nullptr)
+                                {
+                                    const auto inputs = device->getInputChannelNames();
+                                    const auto rates = device->getAvailableSampleRates();
+                                    const double nativeRate = device->getCurrentSampleRate();
+                                    const double rate = nativeRate > 0.0 ? nativeRate
+                                        : (! rates.isEmpty() ? pickNearestRate (rates, graphRate) : graphRate);
+                                    if (! acceptsCaptureFormat (source->channels, source->captureMap, inputs.size(), rate))
+                                        error = "capture channel layout changed; restart with a new layout";
+                                    else
+                                    {
+                                        juce::BigInteger mask, noOutput;
+                                        mask.setRange (0, juce::jmin (32, inputs.size()), true);
+                                        error = device->open (mask, noOutput, rate, 512);
+                                        if (error.isEmpty())
+                                        {
+                                            auto callback = std::make_unique<CaptureCallback> (
+                                                *source->ring, source->peak, source->sampleRate, source->captureMap);
+                                            source->discardPending.store (true, std::memory_order_release);
+                                            device->start (callback.get());
+                                            if (device->isPlaying())
+                                            {
+                                                source->sampleRate.store (device->getCurrentSampleRate(), std::memory_order_release);
+                                                source->captureDevice = std::move (device);
+                                                source->captureCallback = std::move (callback);
+                                                source->online.store (true, std::memory_order_release);
+                                                failures = 0;
+                                                std::cout << "Source " << source->def.id << " capture connected: " << name
+                                                          << " (" << source->sampleRate.load() << " Hz)\n";
+                                            }
+                                            else
+                                            {
+                                                device->stop();
+                                                device->close();
+                                                error = "capture did not start";
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (! source->online.load() && ++failures % 10 == 1)
+                                std::cerr << "Source " << source->def.id << " still offline: " << error << "\n";
+                        }
+                    }
+                    juce::Thread::sleep (500);
+                }
+                source->online.store (false, std::memory_order_release);
+                if (source->captureDevice != nullptr)
+                {
+                    source->captureDevice->stop();
+                    source->captureDevice->close();
+                    source->captureDevice.reset();
+                }
+                source->captureCallback.reset();
             });
         }
 
@@ -3597,44 +3945,55 @@ namespace
                 continue;
             auto* source = s.get();
             source->processWatchStop.store (false, std::memory_order_relaxed);
-            source->processWatch = std::thread ([source, rate = asioRate]
+            source->processWatch = std::thread ([source]
             {
+                WorkerComScope com;
                 const auto sink = makeLoopbackSink (source);
 
                 int failures = 0;
-                std::vector<std::vector<float>> drainScratch (
-                    (size_t) juce::jmax (1, source->channels), std::vector<float> (4096, 0.0f));
-                std::vector<float*> drainPointers ((size_t) juce::jmax (1, source->channels),
-                                                   nullptr);
                 while (! source->processWatchStop.load (std::memory_order_acquire))
                 {
+                    const bool enabled = source->enabled.load (std::memory_order_acquire);
+                    if (! enabled && source->loopback != nullptr)
+                    {
+                        source->online.store (false, std::memory_order_release);
+                        source->loopback->stop();
+                        source->loopback.reset();
+                    }
                     const bool running = source->loopback != nullptr
                                          && source->loopback->isRunning();
                     source->online.store (running, std::memory_order_relaxed);
-                    if (! running)
+                    if (! running && enabled)
                     {
+                        if (source->loopback != nullptr)
+                        {
+                            source->loopback->stop();
+                            source->loopback.reset();
+                        }
                         auto capture = std::make_unique<WasapiLoopbackCapture>();
                         std::string error;
                         if (capture->startMulti (
                                 std::wstring (source->def.endpoint.toWideCharPointer()),
                                 sink, error)
-                            && std::abs (capture->getSampleRate() - rate) <= 0.5)
+                            && acceptsCaptureFormat (source->channels, source->captureMap,
+                                                     capture->getChannelCount(), capture->getSampleRate()))
                         {
-                            drainRingChannels (*source->ring, 0, drainScratch, drainPointers);
+                            source->sampleRate.store (capture->getSampleRate(), std::memory_order_release);
+                            source->discardPending.store (true, std::memory_order_release);
                             source->loopback = std::move (capture);
                             source->online.store (true, std::memory_order_relaxed);
                             failures = 0;
                             std::cout << "Source " << source->def.id
                                       << " loopback reconnected: "
-                                      << juce::String (capture->getEndpointName().c_str())
-                                      << " (" << capture->getSampleRate() << " Hz, "
-                                      << capture->getChannelCount() << " ch)\n";
+                                      << juce::String (source->loopback->getEndpointName().c_str())
+                                      << " (" << source->loopback->getSampleRate() << " Hz, "
+                                      << source->loopback->getChannelCount() << " ch)\n";
                         }
                         else if (++failures % 10 == 1)
                         {
                             std::cerr << "Source " << source->def.id
                                       << " loopback still offline: "
-                                      << (error.empty() ? "rate mismatch" : error) << "\n";
+                                      << (error.empty() ? "incompatible channel map or invalid format; restart with a new layout" : error) << "\n";
                         }
                     }
                     else
@@ -3643,92 +4002,83 @@ namespace
                     }
                     juce::Thread::sleep (500);
                 }
+                source->online.store (false, std::memory_order_release);
+                if (source->loopback != nullptr)
+                {
+                    source->loopback->stop();
+                    source->loopback.reset();
+                }
             });
         }
 
-        // Render endpoints are hot-pluggable as well. The destination ring is
-        // drained even while offline, so reconnecting does not replay stale audio.
+        // Each render worker owns an explicit native shared-mode client queue.
+        // Its Low/Balanced/Safe budget protects against late device-thread wakes;
+        // a graph ring alone cannot protect an undersized Windows client queue.
         for (auto& d : destinations)
         {
-            if (d->def.type != "render")
-                continue;
+            if (d->def.type != "render") continue;
             auto* destination = d.get();
-            auto* deviceType = wt.get();
             destination->processWatchStop.store (false, std::memory_order_relaxed);
-            destination->processWatch = std::thread ([destination, deviceType, rate = asioRate]
+            destination->processWatch = std::thread ([destination, rate = asioRate]
             {
-                // Let the initial start path finish before the watchdog checks.
-                juce::Thread::sleep (1000);
+                WorkerComScope com;
+                ThreadRtScope realtime;
                 int failures = 0;
                 std::vector<float> drainL (4096, 0.0f), drainR (4096, 0.0f);
                 while (! destination->processWatchStop.load (std::memory_order_acquire))
                 {
-                    const bool running = destination->renderDevice != nullptr
-                                         && destination->renderDevice->isPlaying();
-                    destination->online.store (running, std::memory_order_relaxed);
-                    if (! running)
+                    destination->online.store (false, std::memory_order_release);
+                    destination->nativeRenderQueueMs.store (0.0, std::memory_order_relaxed);
+                    if (! destination->enabled.load (std::memory_order_acquire))
                     {
-                        if (destination->renderDevice != nullptr)
-                        {
-                            destination->renderDevice->stop();
-                            destination->renderDevice->close();
-                            destination->renderDevice.reset();
-                        }
-                        deviceType->scanForDevices();
-                        const auto names = deviceType->getDeviceNames (false);
-                        const auto name = chooseName (names, destination->def.endpoint,
-                                                      "CABLE Input");
-                        if (name.isNotEmpty())
-                        {
-                            auto device = std::unique_ptr<juce::AudioIODevice> (
-                                deviceType->createDevice (name, {}));
-                            if (device != nullptr)
-                            {
-                                auto callback = std::make_unique<RenderCallback> (
-                                    *destination->ring, destination->peak, rate,
-                                    destination->writerStarved, destination->ringFillFrames,
-                                    destination->ringTargetFrames);
-                                const auto outs = device->getOutputChannelNames();
-                                juce::BigInteger mask;
-                                mask.setRange (0, juce::jmin (2, outs.size()), true);
-                                juce::BigInteger noIn;
-                                const auto err = device->open (noIn, mask, rate, 512);
-                                if (err.isEmpty())
-                                {
-                                    // Do not replay audio accumulated while offline.
-                                    drainRingTo (*destination->ring,
-                                                 destination->ringTargetFrames.load (std::memory_order_relaxed),
-                                                 drainL, drainR);
-                                    device->start (callback.get());
-                                    if (device->isPlaying())
-                                    {
-                                        destination->renderDevice = std::move (device);
-                                        destination->renderCallback = std::move (callback);
-                                        destination->online.store (true);
-                                        failures = 0;
-                                        std::cout << "Destination " << destination->def.id
-                                                  << " render reconnected: " << name << "\n";
-                                    }
-                                }
-                                else if (++failures % 10 == 1)
-                                {
-                                    std::cerr << "Destination " << destination->def.id
-                                              << " render still offline: " << err << "\n";
-                                }
-                            }
-                        }
-                        else if (++failures % 10 == 1)
-                        {
-                            std::cerr << "Destination " << destination->def.id
-                                      << " still waiting for render endpoint "
-                                      << destination->def.endpoint << "\n";
-                        }
+                        juce::Thread::sleep (20);
+                        continue;
                     }
-                    else
+                    nlmatrix::WasapiRenderOutput renderer;
+                    const auto error = renderer.open (destination->def.endpoint, destination->channels,
+                                                       gEngineTuning.renderTargetMs, gEngineTuning.writeChunkMs);
+                    if (error.isNotEmpty())
                     {
-                        failures = 0;
+                        if (++failures % 10 == 1)
+                            std::cerr << "Destination " << destination->def.id << " render offline: " << error << "\n";
+                        juce::Thread::sleep (500);
+                        continue;
                     }
-                    juce::Thread::sleep (500);
+                    RenderCallback callback (*destination->ring, destination->peak, rate,
+                                             destination->writerStarved, destination->ringFillFrames,
+                                             destination->ringTargetFrames);
+                    GraphClockDevice format (renderer.sampleRate(), renderer.blockSize());
+                    callback.audioDeviceAboutToStart (&format);
+                    drainRingTo (*destination->ring, destination->ringTargetFrames.load(), drainL, drainR);
+                    const auto startError = renderer.start();
+                    if (startError.isNotEmpty())
+                    {
+                        destination->writerErrors.fetch_add (1);
+                        juce::Thread::sleep (500);
+                        continue;
+                    }
+                    destination->sampleRate.store (renderer.sampleRate(), std::memory_order_release);
+                    destination->nativeRenderQueueMs.store (renderer.queueMs(), std::memory_order_relaxed);
+                    destination->online.store (true, std::memory_order_release);
+                    failures = 0;
+                    std::cout << "Destination " << destination->def.id << " native render connected: "
+                              << destination->def.endpoint << " (" << renderer.sampleRate() << " Hz, queue "
+                              << renderer.queueMs() << " ms)\n";
+                    while (! destination->processWatchStop.load (std::memory_order_acquire)
+                           && destination->enabled.load (std::memory_order_acquire))
+                    {
+                        bool empty = false;
+                        const auto hr = renderer.pump (callback, empty);
+                        if (FAILED(hr))
+                        {
+                            destination->writerErrors.fetch_add (1);
+                            break;
+                        }
+                        if (empty) destination->writerTimeouts.fetch_add (1);
+                        destination->writerWrites.fetch_add (1);
+                        juce::Thread::sleep (gEngineTuning.servoIntervalMs);
+                    }
+                    destination->online.store (false, std::memory_order_release);
                 }
             });
         }
@@ -3785,35 +4135,10 @@ namespace
         RouterCallback callback (sourcePtrs, destinationPtrs, busPtrs,
                                  retiredGraphs.back()->busOrder, graph);
 
-        for (auto& s : sources)
-            if (s->captureDevice != nullptr)
-            {
-                s->captureDevice->start (s->captureCallback.get());
-                if (! s->captureDevice->isPlaying())
-                {
-                    std::cerr << "Source " << s->def.id << " did not start.\n";
-                    return 19;
-                }
-            }
-
-        for (auto& d : destinations)
-            if (d->renderDevice != nullptr)
-            {
-                d->renderDevice->start (d->renderCallback.get());
-                if (! d->renderDevice->isPlaying())
-                {
-                    std::cerr << "Destination " << d->def.id
-                              << " offline: render did not start (will retry)\n";
-                    d->renderDevice->close();
-                    d->renderDevice.reset();
-                    d->online = false;
-                }
-            }
-
         asioDevice->start (&callback);
         if (! asioDevice->isPlaying())
         {
-            std::cerr << "ASIO device did not start.\n";
+            std::cerr << "Graph clock did not start (" << config.graphClock << ").\n";
             return 21;
         }
         // engineState transitions to "running" on the first audio callback
@@ -3909,6 +4234,13 @@ namespace
                                     std::make_unique<GraphSnapshot> (std::move (nextGraph)));
                                 graph.store (retiredGraphs.back().get(),
                                              std::memory_order_release);
+                                // Bounded RCU history: keep enough grace for an
+                                // audio callback that already loaded an older
+                                // snapshot, but never grow without limit while a
+                                // fader is being dragged (config is rewritten
+                                // several times per second).
+                                while (retiredGraphs.size() > 32)
+                                    retiredGraphs.erase (retiredGraphs.begin());
                                 currentConfig = nextConfig;
                                 for (int i = 0; i < (int) sources.size() && i < (int) nextConfig.sources.size(); ++i)
                                 {
@@ -3916,6 +4248,8 @@ namespace
                                                                        std::memory_order_release);
                                     sources[(size_t) i]->targetGainDb.store (nextConfig.sources[(size_t) i].gainDb);
                                     sources[(size_t) i]->muted.store (nextConfig.sources[(size_t) i].muted);
+                                    sources[(size_t) i]->livePan.store (nextConfig.sources[(size_t) i].pan);
+                                    sources[(size_t) i]->livePolarity.store (nextConfig.sources[(size_t) i].polarity);
                                 }
                                 for (int i = 0; i < (int) destinations.size() && i < (int) nextConfig.destinations.size(); ++i)
                                 {
@@ -3968,7 +4302,8 @@ namespace
                     std::cerr << "Engine watchdog: callback age "
                               << juce::String (healthAgeMs, 1) << " ms, error="
                               << (callbackError ? "true" : "false")
-                              << " -> restarting ASIO (#" << asioRestarts << ")\n";
+                              << " -> restarting graph clock " << config.graphClock
+                              << " (#" << asioRestarts << ")\n";
                     engineState = "restarting";
                     asioDevice->stop();
                     juce::Thread::sleep (200);
@@ -3979,12 +4314,12 @@ namespace
                     if (asioDevice->isPlaying())
                     {
                         engineState = "starting";
-                        std::cout << "Engine watchdog: ASIO restarted; waiting for callbacks.\n";
+                        std::cout << "Engine watchdog: graph clock restarted; waiting for callbacks.\n";
                     }
                     else
                     {
                         engineState = "error";
-                        std::cerr << "Engine watchdog: ASIO restart failed; engine offline.\n";
+                        std::cerr << "Engine watchdog: graph clock restart failed; engine offline.\n";
                     }
                 }
                 else if (haveCallback && (engineState == "restarting" || engineState == "starting")
@@ -4118,6 +4453,9 @@ namespace
                 object->setProperty ("engineRate", asioRate);
                 object->setProperty ("engineBuffer", asioDevice->getCurrentBufferSizeSamples());
                 object->setProperty ("asio", asioName);
+                object->setProperty ("graphClock", config.graphClock);
+                if (auto* scheduler = dynamic_cast<GraphClockDevice*> (asioDevice.get()))
+                    object->setProperty ("schedulerMissedPeriods", (juce::int64) scheduler->getMissedPeriods());
                 object->setProperty ("uptimeS", (now - start) / 1000.0);
                 const double expectedFrames = juce::jmax (0.0, now - start) / 1000.0 * asioRate;
                 const juce::int64 doneFrames = (juce::int64) callback.framesProcessed.load();
@@ -4162,7 +4500,7 @@ namespace
                     int deviceActualBuffer = -1;
                     int deviceInputs = -1;
                     int deviceOutputs = -1;
-                    const bool isMain = dd.backend == "asio"
+                    const bool isMain = ! independentClock && dd.backend == "asio"
                                         && (dd.clockMaster || dd.driver == config.asio);
                     if (isMain)
                     {
@@ -4199,6 +4537,13 @@ namespace
                 object->setProperty ("devices", deviceInfoArray);
 
                 juce::Array<juce::var> nodes;
+                auto rmsDb = [] (double sumSq, juce::uint64 samples) -> double
+                {
+                    if (samples == 0 || sumSq <= 0.0)
+                        return -100.0;
+                    const double rms = std::sqrt (sumSq / (double) samples);
+                    return juce::Decibels::gainToDecibels ((float) rms, -100.0f);
+                };
                 auto addNode = [&nodes] (const juce::String& id, const juce::String& kind,
                                          std::atomic<float>& l, std::atomic<float>& r,
                                          std::atomic<bool>& clipped, bool online,
@@ -4240,6 +4585,12 @@ namespace
                                          (juce::int64) s->converter.getUnderruns());
                         so->setProperty ("asyncSource",
                                          s->def.type == "asio-in" && s->asioInputRing != nullptr);
+                        // True RMS over the telemetry window: a stable loudness
+                        // reading, unlike the 100 ms peak which every transient
+                        // moves.  The peak stays available in "l"/"r".
+                        const auto rmsN = s->rmsSamples.exchange (0);
+                        so->setProperty ("rmsL", rmsDb (s->rmsSumL.exchange (0.0), rmsN));
+                        so->setProperty ("rmsR", rmsDb (s->rmsSumR.exchange (0.0), rmsN));
                     }
                 }
                 for (auto& b : buses)
@@ -4254,6 +4605,11 @@ namespace
                     o->setProperty ("type", d->def.type);
                     o->setProperty ("l", juce::Decibels::gainToDecibels (d->peakL.exchange (0.0f), -100.0f));
                     o->setProperty ("r", juce::Decibels::gainToDecibels (d->peakR.exchange (0.0f), -100.0f));
+                    {
+                        const auto rmsN = d->rmsSamples.exchange (0);
+                        o->setProperty ("rmsL", rmsDb (d->rmsSumL.exchange (0.0), rmsN));
+                        o->setProperty ("rmsR", rmsDb (d->rmsSumR.exchange (0.0), rmsN));
+                    }
                     o->setProperty ("clip", d->clipped.exchange (false));
                     o->setProperty ("online", d->online.load (std::memory_order_relaxed));
                     juce::Array<juce::var> channelArray;
@@ -4269,6 +4625,7 @@ namespace
                     o->setProperty ("writerPartialWrites", (juce::int64) d->writerPartialWrites.load());
                     o->setProperty ("clockMismatch", d->clockMismatch.load());
                     o->setProperty ("writerTimeouts", (juce::int64) d->writerTimeouts.load());
+                    o->setProperty ("nativeRenderQueueMs", d->nativeRenderQueueMs.load());
                     o->setProperty ("writerErrors", (juce::int64) d->writerErrors.load());
                     o->setProperty ("writes", (juce::int64) d->writerWrites.load());
                     o->setProperty ("maxWakeMs", d->writerMaxWakeMs.load());
@@ -4308,7 +4665,11 @@ namespace
                     const double ringMs = (double) ringTarget * 1000.0 / juce::jmax (1.0, graphRate);
                     const double devicePeriodMs = asioDevice->getCurrentBufferSizeSamples() * 1000.0
                                                   / juce::jmax (1.0, asioRate);
-                    o->setProperty ("estimatedPipelineMs", ringMs + devicePeriodMs + 5.0);
+                    // The native shared-mode client queue is separate from the
+                    // graph ring; include its negotiated duration in the estimate.
+                    const double renderQueueMs = d->def.type == "render"
+                                                     ? d->nativeRenderQueueMs.load() : 0.0;
+                    o->setProperty ("estimatedPipelineMs", ringMs + devicePeriodMs + 5.0 + renderQueueMs);
                     o->setProperty ("deviceId", d->def.deviceId);
                     o->setProperty ("rate", d->sampleRate.load (std::memory_order_relaxed));
                     if (d->asioOutputConverter != nullptr)
@@ -4357,14 +4718,26 @@ namespace
         }
         asioDevice->stop();
         asioDevice->close();
+        // Signal all workers before joining any of them, so the 500 ms retry
+        // interval does not accumulate once per endpoint during shutdown.
+        for (auto& s : sources)
+        {
+            s->driverStop.store (true, std::memory_order_release);
+            s->processWatchStop.store (true, std::memory_order_release);
+        }
+        for (auto& d : destinations)
+        {
+            d->driverStop.store (true, std::memory_order_release);
+            d->processWatchStop.store (true, std::memory_order_release);
+        }
         for (auto& s : sources)
         {
             s->driverStop.store (true, std::memory_order_release);
             if (s->driverThread.joinable()) s->driverThread.join();
             if (s->driver != nullptr) s->driver->close();
-            if (s->loopback != nullptr) s->loopback->stop();
             s->processWatchStop.store (true, std::memory_order_release);
             if (s->processWatch.joinable()) s->processWatch.join();
+            if (s->loopback != nullptr) s->loopback->stop();
             if (s->processCapture != nullptr) s->processCapture->stop();
             if (s->captureDevice != nullptr) { s->captureDevice->stop(); s->captureDevice->close(); }
         }
@@ -4380,6 +4753,114 @@ namespace
 
         std::cout << "Stopped.\n";
         return 0;
+    }
+
+    // Fault/reconnect checks exercise the production capture callback and
+    // loopback sink with distinct physical-channel samples. No endpoint opens.
+    int runClockRecoverySelfTest()
+    {
+        struct StallProbe final : juce::AudioIODeviceCallback
+        {
+            std::atomic<int> calls { 0 };
+            std::atomic<double> firstMs { 0.0 }, lastMs { 0.0 };
+            void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+            void audioDeviceStopped() override {}
+            void audioDeviceIOCallbackWithContext (const float* const*, int, float* const*, int, int,
+                                                   const juce::AudioIODeviceCallbackContext&) override
+            {
+                const int call = calls.fetch_add (1) + 1;
+                if (call == 1) firstMs.store (juce::Time::getMillisecondCounterHiRes());
+                // Deliberate scheduler fault injection, only in this hardware-free test.
+                if (call == 10) juce::Thread::sleep (30);
+                if (call == 120) lastMs.store (juce::Time::getMillisecondCounterHiRes());
+            }
+        } probe;
+        GraphClockDevice device (48000.0, 256);
+        const auto error = device.open ({}, {}, 48000.0, 256);
+        if (error.isNotEmpty()) return 2;
+        device.start (&probe);
+        const auto deadline = juce::Time::getMillisecondCounterHiRes() + 2500.0;
+        while (probe.lastMs.load() == 0.0 && juce::Time::getMillisecondCounterHiRes() < deadline)
+            juce::Thread::sleep (1);
+        device.stop();
+        const double expectedMs = 119.0 * 256.0 * 1000.0 / 48000.0;
+        const double elapsedMs = probe.lastMs.load() - probe.firstMs.load();
+        const bool pass = probe.lastMs.load() > 0.0 && std::abs (elapsedMs - expectedMs) < 10.0
+                          && device.getMissedPeriods() == 0;
+        std::cout << "{\"test\":\"clock-recovery\",\"injectedStallMs\":30,\"audioHardwareOpened\":false,"
+                  << "\"expectedMs\":" << expectedMs << ",\"elapsedMs\":" << elapsedMs
+                  << ",\"skippedPeriods\":" << device.getMissedPeriods()
+                  << ",\"pass\":" << (pass ? "true" : "false") << "}\n";
+        return pass ? 0 : 2;
+    }
+
+    int runCaptureRecoverySelfTest()
+    {
+        bool pass = true;
+        auto check = [&] (bool condition, const char* label)
+        {
+            std::cout << (condition ? "PASS " : "FAIL ") << label << "\n";
+            pass = pass && condition;
+        };
+        SourceRuntime source;
+        source.channels = 2;
+        source.ring = std::make_unique<nlmatrix::MatrixRing> (2, 1024);
+        source.captureMap = { 2, 0 };
+        source.capturePointers.assign (2, nullptr);
+        source.silentFrames.assign (256, 0.0f);
+        std::array<float, 256> input0, input1, input2, out0, out1;
+        input0.fill (0.125f); input1.fill (0.25f); input2.fill (0.5f);
+        const float* input[] { input0.data(), input1.data(), input2.data() };
+        float* output[] { out0.data(), out1.data() };
+        GraphClockDevice original (48000.0, 256), replacement (44100.0, 256);
+        CaptureCallback callback (*source.ring, source.peak, source.sampleRate, source.captureMap);
+        callback.audioDeviceAboutToStart (&original);
+        callback.audioDeviceIOCallbackWithContext (input, 3, nullptr, 0, 256, {});
+        check (source.ring->read (output, 2, 256) == 256 && out0[200] == 0.5f && out1[200] == 0.125f,
+               "capture selected channels preserve physical identity");
+        callback.audioDeviceError ("simulated disconnect");
+        check (callback.error.load(), "capture disconnect error reaches watcher");
+        callback.audioDeviceStopped();
+        callback.audioDeviceAboutToStart (&replacement);
+        check (! callback.error.load() && source.sampleRate.load() == 44100.0,
+               "capture reconnect resets error and publishes changed native rate");
+        callback.audioDeviceIOCallbackWithContext (input, 3, nullptr, 0, 256, {});
+        check (source.ring->read (output, 2, 256) == 256 && out0[200] == 0.5f && out1[200] == 0.125f,
+               "capture reconnect retains channel map and fixed ring geometry");
+        check (acceptsCaptureFormat (2, source.captureMap, 3, 44100.0),
+               "loopback reconnect accepts native rate different from graph rate");
+        check (! acceptsCaptureFormat (2, source.captureMap, 2, 44100.0)
+               && ! acceptsCaptureFormat (2, source.captureMap, 3, 0.0),
+               "incompatible channel layout and invalid rates stay offline");
+        const auto sink = makeLoopbackSink (&source);
+        source.online.store (false);
+        sink (input, 3, 256);
+        check (source.ring->available() == 0, "offline loopback producer does not queue stale samples");
+        source.online.store (true);
+        sink (input, 3, 256);
+        check (source.ring->read (output, 2, 256) == 256 && out0[200] == 0.5f && out1[200] == 0.125f,
+               "reconnected loopback preserves selected channel identity");
+        {
+            nlmatrix::MatrixRing renderRing (2, 8192);
+            std::atomic<float> peak { 0.0f };
+            std::atomic<uint64_t> underruns { 0 };
+            std::atomic<int> fill { 0 }, target { 1024 };
+            RenderCallback render (renderRing, peak, 48000.0, underruns, fill, target);
+            render.audioDeviceAboutToStart (&original);
+            const float* channels[] { input0.data(), input1.data() };
+            for (int block = 0; block < 6; ++block) renderRing.write (channels, 2, 256);
+            const int initialFill = renderRing.available();
+            for (int block = 0; block < 2048; ++block)
+            {
+                renderRing.write (channels, 2, 256);
+                render.audioDeviceIOCallbackWithContext (nullptr, 0, output, 2, 256, {});
+            }
+            check (renderRing.available() < initialFill - 8 && underruns.load() == 0
+                   && std::abs (out0[200] - 0.125f) < 0.001f
+                   && std::abs (out1[200] - 0.25f) < 0.001f,
+                   "same-rate WASAPI render adapts excess fill without underruns or level loss");
+        }
+        return pass ? 0 : 1;
     }
 
     // Offline regression for the rate converter used between device-clocked
@@ -4453,7 +4934,7 @@ namespace
         return allPass ? 0 : 1;
     }
 
-    // Real-time, fully synthetic N×M matrix regression.  Four independent
+    // Real-time, fully synthetic NxM matrix regression.  Four independent
     // sources (8 channels each, different rates) feed four 8-channel
     // destinations through explicit channel rotations; the ASIO/hardware path
     // is intentionally not touched.  This validates the channel matrix,
@@ -4697,11 +5178,11 @@ namespace
         pass = pass && dropped == 0;
         if (underruns > 0)
             std::cout << "WARN synthetic producer underruns=" << underruns << "\n";
-        std::cout << (pass ? "PASS" : "FAIL") << " matrix N×M regression\n";
+        std::cout << (pass ? "PASS" : "FAIL") << " matrix NxM regression\n";
         return pass ? 0 : 1;
     }
 
-    // Deterministic N×M routing regression, no threads and no spectral
+    // Deterministic NxM routing regression, no threads and no spectral
     // analysis: source channels are generated block by block, mixed through
     // explicit MatrixTap channel maps, and compared with an independent
     // expected mapping.  Device I/O is exercised separately by the runtime
@@ -4809,20 +5290,22 @@ namespace
         std::cout << "matrix map: 4x8 sources -> 4x8 destinations, "
                   << seconds << " s requested, 2 s deterministic\n";
         const bool pass = peak > 0.01 && maxError < 1.0e-6;
-        std::cout << (pass ? "PASS" : "FAIL") << " matrix N×M map regression"
+        std::cout << (pass ? "PASS" : "FAIL") << " matrix NxM map regression"
                   << " peak=" << peak << " max_error=" << maxError << "\n";
         return pass ? 0 : 1;
     }
     void printUsage()
     {
         std::cout
-            << "NLMatrixRouter — config-driven N×M audio patchbay\n\n"
+            << "NLMatrixRouter - config-driven NxM audio patchbay\n\n"
             << "  NLMatrixRouter --config <preset.json> [--seconds N] [--control <cmd-file>]\n"
             << "  NLMatrixRouter --config <preset.json> --validate\n"
             << "  NLMatrixRouter --list\n"
             << "  NLMatrixRouter --endpoint-info [name filter] [--json <file>]\n"
             << "  NLMatrixRouter --leg-test <render endpoint> [--channels N] [--seconds S] [--json <file>]\n"
             << "  NLMatrixRouter --resampler-test\n"
+            << "  NLMatrixRouter --capture-recovery-test\n"
+            << "  NLMatrixRouter --clock-recovery-test\n"
             << "  NLMatrixRouter --matrix-test [--seconds N]\n\n"
             << "  --endpoint-info lists WASAPI render/capture endpoints with the\n"
             << "  channel count of their shared-mode format, so one endpoint's real\n"
@@ -4855,7 +5338,23 @@ namespace
             }
             const auto ins = device->getInputChannelNames();
             const auto outs = device->getOutputChannelNames();
-            std::cout << name << ": inputs=" << ins.size() << " outputs=" << outs.size() << "\n";
+            // The format line is what lets the mixer follow the interface
+            // instead of forcing 48 kHz / 256.  JUCE queries the ASIO driver's
+            // current rate in the device constructor (before open()), so these
+            // values describe the card as it is configured right now.
+            const auto rates = device->getAvailableSampleRates();
+            const auto buffers = device->getAvailableBufferSizes();
+            juce::StringArray rateText, bufferText;
+            for (auto r : rates)
+                rateText.add (juce::String ((int) r));
+            for (auto b : buffers)
+                bufferText.add (juce::String (b));
+            std::cout << name << ": inputs=" << ins.size() << " outputs=" << outs.size()
+                      << " currentRate=" << (int) device->getCurrentSampleRate()
+                      << " defaultBuffer=" << device->getDefaultBufferSize()
+                      << " currentBuffer=" << device->getCurrentBufferSizeSamples()
+                      << " rates=" << rateText.joinIntoString (",")
+                      << " buffers=" << bufferText.joinIntoString (",") << "\n";
             for (int i = 0; i < ins.size(); ++i)
                 std::cout << "  in " << i << " " << ins[i] << "\n";
             for (int i = 0; i < outs.size(); ++i)
@@ -5296,6 +5795,10 @@ int main (int argc, char* argv[])
             buildInfo = true;
         else if (arg == "--resampler-test")
             return runResamplerSelfTest();
+        else if (arg == "--capture-recovery-test")
+            return runCaptureRecoverySelfTest();
+        else if (arg == "--clock-recovery-test")
+            return runClockRecoverySelfTest();
         else if (arg == "--matrix-test")
             matrixTest = true;
         else if (arg == "--list")

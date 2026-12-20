@@ -1,8 +1,44 @@
 # NL AUDIO MATRIX v2 — matrice audio universale per Windows
 
-**Stato:** 27 ottobre 2026 — engine **FINAL5** congelato e accettato; GUI con
-pannello comprimibile, selezione canvas↔pannello, sample rate e buffer size reali.
-Windows 11 x64, C++20 + JUCE 9, driver audio virtuale SysVAD (ABI v3).
+**Stato corrente:** 17 novembre 2026 — NL Audio Mixer **0.2.0**, router con
+clock indipendente opzionale e modalita' Solo Windows senza master ASIO.
+Build, test offline, ingressi Focusrite e routing Windows reale verificati;
+Chrome riceve il microfono virtuale nella VM. Chiamate remote, identita' dei
+canali fisici e stabilita' per ore restano da verificare.
+Windows 11 x64, C++20 + JUCE 9. Uso quotidiano con driver Windows gia'
+installati; nessun driver NL di test richiesto.
+
+Portable parallela: `dist/NL-Audio-Matrix-and-Mixer-2026.11.17-portable.zip`.
+Contiene `Matrix/NLMatrixUI.exe` (interfaccia originale aggiornata) e
+`Mixer/NL Audio Mixer.exe` (0.2.0), ciascuna con il proprio router affiancato.
+Non installa driver. Per esporre il mix come microfono alle altre app serve
+un endpoint virtuale gia' installato; il driver NL resta solo per VM/test.
+In Dispositivi scegli la scheda oppure **Solo Windows (senza ASIO)**.
+Il ritorno della piattaforma direttamente su Apollo resta supportato.
+
+Aggiornamento inventario senza modificare rotte, elenco processi per la cattura,
+mix-minus e protezione delle uscite ASIO sono nel mixer attuale. Il preset remoto
+richiede di scegliere l'app remota: il capture del cavo d'invio non e' il ritorno.
+Risultati in `reports/TEST_STATUS.md`; analisi VB/OBS nei report del 17/11.
+Per SessionLinkPRO, Source-Connect e Cleanfeed, ritorni, frequenze e buffer:
+[`docs/REMOTE_AUDIO_SETUP.md`](docs/REMOTE_AUDIO_SETUP.md).
+
+**0.2.0:** Connessione guidata con ritorno diretto/processo/capture, menu Profili
+con caricamento e salvataggio, PANIC, formati effettivi anche senza ASIO e
+recovery capture/loopback/render. I profili non vengono rimappati su un'altra
+scheda/canale se l'hardware manca. La diagnostica inclusa verifica endpoint
+Windows reali. La VM **TESTNLMATRIX** usa VB-CABLE **3.3.1.7 firmato**, con
+**TESTSIGNING disattivato**. Routing13 fasi, Matrix originale12 controlli,
+capture Chrome stereo48k e acquisizione Focusrite48k/256 sono passati.
+La continuita' nativa steady passa dopo1s; i transitori iniziali sono dichiarati.
+Consegna finale verificata:100artefatti,13fasi audio, queue WASAPI nativa50ms,
+0errori/starvation nei brevi test48k e44.1k. Collegamenti alle due GUI nel
+desktop VM, file in `C:\NLMatrixLab\Applications\20261117-native`.
+Snapshot `NL-pre-signed-cable-20261117`; attivita' VM autorizzate dall'utente.
+Il driver legacy2014 del PC principale resta invariato: i suoi FAIL storici
+non sono risultati del driver della VM. Nessun aggiornamento host e' in attesa
+per proseguire questo collaudo. Evidenze e limiti:
+[`reports/VM_PARALLEL_APPS_2026-11-17.md`](reports/VM_PARALLEL_APPS_2026-11-17.md).
 
 ## Cos'è
 
@@ -17,7 +53,7 @@ Obiettivo pratico: eliminare OBS e VB-CABLE dalle sessioni remote mantenendo
 REAPER e UAD Console sovrani (nessun plugin obbligatorio, nessun routing Console
 modificato).
 
-## Stato verificato (27/10/2026)
+## Baseline storica verificata (27/10/2026)
 
 - **Engine FINAL5**: `vm/baseline/NLMatrixRouter_engine_v5_FINAL.exe`,
   SHA256 `2AE82FEBEF4DF4BB7DE9F7D2C149F2A28202CC7F4C73A7EC2EC58D43EEED0B86`.
@@ -49,19 +85,19 @@ tools/               build-app.ps1, analyzer continuità, latency, deploy VM
   vm/                harness di collaudo + README operativo
 vm/                  ESCLUSO dal repository: VM, config, profili, evidenze,
                      binari congelati e baseline (NON spostare/cancellare);
-                     lo scratch di sessione obsoleto è archiviato in da_eliminare/
+                     preservare baseline e snapshot esistenti
 reports/             TEST_STATUS.md + evidenze engine/A/B/GUI (log, JSON, WAV)
 docs/                ENGINE_V2.md, 08_TOOLCHAIN_BUILD.md, 11_RISKS_LICENSES.md
 docs/history/        documenti storici/superati (non canonici)
 assets/ config/ installer/   icone, schema preset, sorgenti installer
-da_eliminare/        materiale obsoleto archiviato per data (es.
-                     2026-10-31-cleanup/), reversibile; revisionare e cancellare
-                     solo dopo verifica
+da_eliminare/        vuota al controllo del 17/11/2026; nessuna dipendenza
+dist/                build portabili (NL-Audio-Mixer-<v>-portable/)
 ```
 
 Dipendenze vendorizzate (non modificarle): `JUCE/`, `Windows-driver-samples/`,
 `obs-asio/`, `MicyWMD/`, `SweetlyAudioDrivers/`; cache WDK in
-`tools/wdk-packages/` (serve alla build driver). `.gitignore` esclude build,
+`tools/wdk-packages/` (serve alla build driver; **cache locale non committata**:
+`driver/build-driver.ps1` la ripristina da NuGet se manca). `.gitignore` esclude build,
 VM, certificati, cache e `da_eliminare/`.
 
 ## Build
@@ -73,13 +109,19 @@ driver (vedi `docs/08_TOOLCHAIN_BUILD.md` e `driver/README.md`).
 # applicazione (router, UI, recorder/test, legacy A/B)
 pwsh tools/build-app.ps1 -Targets NLMatrixRouter,NLMatrixUI,NLMatrixDriverAudioTest
 
+# mixer quotidiano + router e ZIP portable, senza driver
+pwsh tools/build-mixer-portable.ps1
+
+# prove senza aprire dispositivi audio
+pwsh tools/Test-IndependentClock.ps1
+pwsh tools/Test-MixerConfig.ps1
+
 # oppure un target
 pwsh tools/build-app.ps1 -Targets NLMatrixRouter
 ```
 
 Gli eseguibili finiscono in `app/build/<Target>_artefacts/Release/`.
-Gli artefatti intermedi restano fuori da Git e sono rigenerabili; il materiale
-archiviato per data è in `da_eliminare/` e si può cancellare a mano per liberare spazio.
+Gli artefatti intermedi restano fuori da Git e sono rigenerabili.
 
 ## Uso rapido
 
