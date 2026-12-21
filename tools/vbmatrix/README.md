@@ -7,7 +7,7 @@ Script di supporto per usare il motore ufficiale VB-Audio Matrix (preferibilment
 - `vbmatrix-engine.ps1` — azioni: `status`, `start`, `stop`, `restart`, `configure`; opzioni `-Quiet`. Configura il motore VB-Matrix standard con VASIO-8 online e loopback 1..8; chiude la finestra About/Registration cliccando "Still Evaluating" e nasconde la finestra.
 - `vbmatrix-setup.ps1` — rileva/installa VB-Cable e VB-Matrix Coconut dai setup ufficiali; opzioni `-DryRun`, `-SkipCable`, `-SkipMatrix`, `-NoRebootPrompt`, `-Force`.
 - `vbmatrix-quick-setup.ps1` — eseguito una volta al logon dopo il riavvio; avvia il motore e rimuove il RunOnce.
-- `vbmatrix-engine-template.xml` — configurazione di base con VASIO-8 online e loopback 1..8, usata se non esiste una configurazione utente.
+- `vbmatrix-engine-template.xml` — configurazione di base con VASIO-8 online, VAIO1..4 online e bridge bidirezionale VASIO-8 ↔ VAIO1..4, usata se non esiste una configurazione utente.
 - `README.md` — questo file.
 
 ## Uso da NL Matrix
@@ -33,14 +33,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\vbmatrix-setup.ps1 -DryRun
 ## Come funziona
 
 1. Il motore non è un binario separato: è dentro `VBAudioMatrix_x64.exe` / `VBAudioMatrixCoconut_x64.exe`. Lo script avvia l'app ufficiale, chiude la finestra About/Registration, nasconde la finestra principale e la lascia girare in background.
-2. `vbmatrix-engine.ps1` salva la configurazione utente (`Documents\VBAudioMatrix`) e il registro, genera `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\engine.xml` con **VASIO8 online** e loopback VASIO8 1..8, avvia l'app con `-l"engine.xml"`, clicca "Still Evaluating" nella finestra About/Registration, nasconde la finestra e ripristina tutto allo `stop`.
+2. `vbmatrix-engine.ps1` salva la configurazione utente (`Documents\VBAudioMatrix`) e il registro, genera `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\engine.xml` con **VASIO8 online + VAIO1..4 online** e bridge bidirezionale VASIO8 ↔ VAIO1..4 (8 canali), avvia l'app con `-l"engine.xml"`, clicca "Still Evaluating" nella finestra About/Registration, nasconde la finestra e ripristina tutto allo `stop`.
 3. `vbmatrix-setup.ps1` scarica dal sito VB-Audio i pacchetti ufficiali, verifica la firma Authenticode, esegue i setup ufficiali separatamente e imposta il RunOnce per il quick setup. Non ridistribuisce binari VB-Audio.
 4. `vbmatrix-quick-setup.ps1` al primo accesso avvia il motore una volta; poi NL Matrix può avviarlo/arrestarlo/riavviarlo.
 
 ## Requisiti e limiti
 
 - Windows 10/11 con PowerShell 5.1; per l'installazione serve un account amministratore e un riavvio.
-- La Matrix standard 1.0.2.6 (4 VAIO) è sufficiente: VASIO-8 fornisce 8 canali ASIO (4 coppie stereo) ed è stato verificato con NL Matrix (`VB-Matrix VASIO-8`, 8 in/8 out, 48 kHz/512, toni su tutti i canali). Coconut/8 VAIO non è richiesto. Se servono più di 8 canali, usare VASIO-64A/B o VASIO-128.
+- La Matrix standard 1.0.2.6 (4 VAIO) è sufficiente: VASIO-8 fornisce 8 canali ASIO e il motore lo collega alle 4 VAIO (VBMatrix In/Out 1..4). NL Matrix apre `VB-Matrix VASIO-8` (8 in/8 out, 48 kHz/512); le app Windows usano le 4 coppie VAIO. Verificato in entrambe le direzioni. Coconut/8 VAIO non è richiesto. Se servono più di 8 canali, usare VASIO-64A/B o VASIO-128.
 - Il motore ufficiale mostra la finestra About/Registration se non registrato/valutazione; lo script la chiude senza modificare licenze. Per usare Coconut senza promemoria, seguire la licenza/donazione VB-Audio.
 - I preset `vbmatrix_vasio8_*` usano il driver ASIO `VB-Matrix VASIO-8`; i preset `nl_endpoints_*` usano gli endpoint NL e il mic Focusrite. Se i nomi cambiano, aggiornare i preset.
 - EULA VB-Audio: il setup può essere diffuso così com'è con accredito; l'integrazione in un'altra procedura di installazione richiede permesso VB-Audio. Questo helper scarica ed esegue il setup ufficiale separatamente, senza incorporarlo nel pacchetto NL.

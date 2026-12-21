@@ -1,7 +1,7 @@
 {
   "app": "NL Audio Mixer",
   "version": "0.2.0",
-  "name": "VASIO-8 8ch patchbay - 8 canali ASIO VB-Matrix (nessuna rotta predefinita)",
+  "name": "VASIO-8 8ch bridge - 8 canali ASIO VB-Matrix (4 VAIO)",
   "preset": "custom",
   "asioDrivers": [
     "VB-Matrix VASIO-8"
@@ -149,7 +149,6 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "vi1",
         "vi2",
         "vi3",
         "vi4",
@@ -172,7 +171,6 @@
       "muted": false,
       "exclude": [
         "vi1",
-        "vi2",
         "vi3",
         "vi4",
         "vi5",
@@ -195,7 +193,6 @@
       "exclude": [
         "vi1",
         "vi2",
-        "vi3",
         "vi4",
         "vi5",
         "vi6",
@@ -218,7 +215,6 @@
         "vi1",
         "vi2",
         "vi3",
-        "vi4",
         "vi5",
         "vi6",
         "vi7",
@@ -241,7 +237,6 @@
         "vi2",
         "vi3",
         "vi4",
-        "vi5",
         "vi6",
         "vi7",
         "vi8"
@@ -264,7 +259,6 @@
         "vi3",
         "vi4",
         "vi5",
-        "vi6",
         "vi7",
         "vi8"
       ]
@@ -287,7 +281,6 @@
         "vi4",
         "vi5",
         "vi6",
-        "vi7",
         "vi8"
       ]
     },
@@ -309,8 +302,7 @@
         "vi4",
         "vi5",
         "vi6",
-        "vi7",
-        "vi8"
+        "vi7"
       ]
     }
   ]

@@ -7,7 +7,7 @@ Data: 2026-12-21/22. Stato: analisi statica REA/Ghidra completata; integrazione 
 - **Non esiste un eseguibile/DLL engine-only**: il motore di routing è dentro `VBAudioMatrix_x64.exe` / `VBAudioMatrix.exe`.
 - La Matrix standard 1.0.2.6 ha 4 slot VAIO e 4 slot VASIO (VASIO8, VASIO64A, VASIO64B, VASIO128). **VASIO-8 è un driver ASIO virtuale a 8 canali** (8 input + 8 output), registrato come `VB-Matrix VASIO-8`; la Matrix standard lo espone senza Coconut.
 - NL Matrix apre `VB-Matrix VASIO-8` come dispositivo ASIO: verificato 8 input/8 output a 48 kHz/512, engine sano, toni presenti su tutti i canali (`in1..in4` RMS ≈ -23 dB). 8 canali = 4 coppie stereo; per più canali la Matrix standard offre VASIO-64A/B e VASIO-128.
-- Le 4 VAIO restano disponibili per gli endpoint Windows, ma non sono necessarie per l'8-canali: il percorso verificato è VASIO-8. Tentativi con 4 VAIO online simultaneamente non hanno attivato il consumer del motore; non usati nell'integrazione.
+- **Bridge VASIO-8 ↔ VAIO1..4 verificato in entrambe le direzioni**: NL Matrix apre VASIO-8 (8 canali ASIO); le 4 VAIO (VBMatrix In/Out 1..4) sono gli endpoint Windows; il motore Matrix standard fa da ponte. 8 canali totali (4 coppie stereo), senza Coconut.
 
 ## 2. Reverse engineering (REA/Ghidra)
 
@@ -28,28 +28,30 @@ Data: 2026-12-21/22. Stato: analisi statica REA/Ghidra completata; integrazione 
 - Config Matrix: `reports/vbmatrix-host-vasio/vbmatrix-vasio8-loopback.xml` (VASIO8 online, VAIO offline, 8 punti VASIO8 in 1..8 → out 1..8, nessun AMDevice, clock interno, VBAN off).
 - Router NL Matrix: `reports/vbmatrix-host-vasio/router-vasio8.json` (ASIO `VB-Matrix VASIO-8`, 4 toni test → VASIO out 1..8, VASIO in 1..8 → null).
 - Telemetria (`reports/vbmatrix-host-vasio/run2/router.telemetry.log`): `asio=VB-Matrix VASIO-8`, `engineHealthy=true`, `engineRate=48000`, `engineBuffer=512`, device `inputs=8`, `outputs=8`, `in1..in4 rmsL/rmsR ≈ -23.0 dB`, `online=true`.
-- Helper `vbmatrix-engine.ps1` start/stop: exit 0; il motore viene avviato con VASIO8 online e la finestra About viene chiusa con clic automatico.
+- Bridge forward (`run-bridge-forward`): 4 toni da NL Matrix ASIO out → VASIO8 → VAIO1..4 → `VBMatrix Out 1..4`: tutte e 4 le catture **PASS** (RMS 0.0707093, ampiezza 0.0999981, picco 0.0999985).
+- Bridge reverse (`run4`): 4 toni da NL Matrix render `VBMatrix In 1..4` → VAIO1..4 → VASIO8 → ASIO in 1..8: `in1..in4` RMS ≈ -23.02 dB, online=true; helper start/stop exit 0.
+- Helper `vbmatrix-engine.ps1` start/stop: exit 0; il motore viene avviato con bridge VASIO8↔VAIO1..4 e la finestra About viene chiusa con clic automatico.
 
 ## 5. Integrazione NL Matrix
 
 - `tools/vbmatrix/vbmatrix-engine.ps1`: genera la config VASIO8 (loopback 1..8), clicca `Still Evaluating`, nasconde la finestra, salva/ripristina configurazione utente e registro. Template: `tools/vbmatrix/vbmatrix-engine-template.xml` (VASIO8 online).
 - `tools/vbmatrix/vbmatrix-setup.ps1`: usa il setup ufficiale **Matrix standard 1.0.3.0** (`VBAudioMatrix_Setup_v1030.zip`), non Coconut; `vbmatrix-quick-setup.ps1` avvia il motore al primo accesso.
-- Preset: `app/profiles/vbmatrix_vasio8_matrix.json` (8 ASIO in → 8 ASIO out, loopback/patchbay, driver `VB-Matrix VASIO-8`) e `vbmatrix_vasio8_mixer.json` (8 sorgenti/8 destinazioni ASIO, **0 rotte predefinite** per evitare feedback; export Mixer validato). I preset `vbmatrix_4x4_*`/`vbmatrix_8x8_*` VAIO/Coconut sono stati rimossi.
+- Preset: `app/profiles/vbmatrix_vasio8_matrix.json` (8 ASIO in → 8 ASIO out, 8 rotte 1:1, driver `VB-Matrix VASIO-8`) e `vbmatrix_vasio8_mixer.json` (8 sorgenti/8 destinazioni ASIO, 8 rotte 1:1; export Mixer validato). I preset `vbmatrix_4x4_*`/`vbmatrix_8x8_*` VAIO/Coconut sono stati rimossi.
 - Menu NL Matrix → Strumenti: `Installa / configura VB-Matrix e VB-Cable...`, `Avvia`, `Arresta`, `Riavvia`, `Stato motore VB-Matrix` (ID 8001–8005).
 - Installer: 16 endpoint NL (8 coppie) resta il percorso driver NL; per VB-Matrix non serve il driver NL. `ExpectedEndpointNames` aggiornato a 16; test suite endpoints8 8+8.
 
 ## 6. Cosa manca / prossimi passi
 
-1. Rebuild `RELEASE/` con helper VASIO8, template, preset `vbmatrix_vasio8_*` e LEGGIMI aggiornato (in corso).
+1. Rebuild `RELEASE/` con helper bridge VASIO8↔VAIO1..4, template, preset `vbmatrix_vasio8_*` e LEGGIMI aggiornato (in corso).
 2. Test GUI Matrix con preset `vbmatrix_vasio8_matrix.json` (8 canali visibili) e test Mixer con `vbmatrix_vasio8_mixer.json`.
 3. Se servono più di 8 canali: testare VASIO-64A/B o VASIO-128 (stessi driver standard; il router NL Matrix supporta 64/128 canali ASIO).
-4. Eventuale supporto opzionale a 4 VAIO online simultaneamente (non necessario per VASIO8; il motore non li ha attivati nei test).
+4. Eventuale supporto a più di 8 canali: testare VASIO-64A/B o VASIO-128 (stessi driver standard).
 5. Documenti TASKS/DEVELOPMENT_STATE/TEST_STATUS aggiornati con esito VASIO8 e ritiro Coconut/8 VAIO.
 
 ## 7. Evidenza
 
 - `reports/vbmatrix-re/rea-evidence.json` — bundle REA.
 - `reports/vbmatrix-host-vasio/run1/about-vasio.png` — finestra About/Registration con `Still Evaluating`.
-- `reports/vbmatrix-host-vasio/run1/router-vasio8.telemetry.log` e `run2/router.telemetry.log` — device VASIO-8 8 in/8 out, toni su tutti i canali.
+- `reports/vbmatrix-host-vasio/run1/router-vasio8.telemetry.log`, `run2/router.telemetry.log`, `run-bridge-forward/` (forward 4 coppie PASS), `run4/` (reverse ASIO in1..in4) — device VASIO-8 8 in/8 out e bridge VAIO.
 - `reports/vbmatrix-host-vasio/preset-validation/vbmatrix_vasio8_mixer.engine.json` — export Mixer (8 sorgenti/8 dest/64 rotte).
 - `reports/vbmatrix-re/downloads/` — pacchetti ufficiali VB-Cable/Matrix (non distribuiti).

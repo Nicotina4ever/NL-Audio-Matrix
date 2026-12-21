@@ -1,5 +1,5 @@
 {
-  "name": "VASIO-8 8ch loopback/patchbay - 8 canali ASIO VB-Matrix",
+  "name": "VASIO-8 8ch bridge - 8 canali ASIO VB-Matrix (4 VAIO)",
   "version": 3,
   "asio": "VB-Matrix VASIO-8",
   "devices": [

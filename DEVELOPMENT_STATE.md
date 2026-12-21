@@ -1084,4 +1084,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - Su richiesta utente il percorso Coconut/8 VAIO è stato ritirato; si usa la Matrix standard 1.0.2.6 con VASIO-8 (8 canali ASIO).
 - Test host: `NLMatrixRouter` con `asio: VB-Matrix VASIO-8` apre il driver (8 input/8 output, 48 kHz/512, engineHealthy=true); sorgenti ASIO `in1..in4` ricevono i toni di test con RMS ≈ -23 dB; il loopback VASIO8 è nella config Matrix standard.
 - Blocco risolto: la finestra About/Registration richiede il clic su `Still Evaluating` (WM_CLOSE ignorato). `vbmatrix-engine.ps1` clicca il pulsante e nasconde la finestra; start/stop testati con successo e ripristino config/registro.
-- Preset `vbmatrix_vasio8_matrix.json` / `vbmatrix_vasio8_mixer.json`; rimossi i preset VAIO/Coconut 4x4/8x8; setup script allineato alla Matrix standard 1.0.3.0; template `vbmatrix-engine-template.xml` con VASIO8 online.
+- Preset `vbmatrix_vasio8_matrix.json` / `vbmatrix_vasio8_mixer.json` (8 rotte 1:1); rimossi i preset VAIO/Coconut 4x4/8x8; setup script allineato alla Matrix standard 1.0.3.0; template `vbmatrix-engine-template.xml` con VASIO8 + VAIO1..4 online e bridge bidirezionale.
+- Bridge VASIO8↔VAIO1..4 verificato: forward 4 coppie VBMatrix Out 1..4 PASS (RMS 0.0707, amp 0.099998); reverse ASIO in1..in4 RMS ≈ -23 dB; helper start/stop exit 0.

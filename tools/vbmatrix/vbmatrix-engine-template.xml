@@ -7,13 +7,13 @@
     <OptionPreset>PresetPatch</OptionPreset>
     <CLOCKSlot uniq="CLOCK" master="1" name="Sync by Internal Clock">
     </CLOCKSlot>
-    <VAIOSlot uniq="VAIO1" color="2" online="0" name="Matrix VAIO 1" ODelayOn="0" ODelayMs="0.00">
+    <VAIOSlot uniq="VAIO1" color="2" online="1" name="Matrix VAIO 1" ODelayOn="0" ODelayMs="0.00">
     </VAIOSlot>
-    <VAIOSlot uniq="VAIO2" color="0" online="0" name="Matrix VAIO 2" ODelayOn="0" ODelayMs="0.00">
+    <VAIOSlot uniq="VAIO2" color="0" online="1" name="Matrix VAIO 2" ODelayOn="0" ODelayMs="0.00">
     </VAIOSlot>
-    <VAIOSlot uniq="VAIO3" color="0" online="0" name="Matrix VAIO 3" ODelayOn="0" ODelayMs="0.00">
+    <VAIOSlot uniq="VAIO3" color="0" online="1" name="Matrix VAIO 3" ODelayOn="0" ODelayMs="0.00">
     </VAIOSlot>
-    <VAIOSlot uniq="VAIO4" color="0" online="0" name="Matrix VAIO 4" ODelayOn="0" ODelayMs="0.00">
+    <VAIOSlot uniq="VAIO4" color="0" online="1" name="Matrix VAIO 4" ODelayOn="0" ODelayMs="0.00">
     </VAIOSlot>
     <VBANSlot uniq="VBAN1" color="0" online="0" name="VBAN Stream 1" ODelayOn="0" ODelayMs="0.00">
     </VBANSlot>
@@ -38,14 +38,22 @@
     <MIDIDevOut index="1" name="-" />
   </VBAudioMatrixDeviceConfiguration>
   <VBAudioMatrixGridConfiguration>
-    <Point slotin="VASIO8" in="1" slotout="VASIO8" out="1" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="2" slotout="VASIO8" out="2" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="3" slotout="VASIO8" out="3" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="4" slotout="VASIO8" out="4" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="5" slotout="VASIO8" out="5" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="6" slotout="VASIO8" out="6" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="7" slotout="VASIO8" out="7" dBGain="0.00" mute="0" phase="0" />
-    <Point slotin="VASIO8" in="8" slotout="VASIO8" out="8" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="1" slotout="VAIO1" out="1" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="2" slotout="VAIO1" out="2" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO1" in="1" slotout="VASIO8" out="1" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO1" in="2" slotout="VASIO8" out="2" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="3" slotout="VAIO2" out="1" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="4" slotout="VAIO2" out="2" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO2" in="1" slotout="VASIO8" out="3" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO2" in="2" slotout="VASIO8" out="4" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="5" slotout="VAIO3" out="1" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="6" slotout="VAIO3" out="2" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO3" in="1" slotout="VASIO8" out="5" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO3" in="2" slotout="VASIO8" out="6" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="7" slotout="VAIO4" out="1" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VASIO8" in="8" slotout="VAIO4" out="2" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO4" in="1" slotout="VASIO8" out="7" dBGain="0.00" mute="0" phase="0" />
+    <Point slotin="VAIO4" in="2" slotout="VASIO8" out="8" dBGain="0.00" mute="0" phase="0" />
   </VBAudioMatrixGridConfiguration>
   <VBAudioMatrixMidiMap>
     <MidiMapName>-noname-</MidiMapName>

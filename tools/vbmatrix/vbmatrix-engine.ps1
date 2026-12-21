@@ -219,6 +219,13 @@ function Ensure-Settings([string]$Exe, [bool]$PreferCoconut) {
     if (-not $f) { throw 'VB-Matrix non ha creato il file di configurazione in Documenti\VBAudioMatrix. Avvia VB-Matrix una volta e riprova.' }
     return $f
 }
+function Add-GridPoint($Xml, $Grid, [string]$SlotIn, [int]$InCh, [string]$SlotOut, [int]$OutCh) {
+    $pt = $Xml.CreateElement('Point')
+    $pt.SetAttribute('slotin', $SlotIn); $pt.SetAttribute('in', [string]$InCh)
+    $pt.SetAttribute('slotout', $SlotOut); $pt.SetAttribute('out', [string]$OutCh)
+    $pt.SetAttribute('dBGain', '0.00'); $pt.SetAttribute('mute', '0'); $pt.SetAttribute('phase', '0')
+    $Grid.AppendChild($pt) | Out-Null
+}
 function New-EngineConfig([string]$Exe, [bool]$PreferCoconut) {
     $settingsFile = Ensure-Settings $Exe $PreferCoconut
     [xml]$xml = Get-Content -LiteralPath $settingsFile -Raw
@@ -229,7 +236,7 @@ function New-EngineConfig([string]$Exe, [bool]$PreferCoconut) {
     if ($dev.CLOCKSlot) { $dev.CLOCKSlot.SetAttribute('master', '1') }
     if ($dev.OptionTalkback) { $dev.OptionTalkback.SetAttribute('uniq', 'VASIO8') }
     if ($dev.OptionMonitor) { $dev.OptionMonitor.SetAttribute('uniq', 'VASIO8') }
-    foreach ($v in @($dev.SelectNodes('VAIOSlot'))) { $v.SetAttribute('online', '0') }
+    foreach ($v in @($dev.SelectNodes('VAIOSlot'))) { $v.SetAttribute('online', '1') }
     $vasio = $null
     foreach ($v in @($dev.SelectNodes('VASIOSlot'))) {
         if ($v.GetAttribute('uniq') -eq 'VASIO8') { $v.SetAttribute('online', '1'); $vasio = $v } else { $v.SetAttribute('online', '0') }
@@ -238,12 +245,13 @@ function New-EngineConfig([string]$Exe, [bool]$PreferCoconut) {
     $grid = $root.VBAudioMatrixGridConfiguration
     if ($null -eq $grid) { throw 'File di configurazione VB-Matrix non valido (VBAudioMatrixGridConfiguration mancante).' }
     foreach ($n in @($grid.SelectNodes('Point'))) { $grid.RemoveChild($n) | Out-Null }
-    for ($ch = 1; $ch -le 8; $ch++) {
-        $p = $xml.CreateElement('Point')
-        $p.SetAttribute('slotin', 'VASIO8'); $p.SetAttribute('in', [string]$ch)
-        $p.SetAttribute('slotout', 'VASIO8'); $p.SetAttribute('out', [string]$ch)
-        $p.SetAttribute('dBGain', '0.00'); $p.SetAttribute('mute', '0'); $p.SetAttribute('phase', '0')
-        $grid.AppendChild($p) | Out-Null
+    for ($i = 1; $i -le 4; $i++) {
+        $ch1 = 2 * $i - 1; $ch2 = 2 * $i
+        $vaio = 'VAIO' + $i
+        Add-GridPoint $xml $grid 'VASIO8' $ch1 $vaio 1
+        Add-GridPoint $xml $grid 'VASIO8' $ch2 $vaio 2
+        Add-GridPoint $xml $grid $vaio 1 'VASIO8' $ch1
+        Add-GridPoint $xml $grid $vaio 2 'VASIO8' $ch2
     }
     $vban = $root.VBANConfiguration
     if ($vban) {
@@ -252,7 +260,7 @@ function New-EngineConfig([string]$Exe, [bool]$PreferCoconut) {
     }
     Ensure-DataDir
     $xml.Save($script:ConfigPath)
-    Write-Log ('config generated from ' + $settingsFile + ' VASIO8 8ch target=' + $script:ConfigPath)
+    Write-Log ('config generated from ' + $settingsFile + ' VASIO8<->VAIO1..4 bridge target=' + $script:ConfigPath)
     return 8
 }
 function Start-Engine {
