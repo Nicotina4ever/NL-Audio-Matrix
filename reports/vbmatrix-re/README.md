@@ -31,6 +31,7 @@ Data: 2026-12-21/22. Stato: analisi statica REA/Ghidra completata; integrazione 
 - Bridge forward (`run-bridge-forward`): 4 toni da NL Matrix ASIO out → VASIO8 → VAIO1..4 → `VBMatrix Out 1..4`: tutte e 4 le catture **PASS** (RMS 0.0707093, ampiezza 0.0999981, picco 0.0999985).
 - GUI Matrix (`--profile vbmatrix_vasio8_matrix.json --snapshot`): profilo caricato, motore `VB-Matrix VASIO-8`, 8 sorgenti VASIO In e 8 destinazioni VASIO Out, 8 connessioni 1:1, 48000 Hz/512 (snapshot `reports/vbmatrix-host-vasio/gui/matrix-vasio8-snapshot.png`).
 - GUI Mixer (`--ui-selftest`): **PASS** (exit 0; 12/12 check, snapshot `reports/vbmatrix-host-vasio/mixer-selftest/mixer-960.png`); preset `vbmatrix_vasio8_mixer.json` export CLI PASS (8 sorgenti/8 dest/8 rotte).
+- Script installer/first-run: `vbmatrix-setup.ps1 -DryRun` **PASS** (VB-Cable e Matrix standard rilevati, nessuna installazione/riavvio); `vbmatrix-quick-setup.ps1 -Quiet` **PASS** (exit 0, `quick-setup.done` creato, engine start exit 0, stop e configurazione utente ripristinata).
 - Bridge reverse (`run4`): 4 toni da NL Matrix render `VBMatrix In 1..4` → VAIO1..4 → VASIO8 → ASIO in 1..8: `in1..in4` RMS ≈ -23.02 dB, online=true; helper start/stop exit 0.
 - Helper `vbmatrix-engine.ps1` start/stop: exit 0; il motore viene avviato con bridge VASIO8↔VAIO1..4 e la finestra About viene chiusa con clic automatico.
 

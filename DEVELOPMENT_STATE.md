@@ -1089,4 +1089,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - GUI Matrix: snapshot del preset `vbmatrix_vasio8_matrix.json` PASS (8 canali VASIO In/Out, motore VB-Matrix VASIO-8, 48000/512).
 - VM: Matrix standard 1.0.2.6, config bridge corretta e About chiusa; il driver ASIO in VM risponde `Device didn't start correctly`; registrazione ASIO/COM verificata corretta (CLSID/InprocServer32 = host) e test interattivo (`schtasks /it`) con lo stesso errore, quindi il blocco è lo stato driver/engine VB-Audio della VM (host PASS; VM da riprovare con installazione pulita/attivata).
 - VASIO-64A: test host bridge VASIO64A↔VAIO1..4; router apre `VB-Matrix VASIO-64A` con inputs=64/outputs=8, 48k/512, engine sano; coppie 1,3,4 PASS, coppia 2 con audio (RMS 0.0703, peak 0.099998) ma transiente/upstream frame deficit 0.021 s.
+- Script setup/quick-setup: `-DryRun` PASS (VB-Cable + Matrix standard rilevati, nessuna installazione/riavvio); quick-setup `-Quiet` PASS (exit 0, marker, engine start/stop, config utente ripristinata).
 - GUI Mixer `--ui-selftest` PASS (12/12 check; snapshot `mixer-960.png`); preset VASIO8 Mixer export CLI PASS (8/8/8).

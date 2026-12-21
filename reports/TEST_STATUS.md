@@ -988,3 +988,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | VASIO-64A bridge host | PASS con transiente | Host | ASIO `VB-Matrix VASIO-64A` + 4 VAIO | RELEASE 98da0cb | Device `inputs=64 outputs=8` 48k/512, healthy; coppie 1,3,4 PASS (RMS 0.0707093, amp 0.0999981); coppia 2 audio presente (RMS 0.0703371, peak 0.0999985) ma pass=False; upstream frame deficit 0.021 s | `reports/vbmatrix-host-vasio/run-vasio64a-forward/` | Mappatura >8 canali (VASIO64A/B/128) da completare; transiente coppia 2 |
 | VASIO-8 VM interattiva | BLOCCATO | VM | `schtasks /it`, Matrix 1.0.2.6 | — | Stesso errore `Device didn't start correctly`; non è la sessione né la registrazione COM | `reports/vbmatrix-vm/vm-test-output.log`, `C:\NLMatrix\vm-forward-router.log` | Stato driver/engine VB-Audio VM (installazione pulita/attivata) |
+
+## Setup DryRun e quick setup (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| `vbmatrix-setup.ps1 -DryRun` | PASS | Host | VB-Cable + Matrix standard installati | script 2026-12-22 | VB-Cable installed=True, VB-Matrix (4 VAIO) installed=True, nessuna installazione/riavvio, exit 0 | `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\vb-setup.log` | Test reale download/installazione/riavvio in VM |
+| `vbmatrix-quick-setup.ps1 -Quiet` | PASS | Host | engine VASIO8 bridge | script 2026-12-22 | exit 0; `quick-setup.done` creato; engine start exit 0; stop exit 0; config utente ripristinata | `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\quick-setup.log` | Test RunOnce dopo riavvio reale in VM |
