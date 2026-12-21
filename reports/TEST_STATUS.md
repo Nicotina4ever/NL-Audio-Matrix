@@ -777,3 +777,7 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 - Apollo, tutti i canali insieme: 10 sorgenti ASIO e 6 uscite ASIO aperte contemporaneamente,
   10/10 e 6/6 online, `asioError=false`, 48 kHz / 256. Verifica reale su Universal Audio USB.
 
+- Preset ReaRoute 4ch per Matrix e Mixer creati e validati (Telegram, WhatsApp, Chrome,
+  mic Focusrite -> ReaRoute 1..4). Preset Mixer eseguito: motore sano, 8 nodi online,
+  nessun errore ASIO, 48 kHz; le app erano in silenzio, il mic mostrava -89 dB di rumore.
+

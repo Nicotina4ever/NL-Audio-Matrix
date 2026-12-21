@@ -32,6 +32,9 @@
 
 - Apollo: tutti i 10 ingressi e le 6 uscite aperti insieme (10/10 e 6/6 online, nessun errore ASIO).
 
+- Preset ReaRoute 4ch per Matrix e Mixer (4 sorgenti -> 4 canali ReaRoute), validati;
+  il preset Mixer gira con motore sano e nessun errore ASIO.
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer
