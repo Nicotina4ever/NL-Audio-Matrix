@@ -70,6 +70,19 @@
   NL Matrix/Mixer come routing. Installer attuale: solo test signing o app-only.
 - VM ripristinata allo snapshot pulito `pre-nl-driver-20261221`.
 
+## Pulizia VM — 2026-12-21
+
+- Rimosse tutte le versioni NL vecchie della VM (build 25/10, 28/10, 17/11 e
+  relative copie in `C:\NLMatrixLab`); archiviate in
+  `da_eliminare/vm-old-nl-20261221` (~78 MB) e cancellate dalla VM.
+- Installata la sola build `20261221-1749-ba64c5e` in modalità standard
+  (`/no-driver`): `C:\NLMatrix` + `C:\NLMatrix\Mixer`, preset, scorciatoie,
+  voce Add/Remove; `testsigning No`, nessun driver NL installato.
+- Verificati `BUILD_INFO`/Router/Mixer e selftest Mixer PASS; nessun eseguibile
+  NL vecchio residuo. Rimossi Downloads vecchi e file temporanei.
+- Lo snapshot `pre-nl-driver-20261221` resta (vmrun deleteSnapshot si blocca);
+  la VM attiva parte con la sola build nuova. VM lasciata spenta.
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer

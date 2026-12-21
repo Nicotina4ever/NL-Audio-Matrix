@@ -1,5 +1,31 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Pulizia VM: solo build 20261221-1749-ba64c5e
+
+- Rimosse dalla VM le versioni vecchie: `C:\NLMatrix` (build 20261028-0113-7adcedb,
+  Matrix 0.4.0/0.5.0-alpha), `C:\Program Files\NL Audio Matrix` (dev 0.2.0/0.3.0,
+  25/10), `C:\NLMatrixLab` (20261117-final/native + 6 run, Mixer 0.1.0, 2 zip),
+  config AppData del 17/11 e due zip vecchi.
+- Versioni vecchie archiviate in `da_eliminare/vm-old-nl-20261221` (5 zip, ~78 MB)
+  e rimosse dalla VM; rimossi anche i vecchi installer in Downloads e i file
+  temporanei dei test.
+- Installata la build **20261221-1749-ba64c5e** in modalità standard
+  (`NLMatrixSetup.exe --mode install /silent /no-driver`): `C:\NLMatrix` (Matrix)
+  e `C:\NLMatrix\Mixer` (Mixer portable), preset 8ch/4ch/ReaRoute, scorciatoie
+  Desktop/Start Menu e voce Add/Remove.
+- Verifiche: `testsigning No`, 0 endpoint NL (nessun driver installato),
+  `BUILD_INFO` e `NLMatrixRouter --buildinfo` = `0.5.0-alpha 20261221-1749-ba64c5e`
+  per Matrix e Mixer, Mixer `--ui-selftest` PASS; nessun eseguibile NL vecchio
+  in `C:\NLMatrix`, `C:\Program Files` o Desktop.
+- Il pacchetto driver in `C:\NLMatrix\driver` è solo il pacchetto 8 endpoint
+  (hash `3E105A2C...`), non installato.
+- Lo snapshot `pre-nl-driver-20261221` è ancora presente: `vmrun deleteSnapshot`
+  si blocca. La VM attiva parte con la sola build nuova; lo snapshot contiene lo
+  stato pre-pulizia e occupa ~6,4 GB. Per eliminarlo usare VMware Player >
+  Snapshot Manager.
+- VM lasciata spenta; disco C: ~31 GB usati / ~32 GB liberi.
+
+
 ## 2026-12-21 — Test modalità normale (senza test signing)
 
 - VM Windows 11 Pro build 26300, Secure Boot False, `testsigning No`.
