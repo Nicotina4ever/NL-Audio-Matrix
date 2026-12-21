@@ -29,6 +29,15 @@ if (-not (Test-Path $wdkRoot)) {
     if ($LASTEXITCODE -ne 0) { throw "WDK restore failed" }
 }
 $wdkC = Join-Path $wdkRoot "microsoft.windows.wdk.x64\10.0.26100.6584\c"
+if (-not (Test-Path $wdkC)) {
+    # nuget install -ExcludeVersion lays the WDK out as Microsoft.Windows.WDK.x64\c;
+    # Directory.Build.props expects the versioned path, so bridge it with a junction.
+    $restoredC = Join-Path $wdkRoot "Microsoft.Windows.WDK.x64\c"
+    if (Test-Path $restoredC) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $wdkC) -Force | Out-Null
+        New-Item -ItemType Junction -Path $wdkC -Target $restoredC | Out-Null
+    }
+}
 if (-not (Test-Path $wdkC)) { throw "WDK content not found: $wdkC" }
 
 $common = @("/m", "/p:Configuration=$Configuration", "/p:Platform=x64",
