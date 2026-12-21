@@ -243,4 +243,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VASIO-64A**: testato su host (bridge VASIO64A↔VAIO1..4, 8 canali); driver aperto 64 input/8 output, 3 coppie su 4 PASS, una con audio presente ma transiente (upstream frame deficit 0.021 s).
 - **VM**: test interattivo (`schtasks /it`) riprovato: stesso `Device didn't start correctly`; non è la sessione né la registrazione COM. Host PASS.
 - **Script installazione/first-run verificati**: `vbmatrix-setup.ps1 -DryRun` PASS (VB-Cable + Matrix standard rilevati, nessuna installazione/riavvio); `vbmatrix-quick-setup.ps1 -Quiet` PASS (exit 0, marker, engine start/stop, config utente ripristinata).
-- **Da fare**: test visivo del preset VASIO8 nel Mixer; VM VASIO8 da riprovare con installazione VB-Audio pulita/attivata; mappatura di più di 8 canali (VASIO64A/B/128 o altri endpoint).
+- **VM VASIO8 PASS** con token utente normale (`schtasks /it` senza `/rl highest`): forward 4/4 PASS, reverse ASIO in1..in4 ≈ -23 dB; con processo elevato il driver fallisce `Device didn't start correctly`. Avviare NL Matrix come utente normale (non Amministratore); il quick setup da RunOnce è già utente normale.
+- **Da fare**: test visivo del preset VASIO8 nel Mixer; mappatura di più di 8 canali (VASIO64A/B/128 o altri endpoint); percorso driver NL 8 coppie separato.

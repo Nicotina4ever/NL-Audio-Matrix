@@ -995,3 +995,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | `vbmatrix-setup.ps1 -DryRun` | PASS | Host | VB-Cable + Matrix standard installati | script 2026-12-22 | VB-Cable installed=True, VB-Matrix (4 VAIO) installed=True, nessuna installazione/riavvio, exit 0 | `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\vb-setup.log` | Test reale download/installazione/riavvio in VM |
 | `vbmatrix-quick-setup.ps1 -Quiet` | PASS | Host | engine VASIO8 bridge | script 2026-12-22 | exit 0; `quick-setup.done` creato; engine start exit 0; stop exit 0; config utente ripristinata | `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\quick-setup.log` | Test RunOnce dopo riavvio reale in VM |
+
+## VASIO-8 bridge in VM con token utente normale (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| VASIO-8 bridge VM (utente normale) | PASS | VM Windows, Matrix standard 1.0.2.6 | VASIO-8 + 4 VAIO, token medio | RELEASE 98da0cb | Forward 4/4 coppie VBMatrix Out 1..4 PASS (RMS 0.0707093, amp 0.0999981; coppia 3 0.06998/0.09851); reverse ASIO in1..in4 RMS ≈ -23.03 dB; engineHealthy=true, 48k/512 | `reports/vbmatrix-vm/vm-test-output-medium.log`; `vm-main.png` | — |
+| VASIO-8 bridge VM (elevato) | FAIL atteso | VM | processo Amministratore | — | `Device didn't start correctly`; registrazione COM corretta, motore attivo, VASIO8 online | `reports/vbmatrix-vm/vm-test-output.log` | Avviare NL Matrix come utente normale (non Amministratore) |

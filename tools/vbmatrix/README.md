@@ -40,6 +40,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\vbmatrix-setup.ps1 -DryRun
 ## Requisiti e limiti
 
 - Windows 10/11 con PowerShell 5.1; per l'installazione serve un account amministratore e un riavvio.
+- **Avviare NL Matrix come utente normale (non Amministratore)**: con processo elevato il driver ASIO VASIO-8 risponde `Device didn't start correctly` (verificato in VM); il quick setup da RunOnce gira già come utente normale.
 - La Matrix standard 1.0.2.6 (4 VAIO) è sufficiente: VASIO-8 fornisce 8 canali ASIO e il motore lo collega alle 4 VAIO (VBMatrix In/Out 1..4). NL Matrix apre `VB-Matrix VASIO-8` (8 in/8 out, 48 kHz/512); le app Windows usano le 4 coppie VAIO. Verificato in entrambe le direzioni. Coconut/8 VAIO non è richiesto. Se servono più di 8 canali, usare VASIO-64A/B o VASIO-128.
 - Il motore ufficiale mostra la finestra About/Registration se non registrato/valutazione; lo script la chiude senza modificare licenze. Per usare Coconut senza promemoria, seguire la licenza/donazione VB-Audio.
 - I preset `vbmatrix_vasio8_*` usano il driver ASIO `VB-Matrix VASIO-8`; i preset `nl_endpoints_*` usano gli endpoint NL e il mic Focusrite. Se i nomi cambiano, aggiornare i preset.
