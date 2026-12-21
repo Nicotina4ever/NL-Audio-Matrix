@@ -1937,6 +1937,9 @@ public:
                     names.add (juce::String ((int) r));
                 text << "\nFrequenze offerte: " << names.joinIntoString (", ");
             }
+            if (! channels->inputs.isEmpty() || ! channels->outputs.isEmpty())
+                text << "\nCanali: " << channels->inputs.size() << " ingressi / "
+                     << channels->outputs.size() << " uscite";
             formatInfo.setText (text, juce::dontSendNotification);
         }
         else
