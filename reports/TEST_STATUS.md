@@ -1,5 +1,33 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Release pulita, estensione REAPER e riordino finale
+
+- Creata la cartella **`RELEASE/`** (build `20261221-2030-819b25e`, commit `819b25e`):
+  `INSTALL-NL-AUDIO-MATRIX.exe`, `Matrix/` (UI+Router+Presets), `Mixer/` (Mixer+Router+EndpointCheck+Presets),
+  `REAPER/` (ReaScript+installer+preset), `Portable/` (3 ZIP), `Documentazione/`,
+  `BUILD_INFO.json`, `SHA256SUMS.txt`, `LEGGIMI.md`, `AVVIA-MATRIX.bat`, `AVVIA-MIXER.bat`.
+  Hash verificati: installer `c67c2fdcb994a127333da3d23cbdbaea0c898d7be59c3619b5d49b5746bee6be`,
+  Matrix UI `9256f534ca6adb473cb7b8ec631d0627341cc7f9412842ddf5e00f346f45a729`,
+  Router `dc865357a4105863169d41dc41df92e627be9d99678bc3d2c486f081c333e079`,
+  Mixer `7a4f7ab0bd0f555a1930fcc23df1bad0f4a8a4fd34bd69baa84c4f3f0c2a8b12`.
+- **Estensione REAPER** (`tools/reaper/`, copiata in `RELEASE/REAPER/`): ReaScript
+  `NL_Audio_Matrix_ReaRoute.lua` testato con REAPER 7.83. Crea 4 tracce `NL Matrix 1..4`
+  con input ReaRoute 1..4 (`REC 1 512..515`), armate e in monitor; evidenza
+  `reports/gui-tests-20261221/56-reaper-tracks.png`. L'installer
+  `INSTALL-REAPER-EXTENSION.bat` è stato verificato: copia il ReaScript in
+  `%APPDATA%\REAPER\Scripts\NL Audio Matrix\`, copia il preset corretto in Matrix/Mixer
+  e rileva ReaRoute ASIO nel registro.
+- Riorganizzazione: rimossi `dist/` (sostituito da `RELEASE/`), `da_eliminare/` (vecchie
+  versioni/report/reference) e gli script di test dalla cartella evidenza GUI. Root
+  `README.md` e `docs/08_TOOLCHAIN_BUILD.md` riscritti per la release corrente.
+- La VM di test resta in `vm/` (~51,5 GB) perché lo spostamento non è riuscito (cartella
+  compressa/lock); contiene REAPER 7.83 e la build finale, non serve per l'uso quotidiano.
+  Dopo il test REAPER: script temporaneo rimosso, REAPER chiuso, VM spenta; `testsigning No`,
+  0 endpoint NL, AppData Matrix/Mixer pulita. Lo snapshot `pre-nl-driver-20261221` resta.
+- Nota: i riferimenti a `da_eliminare`/`dist` nelle sezioni storiche sotto sono superati;
+  l'archivio è stato rimosso il 2026-12-21 e la release corrente è solo `RELEASE/`.
+
+
 ## 2026-12-21 — Test GUI Matrix/Mixer e correzioni (build 20261221-2030-819b25e)
 
 - Test GUI reale in VM (sessione console, screenshot in `reports/gui-tests-20261221/`).

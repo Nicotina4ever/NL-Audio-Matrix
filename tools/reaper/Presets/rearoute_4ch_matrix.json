@@ -1,0 +1,130 @@
+{
+  "name": "ReaRoute 4ch bridge - Telegram / WhatsApp / Chrome / mic locale",
+  "version": 3,
+  "asio": "Universal Audio USB",
+  "devices": [
+    {
+      "id": "main",
+      "backend": "asio",
+      "driver": "Universal Audio USB",
+      "sampleRate": 0,
+      "buffer": 0,
+      "clockMaster": true,
+      "rateAuto": true
+    },
+    {
+      "id": "asio2",
+      "backend": "asio",
+      "driver": "ReaRoute ASIO (x64)",
+      "sampleRate": 48000,
+      "buffer": 512,
+      "clockMaster": false
+    }
+  ],
+  "engine": {
+    "bufferMode": "balanced"
+  },
+  "buses": [],
+  "sources": [
+    {
+      "id": "telegram",
+      "name": "Telegram",
+      "type": "process",
+      "process": "Telegram.exe",
+      "enabled": true
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "type": "process",
+      "process": "WhatsApp.Root.exe",
+      "enabled": true
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "type": "process",
+      "process": "chrome.exe",
+      "enabled": true
+    },
+    {
+      "id": "mic",
+      "name": "Mic locale Focusrite",
+      "type": "capture",
+      "endpoint": "Analogue 1 + 2 (2- Focusrite USB Audio)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "rr1",
+      "name": "ReaRoute 1",
+      "type": "asio-out",
+      "deviceId": "asio2",
+      "channels": [
+        0
+      ],
+      "enabled": true
+    },
+    {
+      "id": "rr2",
+      "name": "ReaRoute 2",
+      "type": "asio-out",
+      "deviceId": "asio2",
+      "channels": [
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "rr3",
+      "name": "ReaRoute 3",
+      "type": "asio-out",
+      "deviceId": "asio2",
+      "channels": [
+        2
+      ],
+      "enabled": true
+    },
+    {
+      "id": "rr4",
+      "name": "ReaRoute 4",
+      "type": "asio-out",
+      "deviceId": "asio2",
+      "channels": [
+        3
+      ],
+      "enabled": true
+    }
+  ],
+  "routes": [
+    {
+      "source": "telegram",
+      "destination": "rr1",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "whatsapp",
+      "destination": "rr2",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "chrome",
+      "destination": "rr3",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "mic",
+      "destination": "rr4",
+      "gainDb": 0,
+      "enabled": true
+    }
+  ]
+}

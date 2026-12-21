@@ -6,6 +6,7 @@ app/out/
 installer/build/
 installer/payload/
 dist/
+/RELEASE/
 *.obj
 *.o
 *.pdb

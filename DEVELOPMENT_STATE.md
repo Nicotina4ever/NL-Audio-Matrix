@@ -1049,3 +1049,22 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - Mixer: dialog profili in `Presets`; selftest PASS; stop pulito; wizard piattaforma OK.
 - Build `20261221-2030-819b25e` (commit `819b25e`), installer e portable rigenerati;
   VM aggiornata alla build finale e spenta. Evidenza: `reports/gui-tests-20261221/`.
+
+## Riordino finale e release — 2026-12-21
+
+- **Release pronta:** `RELEASE/` (build `20261221-2030-819b25e`, commit `819b25e`) con
+  installer standard, Matrix/Mixer portable, estensione REAPER (ReaScript + installer +
+  preset ReaRoute), ZIP, Documentazione, `BUILD_INFO.json`, `SHA256SUMS.txt` e `LEGGIMI.md`.
+- **Pulizia:** rimossi `dist/` (sostituito da `RELEASE/`), `da_eliminare/` (vecchie
+  versioni/report/reference), script di test dalla cartella evidenza GUI. Root `README.md`
+  e `docs/08_TOOLCHAIN_BUILD.md` riscritti; `tools/assemble-release.ps1` genera la release
+  pulita e rimuove `dist/`.
+- **REAPER:** ReaScript `NL_Audio_Matrix_ReaRoute.lua` testato con REAPER 7.83: crea
+  4 tracce `NL Matrix 1..4` con input ReaRoute 1..4 (`REC 1 512..515`). Installer
+  `INSTALL-REAPER-EXTENSION.bat` verificato (ReaScript in `%APPDATA%\REAPER\Scripts\NL Audio Matrix\`,
+  preset ReaRoute in Matrix/Mixer, rilevamento ReaRoute ASIO).
+- **VM:** resta in `vm/` (~51,5 GB) perché lo spostamento non è riuscito; contiene REAPER 7.83
+  e la build finale. Dopo il test REAPER è spenta, con script temporanei rimossi e AppData
+  Matrix/Mixer pulita; `testsigning No`, 0 endpoint NL; snapshot `pre-nl-driver-20261221` presente.
+- **Prossimo passo:** firma Microsoft del driver NL (attestation/WHQL) per gli endpoint NL in
+  modalità normale; la GUI e l'estensione REAPER sono utilizzabili subito con VB-Audio/ASIO/WASAPI.
