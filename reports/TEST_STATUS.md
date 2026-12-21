@@ -967,3 +967,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Preset VASIO-8 Mixer | PASS | Host CLI | export engine config | RELEASE/Mixer | 8 sorgenti/8 destinazioni/8 rotte 1:1; asio VB-Matrix VASIO-8; exit 0 | `reports/vbmatrix-host-vasio/preset-validation/vbmatrix_vasio8_mixer.engine.json` | Test GUI da fare |
 | Bridge VASIO8 ↔ VAIO1..4 | PASS | Host, Matrix standard 1.0.2.6 | VASIO-8 + 4 VAIO | script 2026-12-22 | Forward: 4 coppie VBMatrix Out 1..4 PASS (RMS 0.0707093, amp 0.0999981); reverse: ASIO in1..in4 RMS ≈ -23.02 dB; helper start/stop exit 0 | `reports/vbmatrix-host-vasio/run-bridge-forward/`, `run4/` | Test GUI preset da fare |
 | Coconut/8 VAIO | RITIRATO | — | — | — | Su richiesta utente | — | — |
+
+## VASIO-8 GUI e VM (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| GUI Matrix preset VASIO-8 | PASS | Host | `vbmatrix_vasio8_matrix.json`, motore VASIO-8 | RELEASE build 20261221-2303-b39cdd6 | 8 sorgenti VASIO In, 8 destinazioni VASIO Out, 8 connessioni 1:1, motore VB-Matrix VASIO-8, 48000 Hz/512 | `reports/vbmatrix-host-vasio/gui/matrix-vasio8-snapshot.png` | Test visivo Mixer preset da fare |
+| VASIO-8 bridge in VM | BLOCCATO | VM Windows, Matrix standard 1.0.2.6 | VASIO-8 + 4 VAIO | RELEASE 98da0cb | Config corretta (VASIO8+VAIO1..4 online, 16 punti), About chiusa; router: `Could not open ASIO device: Device didn't start correctly` | `C:\NLMatrix\vm-forward-router.log` (guest) | Driver ASIO VM dopo reinstallazione/non attivazione; host PASS |

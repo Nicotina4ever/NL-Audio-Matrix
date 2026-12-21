@@ -1086,3 +1086,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - Blocco risolto: la finestra About/Registration richiede il clic su `Still Evaluating` (WM_CLOSE ignorato). `vbmatrix-engine.ps1` clicca il pulsante e nasconde la finestra; start/stop testati con successo e ripristino config/registro.
 - Preset `vbmatrix_vasio8_matrix.json` / `vbmatrix_vasio8_mixer.json` (8 rotte 1:1); rimossi i preset VAIO/Coconut 4x4/8x8; setup script allineato alla Matrix standard 1.0.3.0; template `vbmatrix-engine-template.xml` con VASIO8 + VAIO1..4 online e bridge bidirezionale.
 - Bridge VASIO8↔VAIO1..4 verificato: forward 4 coppie VBMatrix Out 1..4 PASS (RMS 0.0707, amp 0.099998); reverse ASIO in1..in4 RMS ≈ -23 dB; helper start/stop exit 0.
+- GUI Matrix: snapshot del preset `vbmatrix_vasio8_matrix.json` PASS (8 canali VASIO In/Out, motore VB-Matrix VASIO-8, 48000/512).
+- VM: Matrix standard 1.0.2.6, config bridge corretta e About chiusa; il driver ASIO in VM risponde `Device didn't start correctly` (host PASS; VM da riprovare con installazione pulita/attivata).
