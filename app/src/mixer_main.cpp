@@ -1933,6 +1933,15 @@ public:
             if (! channels->inputs.isEmpty() || ! channels->outputs.isEmpty())
                 text << "\nCanali: " << channels->inputs.size() << " ingressi / "
                      << channels->outputs.size() << " uscite";
+            const auto pairs = findLoopbackPairs (*channels);
+            if (! pairs.empty())
+            {
+                juce::StringArray pairNames;
+                for (const auto& pair : pairs)
+                    pairNames.add (pair.name + " (in " + juce::String (pair.inputIndex + 1)
+                                   + " / out " + juce::String (pair.outputIndex + 1) + ")");
+                text << "\nLoopback interni: " << pairNames.joinIntoString (", ");
+            }
             formatInfo.setText (text, juce::dontSendNotification);
         }
         else
