@@ -6851,7 +6851,8 @@ namespace
         bool probeAsioFormat (const juce::String& driver,
                               std::vector<double>& availableRates,
                               std::vector<int>& availableBuffers,
-                              double& currentRate, int& currentBuffer)
+                              double& currentRate, int& currentBuffer,
+                              int* inputChannels = nullptr, int* outputChannels = nullptr)
         {
             availableRates.clear();
             availableBuffers.clear();
@@ -6867,7 +6868,8 @@ namespace
                 return false;
             const auto ins = device->getInputChannelNames();
             const auto outs = device->getOutputChannelNames();
-            juce::ignoreUnused (ins, outs);
+            if (inputChannels != nullptr) *inputChannels = ins.size();
+            if (outputChannels != nullptr) *outputChannels = outs.size();
             // Capabilities/current settings are available from the constructed
             // driver object. A format probe must not claim physical I/O streams.
             currentRate = device->getCurrentSampleRate();
@@ -7986,10 +7988,23 @@ namespace
             browser->onChoose = [safe, browser] (const DeviceBrowserItem& item, bool asSource)
             {
                 if (safe == nullptr) return;
-                // Default channel count: every channel the endpoint exposes (up
-                // to 16) for a Windows endpoint, stereo for ASIO and NL pairs.
+                // Default channel count: every channel the driver or endpoint
+                // exposes.  ASIO is probed once here because the browser does not
+                // open every driver just to fill its list; a failed probe keeps 2.
+                int asioIns = 0, asioOuts = 0;
+                if (item.channelCount <= 0 && (item.sourceType == "asio-in" || item.destinationType == "asio-out"))
+                {
+                    std::vector<double> probeRates;
+                    std::vector<int> probeBuffers;
+                    double probeRate = 0.0;
+                    int probeBuffer = 0;
+                    safe->probeAsioFormat (item.name, probeRates, probeBuffers, probeRate, probeBuffer,
+                                            &asioIns, &asioOuts);
+                }
                 const int defaultChannels = item.channelCount > 0
-                                                ? juce::jmin (item.channelCount, 16) : 2;
+                                                ? juce::jmin (item.channelCount, 32)
+                                                : asSource ? (asioIns > 0 ? asioIns : 2)
+                                                           : (asioOuts > 0 ? asioOuts : 2);
                 if (asSource)
                 {
                     if (item.sourceType.isEmpty())
