@@ -74,7 +74,7 @@ Tutte le firme Authenticode dei binari VB-Audio controllati sono **Valid** (BURE
 2. Testare `vbmatrix-setup.ps1` e `vbmatrix-quick-setup.ps1` in VM (download, firma, installazione, RunOnce, riavvio, avvio motore). Sul host è stato eseguito solo `-DryRun` (rileva VB-Cable e Matrix standard, Coconut mancante, setup Coconut scaricato/firmato).
 3. Stabilizzare il transiente audio dello script `vbmatrix-engine.ps1` (avvio motore nascosto): il primo test controllato è PASS, ma alcune catture dello script mostrano `startupTransient`/ampiezza stimata ~0.05 con picco 0.100; verificare con Coconut e/o attendere la completa apertura endpoint prima di restituire lo start.
 4. Decisione nomi endpoint (non ancora confermata): lasciare `VBMatrix In/Out n` o rinominare in `NL Mic/Return n (VB-Audio Matrix)`; i preset usano i nomi attuali.
-5. Rebuild NL Matrix UI, installer e pacchetti (`RELEASE/`), commit e verifica GUI; l'analisi REA è salvata in `reports/vbmatrix-re/rea-evidence.json` (4.803.856 byte, 260 record).
+5. **Rebuild completato**: build `20261221-2303-b39cdd6` (commit `b39cdd6`; doc release `289d56f`), `RELEASE/` rigenerata (42 file, 34,8 MB, `SHA256SUMS.txt` 42/42 ok), UI selftest exit 0, stringhe menu VB-Matrix presenti in `NLMatrixUI.exe`, script presenti in `RELEASE/Matrix`, `RELEASE/Mixer` e payload installer. L'analisi REA è salvata in `reports/vbmatrix-re/rea-evidence.json` (4.803.856 byte, 260 record).
 6. L'integrazione rende VB-Matrix un percorso opzionale/diagnostico (come da AGENTS.md); il core NL resta su endpoint generici. Nessun codice VB-Audio è stato copiato o ridistribuito.
 
 ## 7. Evidenza
