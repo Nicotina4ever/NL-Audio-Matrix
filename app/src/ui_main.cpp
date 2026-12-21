@@ -9242,6 +9242,7 @@ namespace
 
             if (type == "asio-in" || type == "asio-out")
             {
+                juce::String cacheKey;
                 if (auto at = std::unique_ptr<juce::AudioIODeviceType> (
                         juce::AudioIODeviceType::createAudioIODeviceType_ASIO()))
                 {
@@ -9250,6 +9251,7 @@ namespace
                     const auto deviceName = selectedDevice->getSelectedId() > 1
                                                 ? selectedDevice->getText() : masterDriverName();
                     if (deviceName.isEmpty()) return names;
+                    cacheKey = deviceName + (forSource ? "|in" : "|out");
                     auto device = std::unique_ptr<juce::AudioIODevice> (
                         at->createDevice (deviceName, deviceName));
                     if (device != nullptr)
@@ -9257,12 +9259,20 @@ namespace
                         const auto reported = forSource ? device->getInputChannelNames()
                                                         : device->getOutputChannelNames();
                         for (const auto& n : reported) names.add (n);
+                        if (! names.isEmpty())
+                            asioNameCache[cacheKey] = names;
                     }
                 }
                 if (names.isEmpty())
                 {
-                    names.add ("Canale 1 (ASIO occupato/offline, manuale)");
-                    names.add ("Canale 2 (ASIO occupato/offline, manuale)");
+                    auto cached = asioNameCache.find (cacheKey);
+                    if (cached != asioNameCache.end())
+                        names = cached->second;
+                    else
+                    {
+                        names.add ("Canale 1 (ASIO occupato/offline, manuale)");
+                        names.add ("Canale 2 (ASIO occupato/offline, manuale)");
+                    }
                 }
                 return names;
             }
@@ -11793,6 +11803,8 @@ namespace
         juce::ToggleButton destinationMonitor { "Solo monitor destination" };
         juce::ComboBox destinationMixMinus;
         juce::StringArray asioDrivers;
+    // Last channel names the driver reported, kept for when it is busy or offline.
+    std::map<juce::String, juce::StringArray> asioNameCache;
         juce::ToggleButton sourceEnabled;
         juce::ToggleButton sourceProcessTree;
         juce::String selectedProcessTitle;
