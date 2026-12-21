@@ -18,6 +18,7 @@ $presetDir = Join-Path $package 'Presets'
 New-Item -ItemType Directory -Path $presetDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $workspace 'app\profiles\rearoute_4ch_mixer.json') -Destination (Join-Path $presetDir 'rearoute_4ch_mixer.json') -Force
 Copy-Item -LiteralPath (Join-Path $workspace 'app\profiles\nl_endpoints_mixer.json') -Destination (Join-Path $presetDir 'nl_endpoints_mixer.json') -Force
+Copy-Item -LiteralPath (Join-Path $workspace 'app\profiles\nl_endpoints_8ch_mixer.json') -Destination (Join-Path $presetDir 'nl_endpoints_8ch_mixer.json') -Force
 foreach ($artifact in $artifacts) {
     Copy-Item -LiteralPath (Join-Path $workspace $artifact.source) -Destination (Join-Path $package $artifact.name) -Force
 }

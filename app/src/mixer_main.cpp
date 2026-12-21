@@ -23,6 +23,7 @@ namespace nlmixer
 //==============================================================================
 static constexpr const char* kAppName = "NL Audio Mixer";
 static constexpr const char* kAppVersion = "0.2.0";
+static constexpr int kMaxNlEndpoints = 8;
 static juce::File dataDirectoryOverride;
 
 static juce::File appDataDirectory()
@@ -2184,7 +2185,7 @@ public:
         driverBox.onChange = [this] { refreshChannels(); };
 
         addField (nlPairLabel, nlPairBox, "Coppia NL Return");
-        for (int i = 1; i <= 4; ++i)
+        for (int i = 1; i <= kMaxNlEndpoints; ++i)
             nlPairBox.addItem ("NL Return " + juce::String (i), i);
         nlPairBox.setSelectedId (1, juce::dontSendNotification);
 
@@ -2231,7 +2232,7 @@ public:
                              : source.type == "loopback" ? 3 : source.type == "process" ? 4
                              : source.type == "test" ? 5 : 6;
             typeBox.setSelectedId (typeId, juce::dontSendNotification);
-            nlPairBox.setSelectedId (juce::jlimit (1, 4, source.driverEndpoint + 1), juce::dontSendNotification);
+            nlPairBox.setSelectedId (juce::jlimit (1, kMaxNlEndpoints, source.driverEndpoint + 1), juce::dontSendNotification);
         }
         else
         {
@@ -2509,7 +2510,7 @@ public:
         driverBox.onChange = [this] { refreshChannels(); };
 
         addField (nlPairLabel, nlPairBox, "Coppia NL Mic");
-        for (int i = 1; i <= 4; ++i)
+        for (int i = 1; i <= kMaxNlEndpoints; ++i)
             nlPairBox.addItem ("NL Mic " + juce::String (i), i);
         nlPairBox.setSelectedId (1, juce::dontSendNotification);
 
@@ -2574,7 +2575,7 @@ public:
             endpointBox.setText (destination.endpoint, juce::dontSendNotification);
             roleBox.setSelectedId (destination.role == "send" ? 2 : destination.role == "monitor" ? 3 : 1,
                                    juce::dontSendNotification);
-            nlPairBox.setSelectedId (juce::jlimit (1, 4, destination.driverEndpoint + 1), juce::dontSendNotification);
+            nlPairBox.setSelectedId (juce::jlimit (1, kMaxNlEndpoints, destination.driverEndpoint + 1), juce::dontSendNotification);
         }
         else
         {
@@ -3655,10 +3656,10 @@ private:
         // Geometry and identities are preserved while offline. Opening an old
         // profile on a smaller interface must not redirect channel 10 to 1.
         for (auto& s : project.sources)
-            s.driverEndpoint = juce::jlimit (0, 3, s.driverEndpoint);
+            s.driverEndpoint = juce::jlimit (0, kMaxNlEndpoints - 1, s.driverEndpoint);
         for (auto& d : project.destinations)
         {
-            d.driverEndpoint = juce::jlimit (0, 3, d.driverEndpoint);
+            d.driverEndpoint = juce::jlimit (0, kMaxNlEndpoints - 1, d.driverEndpoint);
             for (int i = d.excludeSourceIds.size(); --i >= 0;)
             {
                 const auto id = d.excludeSourceIds[i];
@@ -3718,7 +3719,7 @@ private:
                 error = "La sorgente \"" + s.name + "\" non indica il processo da catturare.";
                 return false;
             }
-            else if (s.type == "driver" && (s.driverEndpoint < 0 || s.driverEndpoint >= 4))
+            else if (s.type == "driver" && (s.driverEndpoint < 0 || s.driverEndpoint >= kMaxNlEndpoints))
             {
                 error = "La sorgente \"" + s.name + "\" usa un endpoint NL non valido (1..4).";
                 return false;
@@ -3732,7 +3733,7 @@ private:
                 error = "L'uscita \"" + d.name + "\" non ha un endpoint Windows.";
                 return false;
             }
-            if (d.type == "driver" && (d.driverEndpoint < 0 || d.driverEndpoint >= 4))
+            if (d.type == "driver" && (d.driverEndpoint < 0 || d.driverEndpoint >= kMaxNlEndpoints))
             {
                 error = "L'uscita \"" + d.name + "\" usa un endpoint NL non valido (1..4).";
                 return false;

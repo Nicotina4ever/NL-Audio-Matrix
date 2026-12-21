@@ -1,5 +1,25 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Driver NL 8 coppie e test a 8 canali
+
+- Driver NL esteso a 8 coppie: NL Mic 1..8 e NL Return 1..8 (16 interfacce),
+  trasporto a 8 endpoint (`NLMATRIX_MAX_ENDPOINTS 8` in entrambe le copie di
+  `nlmatrix_ioctl.h`), nomi univoci via GUID pin-name e `MediaCategories`.
+- VM: test signing abilitato, installazione pulita, 16 endpoint OK con nomi
+  corretti; `NLMatrixDriverTest` riporta `endpoints=8 filters=8/8`.
+- Test 8 canali simultanei: 8 toni (500, 600, 700, 800, 900, 1000, 1100, 1200 Hz)
+  instradati su NL Mic 1..8; cattura di ogni endpoint con `--observe-capture`.
+  Risultato finale: ALL_PASS=True, ampiezza ~0.249, crosstalk ~-168 dB,
+  0 discontinuita' nel run pulito. Un run precedente aveva 3 discontinuita'
+  transitorie su NL Mic 5 (jitter della VM), risolte al run successivo.
+- Mixer aggiornato a 8 endpoint NL (kMaxNlEndpoints=8); selftest 11/11 PASS.
+  Preset 8ch Matrix e Mixer creati e validati dal router.
+- Nota tecnica: `app/src/nl_driver_client.h` include la copia del driver
+  `driver/sysvad-nl/nlmatrix_ioctl.h`; dopo ogni modifica ABI vanno aggiornate
+  entrambe le copie e ricompilate TUTTE le app (Router/UI/Mixer/Test), altrimenti
+  `GET_INFO` fallisce con Win32 122 (buffer `NLMATRIX_INFO` troppo piccolo).
+
+
 ## 2026-12-21 — Mixer: controlli numerici, meter in dB e PAN mono
 
 - `NL Audio Mixer --ui-selftest`: PASS 10/10 (`audioOpened=false`).

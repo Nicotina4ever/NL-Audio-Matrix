@@ -40,6 +40,19 @@
 - Matrix: profilo NL caricato in GUI; routing driver gia' supportato. Driver NL ancora 4 coppie;
   test reale in VM da fare con test signing e driver installato.
 
+## Incremento 2026-12-21 — NL driver 8 coppie e preset 8ch
+
+- Driver NL: 8 coppie NL Mic/NL Return (16 endpoint), trasporto a 8 endpoint,
+  descrittori topologia con GUID pin-name univoci e MediaCategories per i nomi
+  NL Mic 5..8 / NL Return 5..8. Corretto il riuso dei tipi MicArray/Speaker e
+  il campo Pins dei descrittori generati.
+- App: Mixer a 8 endpoint NL (`kMaxNlEndpoints=8`); Router/UI/Test ricompilati
+  con l'header del driver a 8; selftest Mixer 11/11 PASS.
+- Preset: `nl_endpoints_8ch_matrix.json` e `nl_endpoints_8ch_mixer.json`
+  (8 sorgenti -> NL Mic 1..8), validati dal router.
+- Verifica VM: 16 endpoint con nomi corretti, test 8 canali ALL_PASS=True
+  (500..1200 Hz, crosstalk ~-168 dB).
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer

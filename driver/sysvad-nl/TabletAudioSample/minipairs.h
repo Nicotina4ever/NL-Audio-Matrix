@@ -43,6 +43,518 @@ Abstract:
 #include "micarray2wavtable.h"
 #include "micarray3wavtable.h"
 
+//=============================================================================
+// NL extra endpoint topology descriptors (unique pin-name GUIDs for names).
+//=============================================================================
+DEFINE_GUID(RETURN5_CUSTOM_NAME, 0x730A7BD9, 0xF941, 0x4092, 0xAC, 0x20, 0x2B, 0x2A, 0x7A, 0x6C, 0x85, 0x09);
+DEFINE_GUID(RETURN6_CUSTOM_NAME, 0xC49E52A3, 0xA6F1, 0x4221, 0x86, 0x3F, 0x98, 0xB2, 0x39, 0xB7, 0x7F, 0x11);
+DEFINE_GUID(RETURN7_CUSTOM_NAME, 0xF854D420, 0x5C60, 0x4D5C, 0x8B, 0x3C, 0x2D, 0x2C, 0x55, 0xA7, 0xE2, 0x66);
+DEFINE_GUID(RETURN8_CUSTOM_NAME, 0x08FDD54B, 0x442F, 0x484C, 0xA9, 0x7F, 0x1E, 0x4D, 0x8D, 0xE8, 0x6E, 0xA8);
+DEFINE_GUID(MIC5_CUSTOM_NAME, 0xDEC2081F, 0xBEBC, 0x4C13, 0xBE, 0x87, 0x2D, 0x02, 0x36, 0xAB, 0x2B, 0x70);
+DEFINE_GUID(MIC6_CUSTOM_NAME, 0xA631F45A, 0x1A4E, 0x4246, 0xB8, 0x29, 0xE1, 0x4A, 0x0D, 0x0C, 0x81, 0x73);
+DEFINE_GUID(MIC7_CUSTOM_NAME, 0xE8CBE566, 0xE557, 0x423B, 0x81, 0xC0, 0x5D, 0x3B, 0x98, 0xED, 0x8B, 0x88);
+DEFINE_GUID(MIC8_CUSTOM_NAME, 0x54F0FA82, 0x8B88, 0x4966, 0x8E, 0xCF, 0x6C, 0xE9, 0xC5, 0x29, 0x0D, 0x82);
+
+static
+PCPIN_DESCRIPTOR Return5TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_WAVEOUT_SOURCE
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_IN,                                // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSCATEGORY_AUDIO,                                // Category
+      &RETURN5_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  },
+  // KSPIN_TOPO_LINEOUT_DEST
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_OUT,                               // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSNODETYPE_LINE_CONNECTOR,                       // Category
+      &RETURN5_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Return5TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationSpeakerTopoFilter,                 // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Return5TopoMiniportPins),        // PinCount
+  Return5TopoMiniportPins,                      // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  0,                                            // NodeCount
+  NULL,                                         // Nodes
+  SIZEOF_ARRAY(SpeakerTopoMiniportConnections), // ConnectionCount
+  SpeakerTopoMiniportConnections,               // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Return6TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_WAVEOUT_SOURCE
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_IN,                                // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSCATEGORY_AUDIO,                                // Category
+      &RETURN6_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  },
+  // KSPIN_TOPO_LINEOUT_DEST
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_OUT,                               // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSNODETYPE_LINE_CONNECTOR,                       // Category
+      &RETURN6_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Return6TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationSpeakerTopoFilter,                 // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Return6TopoMiniportPins),        // PinCount
+  Return6TopoMiniportPins,                      // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  0,                                            // NodeCount
+  NULL,                                         // Nodes
+  SIZEOF_ARRAY(SpeakerTopoMiniportConnections), // ConnectionCount
+  SpeakerTopoMiniportConnections,               // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Return7TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_WAVEOUT_SOURCE
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_IN,                                // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSCATEGORY_AUDIO,                                // Category
+      &RETURN7_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  },
+  // KSPIN_TOPO_LINEOUT_DEST
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_OUT,                               // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSNODETYPE_LINE_CONNECTOR,                       // Category
+      &RETURN7_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Return7TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationSpeakerTopoFilter,                 // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Return7TopoMiniportPins),        // PinCount
+  Return7TopoMiniportPins,                      // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  0,                                            // NodeCount
+  NULL,                                         // Nodes
+  SIZEOF_ARRAY(SpeakerTopoMiniportConnections), // ConnectionCount
+  SpeakerTopoMiniportConnections,               // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Return8TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_WAVEOUT_SOURCE
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_IN,                                // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSCATEGORY_AUDIO,                                // Category
+      &RETURN8_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  },
+  // KSPIN_TOPO_LINEOUT_DEST
+  {
+    0,
+    0,
+    0,                                                  // InstanceCount
+    NULL,                                               // AutomationTable
+    {                                                   // KsPinDescriptor
+      0,                                                // InterfacesCount
+      NULL,                                             // Interfaces
+      0,                                                // MediumsCount
+      NULL,                                             // Mediums
+      SIZEOF_ARRAY(SpeakerTopoPinDataRangePointersBridge),// DataRangesCount
+      SpeakerTopoPinDataRangePointersBridge,            // DataRanges
+      KSPIN_DATAFLOW_OUT,                               // DataFlow
+      KSPIN_COMMUNICATION_NONE,                         // Communication
+      &KSNODETYPE_LINE_CONNECTOR,                       // Category
+      &RETURN8_CUSTOM_NAME,                             // Name
+      0                                                 // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Return8TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationSpeakerTopoFilter,                 // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Return8TopoMiniportPins),        // PinCount
+  Return8TopoMiniportPins,                      // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  0,                                            // NodeCount
+  NULL,                                         // Nodes
+  SIZEOF_ARRAY(SpeakerTopoMiniportConnections), // ConnectionCount
+  SpeakerTopoMiniportConnections,               // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Mic5TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_MIC_ELEMENTS
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_IN,                            // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSNODETYPE_MICROPHONE_ARRAY,                 // Category
+      &MIC5_CUSTOM_NAME,                       // Name
+      0                                             // Reserved
+    }
+  },
+
+  // KSPIN_TOPO_BRIDGE
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_OUT,                           // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSCATEGORY_AUDIO,                            // Category
+      NULL,                                         // Name
+      0                                             // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Mic5TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationMicArray3TopoFilter,               // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Mic5TopoMiniportPins),      // PinCount
+  Mic5TopoMiniportPins,                    // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  SIZEOF_ARRAY(MicArray3TopologyNodes),         // NodeCount
+  MicArray3TopologyNodes,                       // Nodes
+  SIZEOF_ARRAY(MicArray3TopoMiniportConnections),// ConnectionCount
+  MicArray3TopoMiniportConnections,             // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Mic6TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_MIC_ELEMENTS
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_IN,                            // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSNODETYPE_MICROPHONE_ARRAY,                 // Category
+      &MIC6_CUSTOM_NAME,                       // Name
+      0                                             // Reserved
+    }
+  },
+
+  // KSPIN_TOPO_BRIDGE
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_OUT,                           // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSCATEGORY_AUDIO,                            // Category
+      NULL,                                         // Name
+      0                                             // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Mic6TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationMicArray3TopoFilter,               // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Mic6TopoMiniportPins),      // PinCount
+  Mic6TopoMiniportPins,                    // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  SIZEOF_ARRAY(MicArray3TopologyNodes),         // NodeCount
+  MicArray3TopologyNodes,                       // Nodes
+  SIZEOF_ARRAY(MicArray3TopoMiniportConnections),// ConnectionCount
+  MicArray3TopoMiniportConnections,             // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Mic7TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_MIC_ELEMENTS
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_IN,                            // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSNODETYPE_MICROPHONE_ARRAY,                 // Category
+      &MIC7_CUSTOM_NAME,                       // Name
+      0                                             // Reserved
+    }
+  },
+
+  // KSPIN_TOPO_BRIDGE
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_OUT,                           // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSCATEGORY_AUDIO,                            // Category
+      NULL,                                         // Name
+      0                                             // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Mic7TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationMicArray3TopoFilter,               // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Mic7TopoMiniportPins),      // PinCount
+  Mic7TopoMiniportPins,                    // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  SIZEOF_ARRAY(MicArray3TopologyNodes),         // NodeCount
+  MicArray3TopologyNodes,                       // Nodes
+  SIZEOF_ARRAY(MicArray3TopoMiniportConnections),// ConnectionCount
+  MicArray3TopoMiniportConnections,             // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
+static
+PCPIN_DESCRIPTOR Mic8TopoMiniportPins[] =
+{
+  // KSPIN_TOPO_MIC_ELEMENTS
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_IN,                            // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSNODETYPE_MICROPHONE_ARRAY,                 // Category
+      &MIC8_CUSTOM_NAME,                       // Name
+      0                                             // Reserved
+    }
+  },
+
+  // KSPIN_TOPO_BRIDGE
+  {
+    0,
+    0,
+    0,                                              // InstanceCount
+    NULL,                                           // AutomationTable
+    {                                               // KsPinDescriptor
+      0,                                            // InterfacesCount
+      NULL,                                         // Interfaces
+      0,                                            // MediumsCount
+      NULL,                                         // Mediums
+      SIZEOF_ARRAY(MicArray3TopoPinDataRangePointersBridge),     // DataRangesCount
+      MicArray3TopoPinDataRangePointersBridge,                   // DataRanges
+      KSPIN_DATAFLOW_OUT,                           // DataFlow
+      KSPIN_COMMUNICATION_NONE,                     // Communication
+      &KSCATEGORY_AUDIO,                            // Category
+      NULL,                                         // Name
+      0                                             // Reserved
+    }
+  }
+};
+
+static
+PCFILTER_DESCRIPTOR Mic8TopoMiniportFilterDescriptor =
+{
+  0,                                            // Version
+  &AutomationMicArray3TopoFilter,               // AutomationTable
+  sizeof(PCPIN_DESCRIPTOR),                     // PinSize
+  SIZEOF_ARRAY(Mic8TopoMiniportPins),      // PinCount
+  Mic8TopoMiniportPins,                    // Pins
+  sizeof(PCNODE_DESCRIPTOR),                    // NodeSize
+  SIZEOF_ARRAY(MicArray3TopologyNodes),         // NodeCount
+  MicArray3TopologyNodes,                       // Nodes
+  SIZEOF_ARRAY(MicArray3TopoMiniportConnections),// ConnectionCount
+  MicArray3TopoMiniportConnections,             // Connections
+  0,                                            // CategoryCount
+  NULL                                          // Categories
+};
+
 NTSTATUS
 CreateMiniportWaveRTSYSVAD
 ( 
@@ -185,6 +697,114 @@ ENDPOINT_MINIPAIR SpeakerMiniports =
     SIZEOF_ARRAY(SpeakerModulesWaveFilter),
     &SpeakerModuleNotificationDeviceId,
     0,
+};
+
+static
+ENDPOINT_MINIPAIR Return5Miniports =
+{
+    eSpeakerDevice,
+    L"TopologyReturn5N",
+    NULL,
+    CreateMiniportTopologySYSVAD,
+    &Return5TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveReturn5N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &SpeakerWaveMiniportFilterDescriptor,
+    ARRAYSIZE(SysvadWaveFilterInterfacePropertiesRender),
+    SysvadWaveFilterInterfacePropertiesRender,
+    SPEAKER_DEVICE_MAX_CHANNELS,
+    SpeakerPinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(SpeakerPinDeviceFormatsAndModes),
+    SpeakerTopologyPhysicalConnections,
+    SIZEOF_ARRAY(SpeakerTopologyPhysicalConnections),
+    ENDPOINT_OFFLOAD_SUPPORTED | ENDPOINT_LOOPBACK_SUPPORTED,
+    SpeakerModulesWaveFilter,
+    SIZEOF_ARRAY(SpeakerModulesWaveFilter),
+    &SpeakerModuleNotificationDeviceId,
+    4,
+};
+
+static
+ENDPOINT_MINIPAIR Return6Miniports =
+{
+    eSpeakerDevice,
+    L"TopologyReturn6N",
+    NULL,
+    CreateMiniportTopologySYSVAD,
+    &Return6TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveReturn6N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &SpeakerWaveMiniportFilterDescriptor,
+    ARRAYSIZE(SysvadWaveFilterInterfacePropertiesRender),
+    SysvadWaveFilterInterfacePropertiesRender,
+    SPEAKER_DEVICE_MAX_CHANNELS,
+    SpeakerPinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(SpeakerPinDeviceFormatsAndModes),
+    SpeakerTopologyPhysicalConnections,
+    SIZEOF_ARRAY(SpeakerTopologyPhysicalConnections),
+    ENDPOINT_OFFLOAD_SUPPORTED | ENDPOINT_LOOPBACK_SUPPORTED,
+    SpeakerModulesWaveFilter,
+    SIZEOF_ARRAY(SpeakerModulesWaveFilter),
+    &SpeakerModuleNotificationDeviceId,
+    5,
+};
+
+static
+ENDPOINT_MINIPAIR Return7Miniports =
+{
+    eSpeakerDevice,
+    L"TopologyReturn7N",
+    NULL,
+    CreateMiniportTopologySYSVAD,
+    &Return7TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveReturn7N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &SpeakerWaveMiniportFilterDescriptor,
+    ARRAYSIZE(SysvadWaveFilterInterfacePropertiesRender),
+    SysvadWaveFilterInterfacePropertiesRender,
+    SPEAKER_DEVICE_MAX_CHANNELS,
+    SpeakerPinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(SpeakerPinDeviceFormatsAndModes),
+    SpeakerTopologyPhysicalConnections,
+    SIZEOF_ARRAY(SpeakerTopologyPhysicalConnections),
+    ENDPOINT_OFFLOAD_SUPPORTED | ENDPOINT_LOOPBACK_SUPPORTED,
+    SpeakerModulesWaveFilter,
+    SIZEOF_ARRAY(SpeakerModulesWaveFilter),
+    &SpeakerModuleNotificationDeviceId,
+    6,
+};
+
+static
+ENDPOINT_MINIPAIR Return8Miniports =
+{
+    eSpeakerDevice,
+    L"TopologyReturn8N",
+    NULL,
+    CreateMiniportTopologySYSVAD,
+    &Return8TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveReturn8N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &SpeakerWaveMiniportFilterDescriptor,
+    ARRAYSIZE(SysvadWaveFilterInterfacePropertiesRender),
+    SysvadWaveFilterInterfacePropertiesRender,
+    SPEAKER_DEVICE_MAX_CHANNELS,
+    SpeakerPinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(SpeakerPinDeviceFormatsAndModes),
+    SpeakerTopologyPhysicalConnections,
+    SIZEOF_ARRAY(SpeakerTopologyPhysicalConnections),
+    ENDPOINT_OFFLOAD_SUPPORTED | ENDPOINT_LOOPBACK_SUPPORTED,
+    SpeakerModulesWaveFilter,
+    SIZEOF_ARRAY(SpeakerModulesWaveFilter),
+    &SpeakerModuleNotificationDeviceId,
+    7,
 };
 
 /*********************************************************************
@@ -510,6 +1130,102 @@ ENDPOINT_MINIPAIR MicArray3Miniports =
     3,
 };
 
+static
+ENDPOINT_MINIPAIR Mic5Miniports =
+{
+    eMicArrayDevice3,
+    L"TopologyMic5N",
+    NULL,
+    CreateMicArrayMiniportTopology,
+    &Mic5TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveMic5N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &MicArray3WaveMiniportFilterDescriptor,
+    0, NULL,
+    MICARRAY3_DEVICE_MAX_CHANNELS,
+    MicArray3PinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(MicArray3PinDeviceFormatsAndModes),
+    MicArray3TopologyPhysicalConnections,
+    SIZEOF_ARRAY(MicArray3TopologyPhysicalConnections),
+    ENDPOINT_NO_FLAGS,
+    NULL, 0, NULL,
+    4,
+};
+
+static
+ENDPOINT_MINIPAIR Mic6Miniports =
+{
+    eMicArrayDevice3,
+    L"TopologyMic6N",
+    NULL,
+    CreateMicArrayMiniportTopology,
+    &Mic6TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveMic6N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &MicArray3WaveMiniportFilterDescriptor,
+    0, NULL,
+    MICARRAY3_DEVICE_MAX_CHANNELS,
+    MicArray3PinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(MicArray3PinDeviceFormatsAndModes),
+    MicArray3TopologyPhysicalConnections,
+    SIZEOF_ARRAY(MicArray3TopologyPhysicalConnections),
+    ENDPOINT_NO_FLAGS,
+    NULL, 0, NULL,
+    5,
+};
+
+static
+ENDPOINT_MINIPAIR Mic7Miniports =
+{
+    eMicArrayDevice3,
+    L"TopologyMic7N",
+    NULL,
+    CreateMicArrayMiniportTopology,
+    &Mic7TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveMic7N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &MicArray3WaveMiniportFilterDescriptor,
+    0, NULL,
+    MICARRAY3_DEVICE_MAX_CHANNELS,
+    MicArray3PinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(MicArray3PinDeviceFormatsAndModes),
+    MicArray3TopologyPhysicalConnections,
+    SIZEOF_ARRAY(MicArray3TopologyPhysicalConnections),
+    ENDPOINT_NO_FLAGS,
+    NULL, 0, NULL,
+    6,
+};
+
+static
+ENDPOINT_MINIPAIR Mic8Miniports =
+{
+    eMicArrayDevice3,
+    L"TopologyMic8N",
+    NULL,
+    CreateMicArrayMiniportTopology,
+    &Mic8TopoMiniportFilterDescriptor,
+    0, NULL,
+    L"WaveMic8N",
+    NULL,
+    CreateMiniportWaveRTSYSVAD,
+    &MicArray3WaveMiniportFilterDescriptor,
+    0, NULL,
+    MICARRAY3_DEVICE_MAX_CHANNELS,
+    MicArray3PinDeviceFormatsAndModes,
+    SIZEOF_ARRAY(MicArray3PinDeviceFormatsAndModes),
+    MicArray3TopologyPhysicalConnections,
+    SIZEOF_ARRAY(MicArray3TopologyPhysicalConnections),
+    ENDPOINT_NO_FLAGS,
+    NULL, 0, NULL,
+    7,
+};
+
 //=============================================================================
 //
 // Render miniport pairs.
@@ -523,6 +1239,10 @@ PENDPOINT_MINIPAIR  g_RenderEndpoints[] =
     &SpeakerHpMiniports,
     &SpdifMiniports,
     &HdmiMiniports,
+    &Return5Miniports,
+    &Return6Miniports,
+    &Return7Miniports,
+    &Return8Miniports,
 };
 
 #define g_cRenderEndpoints  (SIZEOF_ARRAY(g_RenderEndpoints))
@@ -538,6 +1258,10 @@ PENDPOINT_MINIPAIR  g_CaptureEndpoints[] =
     &MicArray1Miniports,
     &MicArray2Miniports,
     &MicArray3Miniports,
+    &Mic5Miniports,
+    &Mic6Miniports,
+    &Mic7Miniports,
+    &Mic8Miniports,
 };
 
 #define g_cCaptureEndpoints (SIZEOF_ARRAY(g_CaptureEndpoints))

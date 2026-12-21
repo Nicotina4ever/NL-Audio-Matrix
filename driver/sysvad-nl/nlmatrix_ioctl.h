@@ -37,7 +37,7 @@
 // user mode must be rebuilt together from this header.
 #define NLMATRIX_ABI_VERSION        3
 #define NLMATRIX_DEVICE_TYPE        0x8020
-#define NLMATRIX_MAX_ENDPOINTS      4
+#define NLMATRIX_MAX_ENDPOINTS      8
 
 // Capture target bounds, in milliseconds of queued router audio.  The driver
 // clamps SET_CAPTURE_TARGET to this range; the default applies when the
