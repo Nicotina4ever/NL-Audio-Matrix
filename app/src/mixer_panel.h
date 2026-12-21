@@ -72,9 +72,26 @@ public:
 
         addAndMakeVisible (pan);
         pan.setSliderStyle (juce::Slider::LinearHorizontal);
-        pan.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
+        pan.setTextBoxStyle (juce::Slider::TextBoxRight, false, 48, 16);
         pan.setRange (-1.0, 1.0, 0.01);
         pan.setValue (info.pan, juce::dontSendNotification);
+        pan.textFromValueFunction = [] (double v)
+        {
+            const int percent = juce::roundToInt (v * 100.0);
+            return (percent > 0 ? "+" : "") + juce::String (percent);
+        };
+        pan.valueFromTextFunction = [] (const juce::String& text)
+        {
+            auto t = text.trim().toUpperCase();
+            if (t.isEmpty() || t == "C")
+                return 0.0;
+            if (t.startsWithChar ('L'))
+                return -juce::jlimit (0.0, 100.0, t.substring (1).getDoubleValue()) / 100.0;
+            if (t.startsWithChar ('R'))
+                return juce::jlimit (0.0, 100.0, t.substring (1).getDoubleValue()) / 100.0;
+            return juce::jlimit (-100.0, 100.0, t.getDoubleValue()) / 100.0;
+        };
+        pan.setDoubleClickReturnValue (true, 0.0);
         pan.setColour (juce::Slider::thumbColourId, Palette::cyan);
         pan.setColour (juce::Slider::trackColourId, Palette::violet.withAlpha (0.6f));
         pan.setTooltip (L10n::tr ("Pan (doppio clic = centro)", "Pan (double click = centre)"));

@@ -607,6 +607,34 @@ static bool hasIo (const AsioChannels& channels)
     return ! channels.inputs.isEmpty() || ! channels.outputs.isEmpty();
 }
 
+struct LoopbackPair
+{
+    int inputIndex = -1;
+    int outputIndex = -1;
+    juce::String name;
+};
+
+// A driver loopback exposes the same name as both a capture and a render
+// channel (Apollo VIRTUAL 1/2).  Sending to the render side and capturing the
+// matching input side is a real internal loop, not a routing trick.
+static std::vector<LoopbackPair> findLoopbackPairs (const AsioChannels& channels)
+{
+    std::vector<LoopbackPair> pairs;
+    for (int in = 0; in < channels.inputs.size(); ++in)
+    {
+        const auto name = channels.inputs[in].trim();
+        if (name.isEmpty())
+            continue;
+        for (int out = 0; out < channels.outputs.size(); ++out)
+            if (channels.outputs[out].trim().equalsIgnoreCase (name))
+            {
+                pairs.push_back ({ in, out, name });
+                break;
+            }
+    }
+    return pairs;
+}
+
 static juce::String chooseDefaultAsioDriver (const juce::StringArray& drivers)
 {
     const auto ordered = driverPriority (drivers);
@@ -2318,6 +2346,11 @@ private:
                            && channels->inputs[i].isNotEmpty()
                            ? channels->inputs[i] : "Ingresso " + juce::String (i + 1));
 
+        if (channels != nullptr)
+            for (const auto& pair : findLoopbackPairs (*channels))
+                if (pair.inputIndex >= 0 && pair.inputIndex < names.size())
+                    names.set (pair.inputIndex, names[pair.inputIndex]
+                        + "  [loopback da uscita " + juce::String (pair.outputIndex + 1) + "]");
         channelsBox.setSelectedId (juce::jlimit (1, count, source.channelCount()),
                                    juce::dontSendNotification);
         refreshChannelChoices (count, names);
@@ -2415,6 +2448,23 @@ public:
         roleBox.addItem ("Monitor (MON)", 3);
         roleBox.setSelectedId (1, juce::dontSendNotification);
 
+        routingLabel.setText ("Sorgenti instradate", juce::dontSendNotification);
+        routingLabel.setFont (uiFont (11.5f));
+        routingLabel.setColour (juce::Label::textColourId, colMuted());
+        addAndMakeVisible (routingLabel);
+
+        allSourcesButton.setButtonText ("Tutte");
+        allSourcesButton.onClick = [this] { setAllSources (true); };
+        addAndMakeVisible (allSourcesButton);
+        noSourcesButton.setButtonText ("Nessuna");
+        noSourcesButton.onClick = [this] { setAllSources (false); };
+        addAndMakeVisible (noSourcesButton);
+
+        routingViewport.setViewedComponent (&routingHolder, false);
+        routingViewport.setScrollBarsShown (true, false);
+        addAndMakeVisible (routingViewport);
+        buildRoutingList();
+
         hint.setFont (uiFont (10.0f));
         hint.setColour (juce::Label::textColourId, colMuted());
         hint.setJustificationType (juce::Justification::topLeft);
@@ -2458,6 +2508,14 @@ public:
         d.numChannels = channelsBox.getSelectedId() > 0 ? channelsBox.getSelectedId() : 2;
         d.endpoint = endpointBox.getText().trim();
         d.role = roleBox.getSelectedId() == 2 ? "send" : roleBox.getSelectedId() == 3 ? "monitor" : "none";
+        for (int i = 0; i < sourceButtons.size() && i < (int) project.sources.size(); ++i)
+        {
+            const auto& id = project.sources[(size_t) i].id;
+            if (sourceButtons[i]->getToggleState())
+                d.excludeSourceIds.removeString (id);
+            else if (! d.excludeSourceIds.contains (id))
+                d.excludeSourceIds.add (id);
+        }
         return d;
     }
 
@@ -2483,8 +2541,14 @@ public:
         row (channelsLabel, channelsBox);
         row (endpointLabel, endpointBox);
         row (roleLabel, roleBox);
-        r.removeFromTop (6);
+        auto routingRow = r.removeFromTop (24);
+        routingLabel.setBounds (routingRow.removeFromLeft (140));
+        allSourcesButton.setBounds (routingRow.removeFromLeft (64).reduced (2, 1));
+        noSourcesButton.setBounds (routingRow.removeFromLeft (74).reduced (2, 1));
+        routingViewport.setBounds (r.removeFromTop (110));
+        r.removeFromTop (4);
         hint.setBounds (r.removeFromTop (52));
+        refreshRoutingLayout();
     }
 
 private:
@@ -2591,10 +2655,54 @@ private:
                            && channels->outputs[i].isNotEmpty()
                            ? channels->outputs[i] : "Uscita " + juce::String (i + 1));
 
+        if (channels != nullptr)
+            for (const auto& pair : findLoopbackPairs (*channels))
+                if (pair.outputIndex >= 0 && pair.outputIndex < names.size())
+                    names.set (pair.outputIndex, names[pair.outputIndex]
+                        + "  [loopback verso ingresso " + juce::String (pair.inputIndex + 1) + "]");
         const int previousCount = destination.channelCount();
         channelsBox.setSelectedId (juce::jlimit (1, count, previousCount),
                                    juce::dontSendNotification);
         refreshChannelChoices (count, names);
+    }
+
+    void buildRoutingList()
+    {
+        sourceButtons.clear();
+        for (const auto& s : project.sources)
+        {
+            auto* b = sourceButtons.add (new juce::ToggleButton (s.name));
+            b->setToggleState (! destination.excludes (s.id), juce::dontSendNotification);
+            b->setColour (juce::ToggleButton::textColourId, colText());
+            routingHolder.addAndMakeVisible (b);
+        }
+        if (sourceButtons.isEmpty())
+            routingHolder.addAndMakeVisible (emptyRouting);
+        refreshRoutingLayout();
+    }
+
+    void setAllSources (bool on)
+    {
+        for (auto* b : sourceButtons)
+            b->setToggleState (on, juce::dontSendNotification);
+    }
+
+    void refreshRoutingLayout()
+    {
+        const int width = juce::jmax (180, routingViewport.getWidth() - 18);
+        int y = 2;
+        for (auto* b : sourceButtons)
+        {
+            b->setBounds (4, y, width, 22);
+            y += 24;
+        }
+        if (sourceButtons.isEmpty())
+        {
+            emptyRouting.setText ("Nessuna sorgente nel progetto.", juce::dontSendNotification);
+            emptyRouting.setBounds (4, y, width, 22);
+            y += 24;
+        }
+        routingHolder.setSize (width, juce::jmax (y, 1));
     }
 
     ProjectModel project;
@@ -2604,6 +2712,11 @@ private:
     juce::Label typeLabel, nameLabel, driverLabel, channelLabel, channelsLabel, endpointLabel, roleLabel, hint;
     juce::ComboBox typeBox, driverBox, channelBox, channelsBox, endpointBox, roleBox;
     juce::TextEditor nameEditor;
+    juce::Label routingLabel, emptyRouting;
+    juce::Viewport routingViewport;
+    juce::Component routingHolder;
+    juce::OwnedArray<juce::ToggleButton> sourceButtons;
+    juce::TextButton allSourcesButton, noSourcesButton;
 };
 
 //==============================================================================
@@ -2791,6 +2904,19 @@ public:
         c->setProperty ("missingBindingsNotRemapped", main.project.sources[0].deviceIndex == 7
             && main.project.sources[0].firstChannel == 9 && main.project.destinations[0].deviceIndex == 7
             && main.project.destinations[0].firstChannel == 7 && ! main.validateProject (error));
+        {
+            AsioChannels probe;
+            probe.inputs.add ("MIC/LINE/HIZ 1");
+            probe.inputs.add ("VIRTUAL 1");
+            probe.inputs.add ("VIRTUAL 2");
+            probe.outputs.add ("MON L");
+            probe.outputs.add ("VIRTUAL 1");
+            probe.outputs.add ("VIRTUAL 2");
+            const auto pairs = findLoopbackPairs (probe);
+            c->setProperty ("loopbackPairsDetected", pairs.size() == 2
+                && pairs[0].inputIndex == 1 && pairs[0].outputIndex == 1
+                && pairs[1].inputIndex == 2 && pairs[1].outputIndex == 2);
+        }
         main.project = saved; main.rebuildStrips();
         auto snapshot = [&] (juce::Component& component, const char* filename)
         {
