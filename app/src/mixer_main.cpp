@@ -635,6 +635,33 @@ static std::vector<LoopbackPair> findLoopbackPairs (const AsioChannels& channels
     return pairs;
 }
 
+// A loopback pair (same name on the capture and render side, e.g. Apollo
+// VIRTUAL 1) is usable as an internal send/return.  The return source is
+// excluded from its own loopback output so the graph cannot feed back.
+static bool buildLoopbackDestination (const ProjectModel& project,
+                                      const AsioChannels& channels,
+                                      int driverIndex,
+                                      const LoopbackPair& pair,
+                                      const juce::String& returnSourceId,
+                                      DestinationModel& result)
+{
+    juce::ignoreUnused (channels);
+    if (driverIndex < 0 || driverIndex >= project.asioDrivers.size()
+        || pair.outputIndex < 0)
+        return false;
+    result = {};
+    result.id = project.uniqueDestinationId();
+    result.name = pair.name + " loopback";
+    result.type = "asio";
+    result.deviceIndex = driverIndex;
+    result.firstChannel = pair.outputIndex;
+    result.numChannels = 1;
+    result.role = "none";
+    if (returnSourceId.isNotEmpty())
+        result.excludeSourceIds.add (returnSourceId);
+    return true;
+}
+
 static juce::String chooseDefaultAsioDriver (const juce::StringArray& drivers)
 {
     const auto ordered = driverPriority (drivers);
@@ -1379,6 +1406,7 @@ public:
             juce::PopupMenu m;
             m.addItem (1, "Modifica sorgente...");
             m.addItem (2, source.polarity ? "Polarita': invertita" : "Inverti polarita'", true, source.polarity);
+            m.addItem (4, "Crea uscita loopback", onCreateLoopback != nullptr);
             m.addSeparator();
             m.addItem (3, "Rimuovi sorgente");
             m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (&menu),
@@ -1391,6 +1419,7 @@ public:
                                      if (onPolarityChanged) onPolarityChanged (source.id, source.polarity);
                                  }
                                  else if (result == 3 && onRemove) onRemove (source.id);
+                                 else if (result == 4 && onCreateLoopback) onCreateLoopback (source.id);
                              });
         };
         addAndMakeVisible (menu);
@@ -1434,6 +1463,7 @@ public:
     std::function<void (const juce::String&, bool)> onPolarityChanged;
     std::function<void (const juce::String&, float)> onPanChanged;
     std::function<void (const juce::String&)> onEdit, onRemove;
+    std::function<void (const juce::String&)> onCreateLoopback;
 
     void paint (juce::Graphics& g) override
     {
@@ -2913,9 +2943,18 @@ public:
             probe.outputs.add ("VIRTUAL 1");
             probe.outputs.add ("VIRTUAL 2");
             const auto pairs = findLoopbackPairs (probe);
+            ProjectModel loopProject;
+            loopProject.asioDrivers.add ("Test ASIO");
+            DestinationModel loopDest;
+            const bool loopBuilt = buildLoopbackDestination (loopProject, probe, 0, pairs[0],
+                                                             "src-return", loopDest)
+                && loopDest.type == "asio" && loopDest.firstChannel == 1
+                && loopDest.channelCount() == 1 && loopDest.excludes ("src-return")
+                && loopDest.id.isNotEmpty();
             c->setProperty ("loopbackPairsDetected", pairs.size() == 2
                 && pairs[0].inputIndex == 1 && pairs[0].outputIndex == 1
-                && pairs[1].inputIndex == 2 && pairs[1].outputIndex == 2);
+                && pairs[1].inputIndex == 2 && pairs[1].outputIndex == 2
+                && loopBuilt);
         }
         main.project = saved; main.rebuildStrips();
         auto snapshot = [&] (juce::Component& component, const char* filename)
@@ -3619,6 +3658,7 @@ private:
             strip->onMuteChanged = [this] (const juce::String& id, bool muted) { changeSourceMute (id, muted); };
             strip->onPolarityChanged = [this] (const juce::String& id, bool pol) { changeSourcePolarity (id, pol); };
             strip->onPanChanged = [this] (const juce::String& id, float pan) { changeSourcePan (id, pan); };
+            strip->onCreateLoopback = [this] (const juce::String& id) { createLoopbackForSource (id); };
             strip->onRoutingChanged = [this] (const juce::String& id, const juce::String& role, bool on)
             {
                 changeRouting (id, role, on);
@@ -3836,6 +3876,54 @@ private:
         for (auto& s : project.sources)
             if (s.id == id) { s.pan = juce::jlimit (-1.0f, 1.0f, pan); break; }
         publishLiveChange();
+    }
+
+    void createLoopbackForSource (const juce::String& sourceId)
+    {
+        const SourceModel* src = nullptr;
+        for (const auto& s : project.sources)
+            if (s.id == sourceId) src = &s;
+        if (src == nullptr || src->type != "asio")
+        {
+            setStatus ("Loopback disponibile solo per sorgenti ASIO.", true);
+            return;
+        }
+        if (inventory.asioChannels.find (project.asioDrivers[src->deviceIndex]) == inventory.asioChannels.end())
+        {
+            setStatus ("Apri il driver ASIO una volta (Aggiorna) per leggere i canali.", true);
+            return;
+        }
+        const auto& channels = inventory.asioChannels[project.asioDrivers[src->deviceIndex]];
+        LoopbackPair pair;
+        bool found = false;
+        for (const auto& candidate : findLoopbackPairs (channels))
+            if (candidate.inputIndex == src->firstChannel)
+            {
+                pair = candidate;
+                found = true;
+                break;
+            }
+        if (! found)
+        {
+            setStatus ("Questo ingresso non ha un'uscita loopback omonima.", true);
+            return;
+        }
+        for (const auto& d : project.destinations)
+            if (d.type == "asio" && d.deviceIndex == src->deviceIndex && d.firstChannel == pair.outputIndex)
+            {
+                setStatus ("Uscita loopback gia' presente per questo canale.", true);
+                return;
+            }
+        DestinationModel destination;
+        if (! buildLoopbackDestination (project, channels, src->deviceIndex, pair, src->id, destination))
+        {
+            setStatus ("Impossibile creare l'uscita loopback.", true);
+            return;
+        }
+        project.destinations.push_back (destination);
+        saveSession();
+        rebuildStrips();
+        restartEngine ("Loopback creato: " + pair.name);
     }
 
     void changeDestinationGain (const juce::String& id, float db)
