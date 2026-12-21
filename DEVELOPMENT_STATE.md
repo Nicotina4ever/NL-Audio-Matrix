@@ -23,6 +23,9 @@
 - Matrix selftest host 103/104: unico FAIL ReaRoute 16 canali (qui 4 in/4 out per
   configurazione REAPER).
 
+- Split mono Focusrite verificato: Output 1 -46.02 dB, Output 2 -58.06 dB, senza diafonia.
+- Build finale 0.5.0-alpha `20261221-0116-d46715f`; pacchetti rigenerati.
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer
