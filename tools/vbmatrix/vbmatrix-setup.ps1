@@ -5,7 +5,7 @@ param(
     [switch]$NoRebootPrompt,
     [switch]$Force,
     [string]$CableUrl = 'https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip',
-    [string]$MatrixUrl = 'https://download.vb-audio.com/Download_Mixer/VBAudioMatrix_Setup_v2030.zip'
+    [string]$MatrixUrl = 'https://download.vb-audio.com/Download_Mixer/VBAudioMatrix_Setup_v1030.zip'
 )
 $ErrorActionPreference = 'Stop'
 $script:Title = 'NL Audio Matrix - VB-Audio setup'
@@ -34,9 +34,6 @@ function Test-VbCable {
         if ($ep) { return $true }
     } catch {}
     return (Test-Path -LiteralPath 'C:\Program Files\VB\CABLE\VBCABLE_Setup_x64.exe')
-}
-function Test-VbMatrixCoconut {
-    return (Test-Path -LiteralPath 'C:\Program Files (x86)\VB\VBAudioMatrix\VBAudioMatrixCoconut_x64.exe') -or (Test-Path -LiteralPath 'C:\Program Files\VB\VBAudioMatrix\VBAudioMatrixCoconut_x64.exe')
 }
 function Test-VbMatrixStandard {
     return (Test-Path -LiteralPath 'C:\Program Files (x86)\VB\VBAudioMatrix\VBAudioMatrix_x64.exe') -or (Test-Path -LiteralPath 'C:\Program Files\VB\VBAudioMatrix\VBAudioMatrix_x64.exe')
@@ -85,14 +82,12 @@ try {
         exit 0
     }
     $cable = Test-VbCable
-    $matrixCoconut = Test-VbMatrixCoconut
-    $matrixStandard = Test-VbMatrixStandard
+    $matrixInstalled = Test-VbMatrixStandard
     Write-Output ('VB-Cable installed: ' + $cable)
-    Write-Output ('VB-Matrix Coconut installed: ' + $matrixCoconut)
-    Write-Output ('VB-Matrix Standard installed: ' + $matrixStandard)
+    Write-Output ('VB-Matrix (4 VAIO) installed: ' + $matrixInstalled)
     if ($DryRun) { Write-Output 'DRYRUN mode: nessuna installazione, nessun riavvio.' }
     else {
-        $msg = 'VB-Cable e VB-Matrix Coconut sono prodotti VB-Audio Software (www.vb-audio.com), donationware.' + [Environment]::NewLine +
+        $msg = 'VB-Cable e VB-Matrix (4 VAIO) sono prodotti VB-Audio Software (www.vb-audio.com), donationware.' + [Environment]::NewLine +
                'Questo script scarica i setup ufficiali e li esegue separatamente; NL Audio Matrix non li ridistribuisce.' + [Environment]::NewLine +
                'Servono privilegi di amministratore e un riavvio di Windows. Proseguire?'
         $r = Show-Box $msg 'Warning' 'YesNo'
@@ -104,11 +99,11 @@ try {
         $code = Install-Official $cableSetup '-i -h' 'VB-Cable'
         $didInstall = $true
     } else { Write-Output 'VB-Cable: gia installato o saltato.' }
-    if (-not $SkipMatrix -and ($Force -or -not $matrixCoconut)) {
-        $matrixSetup = Get-OfficialSetup $MatrixUrl 'VBAudioMatrix_Setup_v2030.zip' 'matrix' 'VBAudioMatrixCoconut_Setup.exe'
-        $code = Install-Official $matrixSetup '-h -i' 'VB-Matrix Coconut'
+    if (-not $SkipMatrix -and ($Force -or -not $matrixInstalled)) {
+        $matrixSetup = Get-OfficialSetup $MatrixUrl 'VBAudioMatrix_Setup_v1030.zip' 'matrix' 'VBAudioMatrix_Setup.exe'
+        $code = Install-Official $matrixSetup '-h -i' 'VB-Matrix'
         $didInstall = $true
-    } else { Write-Output 'VB-Matrix Coconut: gia installato o saltato.' }
+    } else { Write-Output 'VB-Matrix (4 VAIO): gia installato o saltato.' }
     if ($DryRun) {
         Write-Output ('DRYRUN: installazione necessaria=' + $didInstall)
         exit 0

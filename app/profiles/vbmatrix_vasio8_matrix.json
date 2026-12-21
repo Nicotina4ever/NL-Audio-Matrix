@@ -1,0 +1,218 @@
+{
+  "name": "VASIO-8 8ch loopback/patchbay - 8 canali ASIO VB-Matrix",
+  "version": 3,
+  "asio": "VB-Matrix VASIO-8",
+  "devices": [
+    {
+      "id": "main",
+      "backend": "asio",
+      "driver": "VB-Matrix VASIO-8",
+      "sampleRate": 48000,
+      "buffer": 512,
+      "clockMaster": true,
+      "rateAuto": false
+    }
+  ],
+  "engine": {
+    "bufferMode": "safe"
+  },
+  "buses": [],
+  "sources": [
+    {
+      "id": "vi1",
+      "name": "VASIO In 1",
+      "type": "asio-in",
+      "channels": [
+        0
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi2",
+      "name": "VASIO In 2",
+      "type": "asio-in",
+      "channels": [
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi3",
+      "name": "VASIO In 3",
+      "type": "asio-in",
+      "channels": [
+        2
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi4",
+      "name": "VASIO In 4",
+      "type": "asio-in",
+      "channels": [
+        3
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi5",
+      "name": "VASIO In 5",
+      "type": "asio-in",
+      "channels": [
+        4
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi6",
+      "name": "VASIO In 6",
+      "type": "asio-in",
+      "channels": [
+        5
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi7",
+      "name": "VASIO In 7",
+      "type": "asio-in",
+      "channels": [
+        6
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vi8",
+      "name": "VASIO In 8",
+      "type": "asio-in",
+      "channels": [
+        7
+      ],
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "vo1",
+      "name": "VASIO Out 1",
+      "type": "asio-out",
+      "channels": [
+        0
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo2",
+      "name": "VASIO Out 2",
+      "type": "asio-out",
+      "channels": [
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo3",
+      "name": "VASIO Out 3",
+      "type": "asio-out",
+      "channels": [
+        2
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo4",
+      "name": "VASIO Out 4",
+      "type": "asio-out",
+      "channels": [
+        3
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo5",
+      "name": "VASIO Out 5",
+      "type": "asio-out",
+      "channels": [
+        4
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo6",
+      "name": "VASIO Out 6",
+      "type": "asio-out",
+      "channels": [
+        5
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo7",
+      "name": "VASIO Out 7",
+      "type": "asio-out",
+      "channels": [
+        6
+      ],
+      "enabled": true
+    },
+    {
+      "id": "vo8",
+      "name": "VASIO Out 8",
+      "type": "asio-out",
+      "channels": [
+        7
+      ],
+      "enabled": true
+    }
+  ],
+  "routes": [
+    {
+      "source": "vi1",
+      "destination": "vo1",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi2",
+      "destination": "vo2",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi3",
+      "destination": "vo3",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi4",
+      "destination": "vo4",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi5",
+      "destination": "vo5",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi6",
+      "destination": "vo6",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi7",
+      "destination": "vo7",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "vi8",
+      "destination": "vo8",
+      "gainDb": 0,
+      "enabled": true
+    }
+  ]
+}

@@ -230,3 +230,11 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **Fatto**: rebuild UI/installer/RELEASE completato — build `20261221-2303-b39cdd6`, `RELEASE/` 42 file/0 hash errati, UI selftest exit 0, script in `RELEASE/Matrix`/`RELEASE/Mixer` e nel payload installer, preset VBMatrix 8x8 in `RELEASE/Matrix/Presets` e `RELEASE/Mixer/Presets`; commit `b39cdd6` + doc `289d56f`.
 - **Da fare**: installare Coconut 2.0.3.0 (setup ufficiale, riavvio) e verificare 8 coppie VAIO + motore nascosto; testare setup/quick setup in VM; stabilizzare il transiente delle catture dello script engine (alcune catture `pass=False`, picco 0.100); decidere rinomina endpoint.
 - **EULA**: setup ufficiale VB-Audio scaricato ed eseguito separatamente, non ridistribuito; nessun codice VB-Audio copiato. VB-Matrix resta percorso opzionale/diagnostico; il core NL usa endpoint generici.
+
+## VASIO-8 update (2026-12-22)
+
+- **Ritiro Coconut/8 VAIO** su richiesta utente: si usa la Matrix standard già installata (1.0.2.6, 4 VAIO) e il driver ASIO virtuale **VASIO-8** (8 canali).
+- **Verifica VASIO-8**: NL Matrix apre `VB-Matrix VASIO-8` con 8 input/8 output a 48 kHz/512; toni presenti su tutti i canali (`in1..in4` RMS ≈ -23 dB) tramite loopback VASIO8 nella Matrix standard. Evidenza `reports/vbmatrix-host-vasio/run2/router.telemetry.log`.
+- **Finestra About/Registration**: WM_CLOSE/Escape non la chiudono; serve clic su `Still Evaluating`. `vbmatrix-engine.ps1` ora clicca il pulsante (83%/91% del client), attende e nasconde la finestra. Test helper start/stop exit 0, config utente/registro ripristinati.
+- **Integrazione**: template e helper configurano VASIO8 online + loopback 1..8; preset `vbmatrix_vasio8_matrix.json` (8 ASIO in/out loopback/patchbay) e `vbmatrix_vasio8_mixer.json` (8 sorgenti/8 dest, 0 rotte predefinite per evitare feedback); rimossi preset `vbmatrix_4x4_*` e `vbmatrix_8x8_*`; setup script usa Matrix standard 1.0.3.0; packaging copia template e preset VASIO8.
+- **Da fare**: rebuild `RELEASE/` con helper/template/preset/LEGGIMI VASIO8; test GUI Matrix/Mixer con i preset VASIO8; eventuale VASIO-64A/B/128 per più di 8 canali.

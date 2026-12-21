@@ -1078,3 +1078,10 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - Implementati script `tools/vbmatrix/*.ps1` (start/stop/restart/status, setup ufficiale VB-Cable/VB-Matrix Coconut con RunOnce/quick setup) e menu NL Matrix (Strumenti, ID 8001-8005). Installer aggiornato a 16 endpoint NL; preset NL mix-minus corretti; aggiunti preset VBMatrix 8x8 Matrix/Mixer; packaging aggiornato.
 - Release: build `20261221-2303-b39cdd6` (commit `b39cdd6`, doc `289d56f`), `RELEASE/` 42 file/34,8 MB con `SHA256SUMS.txt` 42/42 ok; script VB-Matrix in `RELEASE/Matrix`, `RELEASE/Mixer` e payload installer; preset `vbmatrix_8x8_*` in `RELEASE/*/Presets`; UI selftest exit 0.
 - Pending: Coconut 2.0.3.0 non e' installato sul host (presente standard 1.0.2.6); test 8 coppie e quick setup in VM; stabilizzare transiente delle catture dello script engine.
+
+## VASIO-8 update (2026-12-22)
+
+- Su richiesta utente il percorso Coconut/8 VAIO è stato ritirato; si usa la Matrix standard 1.0.2.6 con VASIO-8 (8 canali ASIO).
+- Test host: `NLMatrixRouter` con `asio: VB-Matrix VASIO-8` apre il driver (8 input/8 output, 48 kHz/512, engineHealthy=true); sorgenti ASIO `in1..in4` ricevono i toni di test con RMS ≈ -23 dB; il loopback VASIO8 è nella config Matrix standard.
+- Blocco risolto: la finestra About/Registration richiede il clic su `Still Evaluating` (WM_CLOSE ignorato). `vbmatrix-engine.ps1` clicca il pulsante e nasconde la finestra; start/stop testati con successo e ripristino config/registro.
+- Preset `vbmatrix_vasio8_matrix.json` / `vbmatrix_vasio8_mixer.json`; rimossi i preset VAIO/Coconut 4x4/8x8; setup script allineato alla Matrix standard 1.0.3.0; template `vbmatrix-engine-template.xml` con VASIO8 online.

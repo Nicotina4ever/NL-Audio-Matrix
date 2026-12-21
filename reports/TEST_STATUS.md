@@ -956,3 +956,14 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Coconut 8 coppie | NON TESTATO | — | — | — | — | — | Installare Coconut 2.0.3.0 (riavvio) e verificare 8 VAIO + preset |
 | Matrix UI selftest (nuovo menu VB-Matrix) | PASS | Host | `RELEASE/Matrix/NLMatrixUI.exe --selftest` | build 20261221-2303-b39cdd6 | exit 0; stringhe menu VB-Matrix presenti nel binario | `reports/vbmatrix-re/selftest-ui.*.txt` | Verifica visiva del menu con Coconut da fare |
 | Release build/verifica | PASS | Host | `RELEASE/` 42 file | build 20261221-2303-b39cdd6 | `SHA256SUMS.txt` 42/42 ok; script e preset VBMatrix presenti in Matrix/Mixer/installer payload | `RELEASE/SHA256SUMS.txt`, `RELEASE/LEGGIMI.md` | Rebuild dopo test Coconut |
+
+## VASIO-8 8 canali (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| NL Matrix + VB-Matrix VASIO-8 | PASS | Host Windows, Matrix standard 1.0.2.6 | ASIO `VB-Matrix VASIO-8` | Matrix 1.0.2.6; Router RELEASE | Device 8 in/8 out, 48 kHz/512, engineHealthy=true; `in1..in4` RMS ≈ -23.0 dB, online=true | `reports/vbmatrix-host-vasio/run2/router.telemetry.log` | Test GUI preset da fare; 8 canali = 4 coppie stereo |
+| Helper VASIO-8 start/stop | PASS | Host | VASIO8 loopback, About click | script 2026-12-22 | start exit 0, stop exit 0; config utente/registro ripristinati | `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\engine.log` | — |
+| About/Registration auto-continue | PASS | Host | clic `Still Evaluating` | script 2026-12-22 | Finestra chiusa; motore avviato; WM_CLOSE/Escape non funzionavano | `reports/vbmatrix-host-vasio/run1/about-vasio.png` | Countdown/DPI da verificare su altri PC |
+| Preset VASIO-8 Mixer | PASS | Host CLI | export engine config | RELEASE/Mixer | 8 sorgenti/8 destinazioni/0 rotte (patchbay senza feedback); asio VB-Matrix VASIO-8; exit 0 | `reports/vbmatrix-host-vasio/preset-validation/vbmatrix_vasio8_mixer.engine.json` | Test GUI da fare |
+| 4 VAIO online simultaneamente | NON USATO | Host/VM | Matrix standard | — | Motore senza consumer nei test; non necessario con VASIO-8 | — | Eventuale supporto opzionale |
+| Coconut/8 VAIO | RITIRATO | — | — | — | Su richiesta utente | — | — |

@@ -33,8 +33,8 @@ In alternativa usa direttamente le versioni portable: `AVVIA-MATRIX.bat` e `AVVI
 
 ## Motore VB-Matrix / VB-Cable (opzionale)
 1. In NL Matrix: **Strumenti → Installa / configura VB-Matrix e VB-Cable...**. Lo script scarica i setup ufficiali VB-Audio, verifica la firma, li esegue separatamente (servono amministratore e riavvio) e imposta il quick setup al primo accesso.
-2. Dopo il riavvio, il quick setup avvia una volta il motore VB-Matrix in background. Da NL Matrix: **Strumenti → Avvia / Arresta / Riavvia / Stato motore VB-Matrix**.
-3. Per le 8 coppie serve **VB-Matrix Coconut 2.0.3.0** (setup ufficiale); lo script usa Coconut se installato, altrimenti l'app standard (4 coppie). I preset `vbmatrix_8x8_matrix.json` e `vbmatrix_8x8_mixer.json` usano gli 8 endpoint `VBMatrix In/Out 1..8`.
+2. Dopo il riavvio, il quick setup avvia una volta il motore VB-Matrix in background (lo script chiude la finestra About/Registration con "Still Evaluating" e nasconde la finestra). Da NL Matrix: **Strumenti → Avvia / Arresta / Riavvia / Stato motore VB-Matrix**.
+3. La Matrix standard (4 VAIO) espone anche **VASIO-8**, driver ASIO virtuale a 8 canali: NL Matrix lo apre come dispositivo `VB-Matrix VASIO-8` (8 ingressi/8 uscite, 48 kHz/512) e i preset `vbmatrix_vasio8_matrix.json` e `vbmatrix_vasio8_mixer.json` lo usano. **Non serve Coconut**; le 4 VAIO restano disponibili per gli endpoint Windows. Se servono più di 8 canali, la Matrix standard ha anche VASIO-64A/B e VASIO-128.
 4. VB-Cable e VB-Matrix sono prodotti VB-Audio (www.vb-audio.com), donationware: non vengono ridistribuiti in questo pacchetto; lo script scarica ed esegue i setup ufficiali separatamente.
 
 ## Cosa c'è dentro

@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $script:AppTitle = 'NL Audio Matrix - VB-Matrix engine'
 $script:DataDir = Join-Path $env:LOCALAPPDATA 'NL Audio Matrix\VBMatrix'
 $script:ConfigPath = Join-Path $script:DataDir 'engine.xml'
+$script:TemplatePath = Join-Path $PSScriptRoot 'vbmatrix-engine-template.xml'
 $script:BackupDir = Join-Path $script:DataDir 'backup'
 $script:BackupMarker = Join-Path $script:DataDir 'backup.pending'
 $script:LogPath = Join-Path $script:DataDir 'engine.log'
@@ -66,6 +67,8 @@ public class NLMatrixVBWin {
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT rect);
+    public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
     public static void HideOrClose(uint pid, bool closeAbout) {
         EnumWindows((h, l) => {
             uint p; GetWindowThreadProcessId(h, out p);
@@ -106,6 +109,18 @@ public class NLMatrixVBWin {
             }
             return true;
         }, IntPtr.Zero);
+    }
+    public static bool ClickStillEvaluating(uint pid) {
+        IntPtr about = IntPtr.Zero;
+        EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) { var sb = new StringBuilder(512); GetWindowText(h, sb, 512); string t = sb.ToString(); if (t.Contains("About") || t.Contains("Registration")) about = h; } return true; }, IntPtr.Zero);
+        if (about == IntPtr.Zero) return false;
+        RECT rc; if (!GetClientRect(about, out rc)) return false;
+        int w = rc.Right - rc.Left; int hh = rc.Bottom - rc.Top;
+        int x = (int)(w * 0.83); int y = (int)(hh * 0.91);
+        IntPtr lp = (IntPtr)((y << 16) | (x & 0xFFFF));
+        PostMessage(about, 0x0201, (IntPtr)1, lp);
+        PostMessage(about, 0x0202, IntPtr.Zero, lp);
+        return true;
     }
     public static bool HasAbout(uint pid) {
         bool found = false;
@@ -190,10 +205,16 @@ function Get-SettingsFile([bool]$PreferCoconut) {
 function Ensure-Settings([string]$Exe, [bool]$PreferCoconut) {
     $f = Get-SettingsFile $PreferCoconut
     if ($f) { return $f }
+    if (Test-Path -LiteralPath $script:TemplatePath) { Write-Log ('no settings file; using template ' + $script:TemplatePath); return $script:TemplatePath }
     Write-Log 'no settings file; starting app once to create defaults'
     $p = Start-Process -FilePath $Exe -ArgumentList '-h' -PassThru
     Start-Sleep -Seconds 6
     if ($p -and -not $p.HasExited) { try { [NLMatrixVBWin]::HideOrClose([uint32]$p.Id, $true) } catch {}; Start-Sleep -Seconds 2 }
+    if ($p -and -not $p.HasExited) {
+        try { [NLMatrixVBWin]::CloseMain([uint32]$p.Id) } catch {}
+        Start-Sleep -Seconds 3
+        if (Get-Process -Id $p.Id -ErrorAction SilentlyContinue) { Invoke-Native 'taskkill.exe' @('/F','/PID',[string]$p.Id); Start-Sleep -Seconds 2 }
+    }
     $f = Get-SettingsFile $PreferCoconut
     if (-not $f) { throw 'VB-Matrix non ha creato il file di configurazione in Documenti\VBAudioMatrix. Avvia VB-Matrix una volta e riprova.' }
     return $f
@@ -206,41 +227,23 @@ function New-EngineConfig([string]$Exe, [bool]$PreferCoconut) {
     if ($null -eq $dev) { throw 'File di configurazione VB-Matrix non valido (VBAudioMatrixDeviceConfiguration mancante).' }
     foreach ($n in @($dev.SelectNodes('AMDevice'))) { $dev.RemoveChild($n) | Out-Null }
     if ($dev.CLOCKSlot) { $dev.CLOCKSlot.SetAttribute('master', '1') }
-    if ($dev.OptionTalkback) { $dev.OptionTalkback.SetAttribute('uniq', 'VAIO1') }
-    if ($dev.OptionMonitor) { $dev.OptionMonitor.SetAttribute('uniq', 'VAIO1') }
-    $vaioNodes = @($dev.SelectNodes('VAIOSlot'))
-    if ($vaioNodes.Count -eq 0) { throw 'Nessuno slot VAIO nella configurazione VB-Matrix.' }
-    $want = 1
-    if ($Slots -gt 0) { $want = $Slots }
-    elseif ($PreferCoconut) { $want = 8 }
-    if ($want -gt $vaioNodes.Count) { $want = $vaioNodes.Count }
-    for ($idx = 0; $idx -lt $vaioNodes.Count; $idx++) {
-        if ($idx -lt $want) { $vaioNodes[$idx].SetAttribute('online', '1') } else { $vaioNodes[$idx].SetAttribute('online', '0') }
+    if ($dev.OptionTalkback) { $dev.OptionTalkback.SetAttribute('uniq', 'VASIO8') }
+    if ($dev.OptionMonitor) { $dev.OptionMonitor.SetAttribute('uniq', 'VASIO8') }
+    foreach ($v in @($dev.SelectNodes('VAIOSlot'))) { $v.SetAttribute('online', '0') }
+    $vasio = $null
+    foreach ($v in @($dev.SelectNodes('VASIOSlot'))) {
+        if ($v.GetAttribute('uniq') -eq 'VASIO8') { $v.SetAttribute('online', '1'); $vasio = $v } else { $v.SetAttribute('online', '0') }
     }
-    if ($want -gt $vaioNodes.Count) {
-        $anchor = $vaioNodes[$vaioNodes.Count - 1]
-        for ($i = $vaioNodes.Count + 1; $i -le $want; $i++) {
-            $v = $xml.CreateElement('VAIOSlot')
-            $v.SetAttribute('uniq', ('VAIO' + $i)); $v.SetAttribute('color', '0'); $v.SetAttribute('online', '1')
-            $v.SetAttribute('name', ('Matrix VAIO ' + $i)); $v.SetAttribute('ODelayOn', '0'); $v.SetAttribute('ODelayMs', '0.00')
-            $dev.InsertAfter($v, $anchor) | Out-Null
-            $anchor = $v
-        }
-        $vaioNodes = @($dev.SelectNodes('VAIOSlot'))
-    }
+    if ($null -eq $vasio) { throw 'Slot VASIO8 non trovato nella configurazione VB-Matrix.' }
     $grid = $root.VBAudioMatrixGridConfiguration
     if ($null -eq $grid) { throw 'File di configurazione VB-Matrix non valido (VBAudioMatrixGridConfiguration mancante).' }
     foreach ($n in @($grid.SelectNodes('Point'))) { $grid.RemoveChild($n) | Out-Null }
-    for ($idx = 0; $idx -lt $want; $idx++) {
-        $v = $vaioNodes[$idx]
-        $uid = $v.GetAttribute('uniq')
-        for ($ch = 1; $ch -le 2; $ch++) {
-            $p = $xml.CreateElement('Point')
-            $p.SetAttribute('slotin', $uid); $p.SetAttribute('in', [string]$ch)
-            $p.SetAttribute('slotout', $uid); $p.SetAttribute('out', [string]$ch)
-            $p.SetAttribute('dBGain', '0.00'); $p.SetAttribute('mute', '0'); $p.SetAttribute('phase', '0')
-            $grid.AppendChild($p) | Out-Null
-        }
+    for ($ch = 1; $ch -le 8; $ch++) {
+        $p = $xml.CreateElement('Point')
+        $p.SetAttribute('slotin', 'VASIO8'); $p.SetAttribute('in', [string]$ch)
+        $p.SetAttribute('slotout', 'VASIO8'); $p.SetAttribute('out', [string]$ch)
+        $p.SetAttribute('dBGain', '0.00'); $p.SetAttribute('mute', '0'); $p.SetAttribute('phase', '0')
+        $grid.AppendChild($p) | Out-Null
     }
     $vban = $root.VBANConfiguration
     if ($vban) {
@@ -249,8 +252,8 @@ function New-EngineConfig([string]$Exe, [bool]$PreferCoconut) {
     }
     Ensure-DataDir
     $xml.Save($script:ConfigPath)
-    Write-Log ('config generated from ' + $settingsFile + ' slots=' + $vaioNodes.Count + ' target=' + $script:ConfigPath)
-    return $vaioNodes.Count
+    Write-Log ('config generated from ' + $settingsFile + ' VASIO8 8ch target=' + $script:ConfigPath)
+    return 8
 }
 function Start-Engine {
     $exe = Get-AppExe
@@ -274,20 +277,22 @@ function Start-Engine {
     $deadline = (Get-Date).AddSeconds(25)
     $quietSince = $null
     while ((Get-Date) -lt $deadline) {
-        try { [NLMatrixVBWin]::CloseAbout([uint32]$p.Id) } catch {}
-        Start-Sleep -Milliseconds 500
         $about = $false
         try { $about = [NLMatrixVBWin]::HasAbout([uint32]$p.Id) } catch {}
-        if (-not $about) {
+        if ($about) {
+            try { [void][NLMatrixVBWin]::ClickStillEvaluating([uint32]$p.Id) } catch {}
+            $quietSince = $null
+        } else {
             if (-not $quietSince) { $quietSince = Get-Date }
-            if (((Get-Date) - $quietSince).TotalSeconds -ge 3) { break }
-        } else { $quietSince = $null }
+            if (((Get-Date) - $quietSince).TotalSeconds -ge 2) { break }
+        }
+        Start-Sleep -Milliseconds 700
     }
     try { [NLMatrixVBWin]::HideMain([uint32]$p.Id) } catch {}
     Start-Sleep -Seconds 2
     try { [NLMatrixVBWin]::HideMain([uint32]$p.Id) } catch {}
     Start-Sleep -Seconds 1
-    Write-Log ('engine started pid=' + $p.Id + ' exe=' + $exe + ' slots=' + $slotCount + ' config=' + $script:ConfigPath)
+    Write-Log ('engine started pid=' + $p.Id + ' exe=' + $exe + ' VASIO8 config=' + $script:ConfigPath)
     return 0
 }
 function Stop-Engine {
