@@ -1,5 +1,22 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Test modalità normale (senza test signing)
+
+- VM Windows 11 Pro build 26300, Secure Boot False, `testsigning No`.
+- Certificato `NLMatrixTest.cer` (self-signed, CN=NLMatrix Test Driver) installato
+  in `Root` e `TrustedPublisher`; driver installato con `pnputil`/`devcon`.
+- Dopo il riavvio: dispositivo `NLMatrix Virtual Audio Device` in stato **Error**,
+  problema **`CM_PROB_UNSIGNED_DRIVER` (Code 52)**, **0 endpoint NL**.
+- Conclusione: il driver auto-firmato NON carica in modalità normale su Windows 11,
+  anche con Secure Boot disattivato e certificato trusted. Per usarlo senza test
+  signing serve una firma Microsoft (attestation/WHQL: certificato EV + Partner
+  Center). In alternativa, in modalità normale funzionano solo endpoint virtuali
+  gia' firmati (es. VB-Audio), con NL Matrix/Mixer come routing.
+- L'installer attuale richiede il test signing per il driver NL e non ha un
+  percorso driver in modalita' normale (solo `/no-driver` app-only).
+- VM ripristinata allo snapshot pulito `pre-nl-driver-20261221` (test signing off).
+
+
 ## 2026-12-21 — Test app reale Chrome e pacchetti
 
 - VM con driver NL 8 coppie e test signing: Chrome 157 riproduce un tono

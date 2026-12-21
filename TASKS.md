@@ -56,6 +56,7 @@ i rispettivi incrementi, non un'accettazione complessiva del prodotto.
 | M13 | Driver NL 8 coppie | DONE (VM) | 16 endpoint con nomi corretti; trasporto 8 endpoint; driver test endpoints=8 filters=8/8; 8 canali simultanei ALL_PASS=True (crosstalk ~-168 dB) |
 | M14 | Test app reale Chrome -> NL Mic | DONE (VM) | Sorgente processo chrome.exe (tree) -> driver NL Mic 1; cattura 999.75 Hz, ampiezza 0.410, 0 discontinuita', PASS |
 | M15 | Pacchetti/installer 8ch | DONE | Build 20261221-1749-ba64c5e; installer test-signed e portable Matrix/Mixer con driver 8 endpoint e preset 8ch |
+| M16 | Driver NL in modalità normale (senza test signing) | BLOCKED (firma Microsoft) | Test VM Windows 11: Code 52 CM_PROB_UNSIGNED_DRIVER, 0 endpoint; serve attestation/WHQL (EV cert + Partner Center) oppure endpoint firmati VB-Audio; installer attuale solo test signing |
 
 Il backlog storico seguente resta valido dove non sostituito da un risultato
 piu' recente. Nessun test storico VM prova automaticamente il mixer 0.1.1.

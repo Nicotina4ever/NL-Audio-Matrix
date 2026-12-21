@@ -59,6 +59,17 @@
   del selftest sono ambientali (ASIO non disponibile), non regressioni.
   (500..1200 Hz, crosstalk ~-168 dB).
 
+## Test modalità normale — 2026-12-21
+
+- VM Windows 11 Pro 26300, Secure Boot False, testsigning No; certificato
+  self-signed in Root/TrustedPublisher; driver installato con pnputil/devcon.
+- Esito: `NLMatrix Virtual Audio Device` = Error `CM_PROB_UNSIGNED_DRIVER`
+  (Code 52), 0 endpoint. Il driver auto-firmato non carica senza test signing.
+- Per la modalità normale serve firma Microsoft (attestation/WHQL, EV cert +
+  Partner Center) oppure usare endpoint virtuali gia' firmati (VB-Audio) con
+  NL Matrix/Mixer come routing. Installer attuale: solo test signing o app-only.
+- VM ripristinata allo snapshot pulito `pre-nl-driver-20261221`.
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer
