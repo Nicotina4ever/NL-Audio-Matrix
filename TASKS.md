@@ -51,6 +51,7 @@ i rispettivi incrementi, non un'accettazione complessiva del prodotto.
 | M8 | Eliminare endpoint di terzi | TODO, driver VM | Driver NL presente; provisioning/firma/produzione non risolti dal reverse engineering VB |
 | M9 | Sample rate/buffer e WASAPI reale | PARTIAL | Capture Focusrite PASS con 6 underrun startup, 0 steady; clock null 12 formati, 4 WARN ai blocchi piccoli; nessuna misura latenza totale |
 | M10 | Mixer: gain/PAN numerici, meter d'ingresso in dB e PAN mono | DONE (host, 2026-12-21) | Fader e PAN con campo numerico; due barre L/R su scala dB; PAN applicato alle sorgenti mono nel router; selftest Mixer 10/10; prova PAN L/C/R = -100/-13.98/-13.98 dB |
+| M11 | Loopback e routing per canale | PARTIAL (hardware Apollo PASS) | Pair loopback riconosciuti e annotati; lista sorgenti per destinazione; default canali ASIO reale; loopback Apollo VIRTUAL 1/2 verificato a -26.02/-38.06 dB senza diafonia; split Focusrite da provare con cavo fisico |
 
 Il backlog storico seguente resta valido dove non sostituito da un risultato
 piu' recente. Nessun test storico VM prova automaticamente il mixer 0.1.1.

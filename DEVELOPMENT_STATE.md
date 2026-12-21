@@ -15,6 +15,14 @@
 - Selftest Mixer PASS 10/10; matrix e resampler del router PASS.
 - Restano aperti: identificazione/nomi di tutti i canali nelle GUI, routing
   input->output (loopback o cavo fisico), pulizia dei residui e pubblicazione.
+- Loopback hardware Apollo verificato: VIRTUAL 1/2 out -> in, due canali mono indipendenti
+  a -26.02 e -38.06 dB senza diafonia.
+- Mixer: lista di routing per destinazione (sorgenti incluse/escluse) e pair loopback
+  annotati nelle tendine dei canali; Matrix: PAN numerico e default canali ASIO reale
+  all'aggiunta di una sorgente/uscita (Apollo 10 in / 6 out).
+- Matrix selftest host 103/104: unico FAIL ReaRoute 16 canali (qui 4 in/4 out per
+  configurazione REAPER).
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer

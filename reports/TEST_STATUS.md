@@ -754,3 +754,11 @@ Il bus mix-minus e' stato aggiunto al motore (`mixMinus` sui bus, oltre a quello
 
 Nota ambiente: FlexASIO usa un profilo exclusive per il clock del test di invio e uno shared per la
 sessione Studio, perche' un flusso render in exclusive non e' catturabile dal loopback/process loopback.
+- Loopback hardware reale Apollo (Universal Audio USB, 10 in / 6 out):
+- `VIRTUAL 1` out -> `VIRTUAL 1` in: tono di test riletto a -13.98 dB peak, -16.98 dB RMS, nessun errore ASIO.
+- Due loopback mono indipendenti `VIRTUAL 1` e `VIRTUAL 2`: ingressi a -26.02 dB e -38.06 dB, esattamente i livelli inviati (12 dB di differenza), nessuna diafonia tra i due.
+- Matrix GUI selftest sul PC: 103/104. Unico FAIL: "ReaRoute 16-channel discovery", perche' ReaRoute su questo host espone 4 in / 4 out (impostazione REAPER), non un difetto del prodotto. Il check "format change restored" e' passato alla riesecuzione.
+- Mixer GUI selftest 11/11, incluso il nuovo controllo dei pair loopback.
+- Nuova lista di routing per destinazione (includi/escludi ogni sorgente) e annotazione dei canali loopback nelle tendine ASIO.
+- Matrix: aggiunto il campo numerico del PAN sulle strip del mixer.
+
