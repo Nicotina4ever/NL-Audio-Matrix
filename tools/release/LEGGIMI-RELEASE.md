@@ -13,6 +13,7 @@
 | **Istruzioni REAPER** | [REAPER/README-REAPER.md](REAPER/README-REAPER.md) |
 | **Preset Matrix / Mixer** | `Matrix/Presets/`, `Mixer/Presets/` |
 | **Preset ReaRoute per REAPER** | `REAPER/Presets/` |
+| **Motore VB-Matrix / VB-Cable (opzionale)** | NL Matrix → Strumenti → VB-Matrix |
 | **ZIP di backup / portabilità** | `Portable/` |
 | **Guide e note** | `Documentazione/` |
 
@@ -29,6 +30,12 @@ In alternativa usa direttamente le versioni portable: `AVVIA-MATRIX.bat` e `AVVI
 3. In REAPER: `Actions > Show action list > New action > Load ReaScript...` e seleziona il file installato; esegui l'azione. Crea 4 tracce `NL Matrix 1..4` con input `ReaRoute 1..4`, armate e in monitor (testato con REAPER 7.83).
 4. In Matrix carica `rearoute_4ch_matrix.json`; in Mixer carica `rearoute_4ch_mixer.json`; avvia il motore.
 5. Se usi Apollo/Focusrite direttamente in REAPER, ReaRoute non serve: instrada Matrix verso la scheda e registra gli ingressi hardware come sempre.
+
+## Motore VB-Matrix / VB-Cable (opzionale)
+1. In NL Matrix: **Strumenti → Installa / configura VB-Matrix e VB-Cable...**. Lo script scarica i setup ufficiali VB-Audio, verifica la firma, li esegue separatamente (servono amministratore e riavvio) e imposta il quick setup al primo accesso.
+2. Dopo il riavvio, il quick setup avvia una volta il motore VB-Matrix in background. Da NL Matrix: **Strumenti → Avvia / Arresta / Riavvia / Stato motore VB-Matrix**.
+3. Per le 8 coppie serve **VB-Matrix Coconut 2.0.3.0** (setup ufficiale); lo script usa Coconut se installato, altrimenti l'app standard (4 coppie). I preset `vbmatrix_8x8_matrix.json` e `vbmatrix_8x8_mixer.json` usano gli 8 endpoint `VBMatrix In/Out 1..8`.
+4. VB-Cable e VB-Matrix sono prodotti VB-Audio (www.vb-audio.com), donationware: non vengono ridistribuiti in questo pacchetto; lo script scarica ed esegue i setup ufficiali separatamente.
 
 ## Cosa c'è dentro
 - `Matrix/` — NL Audio Matrix portable (UI + Router + Presets).
