@@ -774,3 +774,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
   Il selftest verifica anche la costruzione della destinazione: 11/11 PASS.
 - Matrix: l'ultimo elenco di nomi canali ASIO resta disponibile se il driver e' occupato o offline.
 
+- Apollo, tutti i canali insieme: 10 sorgenti ASIO e 6 uscite ASIO aperte contemporaneamente,
+  10/10 e 6/6 online, `asioError=false`, 48 kHz / 256. Verifica reale su Universal Audio USB.
+

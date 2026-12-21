@@ -30,6 +30,8 @@
   automatica del ritorno per prevenire il feedback.
 - Matrix: cache dell'ultimo elenco canali ASIO per driver occupato/offline.
 
+- Apollo: tutti i 10 ingressi e le 6 uscite aperti insieme (10/10 e 6/6 online, nessun errore ASIO).
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer
