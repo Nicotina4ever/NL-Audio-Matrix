@@ -74,7 +74,6 @@ public:
         pan.setSliderStyle (juce::Slider::LinearHorizontal);
         pan.setTextBoxStyle (juce::Slider::TextBoxRight, false, 48, 16);
         pan.setRange (-1.0, 1.0, 0.01);
-        pan.setValue (info.pan, juce::dontSendNotification);
         pan.textFromValueFunction = [] (double v)
         {
             const int percent = juce::roundToInt (v * 100.0);
@@ -92,6 +91,11 @@ public:
             return juce::jlimit (-100.0, 100.0, t.getDoubleValue()) / 100.0;
         };
         pan.setDoubleClickReturnValue (true, 0.0);
+        // Slider skips updateText when the value is unchanged; a temporary
+        // suffix forces the box to format the initial value with the functions above.
+        pan.setTextValueSuffix (" ");
+        pan.setTextValueSuffix ("");
+        pan.setValue (info.pan, juce::dontSendNotification);
         pan.setColour (juce::Slider::thumbColourId, Palette::cyan);
         pan.setColour (juce::Slider::trackColourId, Palette::violet.withAlpha (0.6f));
         pan.setTooltip (L10n::tr ("Pan (doppio clic = centro)", "Pan (double click = centre)"));

@@ -1305,7 +1305,6 @@ public:
         fader.onValueChange = [this]
         {
             source.gainDb = (float) fader.getValue();
-            updateDbLabel();
             if (onGainChanged)
                 onGainChanged (source.id, source.gainDb);
         };
@@ -1313,10 +1312,6 @@ public:
 
         addAndMakeVisible (meterL);
         addAndMakeVisible (meterR);
-        gainLabel.setFont (uiFont (10.5f));
-        gainLabel.setColour (juce::Label::textColourId, colText());
-        gainLabel.setJustificationType (juce::Justification::centred);
-        addAndMakeVisible (gainLabel);
 
         peakLabel.setFont (uiFont (8.5f));
         peakLabel.setColour (juce::Label::textColourId, colMuted());
@@ -1335,7 +1330,6 @@ public:
         pan.setSliderStyle (juce::Slider::LinearHorizontal);
         pan.setRange (-1.0, 1.0, 0.01);
         pan.setTextBoxStyle (juce::Slider::TextBoxRight, false, 52, 16);
-        pan.setValue (source.pan, juce::dontSendNotification);
         pan.setTooltip ("Pan: -100 = L, 0 = C, +100 = R (accetta anche L50 / R50)");
         pan.textFromValueFunction = [] (double v)
         {
@@ -1354,6 +1348,11 @@ public:
             return juce::jlimit (-100.0, 100.0, t.getDoubleValue()) / 100.0;
         };
         pan.setDoubleClickReturnValue (true, 0.0);
+        // Slider skips updateText when the value is unchanged; a temporary
+        // suffix forces the box to format the initial value with the functions above.
+        pan.setTextValueSuffix (" ");
+        pan.setTextValueSuffix ("");
+        pan.setValue (source.pan, juce::dontSendNotification);
         pan.setColour (juce::Slider::thumbColourId, colAccent());
         pan.setColour (juce::Slider::trackColourId, colAccentDark());
         pan.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff2a303a));
@@ -1483,8 +1482,7 @@ public:
         subtitle.setBounds (r.removeFromTop (15));
         r.removeFromTop (5);
 
-        auto bottom = r.removeFromBottom (118);
-        gainLabel.setBounds (bottom.removeFromTop (18));
+        auto bottom = r.removeFromBottom (100);
         auto panRow = bottom.removeFromTop (18);
         panLabel.setBounds (panRow.removeFromLeft (28));
         pan.setBounds (panRow);
@@ -1520,10 +1518,6 @@ public:
     }
 
 private:
-    void updateDbLabel()
-    {
-        gainLabel.setText (dbText (source.gainDb) + " dB", juce::dontSendNotification);
-    }
 
     void updateLabels()
     {
@@ -1537,13 +1531,12 @@ private:
         else if (source.type == "process") detail = "Applicazione";
         else detail = "Tono test 1 kHz";
         subtitle.setText (detail, juce::dontSendNotification);
-        updateDbLabel();
         sendButton.setVisible (false);
         monitorButton.setVisible (false);
     }
 
     SourceModel source;
-    juce::Label title, subtitle, gainLabel, peakLabel, panLabel;
+    juce::Label title, subtitle, peakLabel, panLabel;
     juce::Slider fader, pan;
     MeterBar meterL, meterR;
     juce::TextButton mute, sendButton, monitorButton, menu;
@@ -2908,6 +2901,8 @@ public:
         auto* c = checks.getDynamicObject();
         c->setProperty ("wizardDirectReturn", wizard.getResult (ready, error)
             && ready.sources.size() == 1 && ready.destinations.size() == 1 && ready.independentClock);
+        // A self-test that claims audioOpened=false must not autostart the engine.
+        ready.engineAutostart = false;
         main.inventory = inv; main.project = ready; main.rebuildStrips();
         for (const int width : { 960, 1180, 1600 })
         {
