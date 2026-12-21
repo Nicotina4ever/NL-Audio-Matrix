@@ -17,6 +17,7 @@ $artifacts = @(
 $presetDir = Join-Path $package 'Presets'
 New-Item -ItemType Directory -Path $presetDir -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $workspace 'app\profiles\rearoute_4ch_mixer.json') -Destination (Join-Path $presetDir 'rearoute_4ch_mixer.json') -Force
+Copy-Item -LiteralPath (Join-Path $workspace 'app\profiles\nl_endpoints_mixer.json') -Destination (Join-Path $presetDir 'nl_endpoints_mixer.json') -Force
 foreach ($artifact in $artifacts) {
     Copy-Item -LiteralPath (Join-Path $workspace $artifact.source) -Destination (Join-Path $package $artifact.name) -Force
 }
@@ -55,8 +56,9 @@ Le periferiche offline sono indicate nello stato e vengono ritentate dal
 motore. La riconnessione conserva i canali selezionati; formati incompatibili
 restano offline anziche' cambiare il routing.
 
-Driver quotidiani: vengono usati quelli Windows gia' installati. Nessun driver
-di test e' richiesto e nessun pacchetto driver viene installato da questa app.
+Driver quotidiani: vengono usati quelli Windows gia' installati. Gli endpoint
+NL Mic/Return richiedono il driver NLMatrixAudio (installer VM test-signed);
+senza driver restano offline. Questa app non installa driver.
 VB-CABLE: endpoint riusati come normali dispositivi Windows. VB-Matrix:
 rispetta il routing/engine del fornitore e verifica ogni coppia effettiva.
 La guida GUIDA-SESSIONI.md distingue prove effettuate e chiamate da collaudare.

@@ -116,6 +116,7 @@ struct SourceModel
     juce::String type { "asio" }; // asio, capture, loopback, process, test
     int deviceIndex = 0;
     int firstChannel = 0;
+    int driverEndpoint = 0;
     int numChannels = 1;
     juce::String endpoint;
     juce::String processName;
@@ -134,6 +135,7 @@ struct DestinationModel
     juce::String type { "render" }; // render, asio
     int deviceIndex = 0;
     int firstChannel = 0;
+    int driverEndpoint = 0;
     int numChannels = 2;
     juce::String endpoint;
     juce::String role { "none" }; // send, monitor, none
@@ -248,6 +250,7 @@ static juce::var projectToVar (const ProjectModel& p)
         o->setProperty ("type", s.type);
         o->setProperty ("deviceIndex", s.deviceIndex);
         o->setProperty ("firstChannel", s.firstChannel);
+        o->setProperty ("driverEndpoint", s.driverEndpoint);
         o->setProperty ("numChannels", s.numChannels);
         o->setProperty ("endpoint", s.endpoint);
         o->setProperty ("process", s.processName);
@@ -269,6 +272,7 @@ static juce::var projectToVar (const ProjectModel& p)
         o->setProperty ("type", d.type);
         o->setProperty ("deviceIndex", d.deviceIndex);
         o->setProperty ("firstChannel", d.firstChannel);
+        o->setProperty ("driverEndpoint", d.driverEndpoint);
         o->setProperty ("numChannels", d.numChannels);
         o->setProperty ("endpoint", d.endpoint);
         o->setProperty ("role", d.role);
@@ -333,13 +337,14 @@ static bool projectFromVar (const juce::var& v, ProjectModel& p, juce::String& e
                 s.name = so->getProperty ("name").toString();
                 s.type = so->getProperty ("type").toString();
                 if (s.type != "asio" && s.type != "capture" && s.type != "loopback"
-                    && s.type != "process" && s.type != "test")
+                    && s.type != "process" && s.type != "test" && s.type != "driver")
                 {
                     error = "Tipo di sorgente non supportato dal mixer: " + s.type;
                     return false;
                 }
                 s.deviceIndex = (int) so->getProperty ("deviceIndex").toString().getIntValue();
                 s.firstChannel = (int) so->getProperty ("firstChannel").toString().getIntValue();
+                s.driverEndpoint = (int) so->getProperty ("driverEndpoint").toString().getIntValue();
                 s.numChannels = (int) so->getProperty ("numChannels").toString().getIntValue();
                 s.endpoint = so->getProperty ("endpoint").toString();
                 s.processName = so->getProperty ("process").toString();
@@ -368,13 +373,14 @@ static bool projectFromVar (const juce::var& v, ProjectModel& p, juce::String& e
                 x.id = d->getProperty ("id").toString();
                 x.name = d->getProperty ("name").toString();
                 x.type = d->getProperty ("type").toString();
-                if (x.type != "render" && x.type != "asio")
+                if (x.type != "render" && x.type != "asio" && x.type != "driver")
                 {
                     error = "Tipo di destinazione non supportato dal mixer: " + x.type;
                     return false;
                 }
                 x.deviceIndex = (int) d->getProperty ("deviceIndex").toString().getIntValue();
                 x.firstChannel = (int) d->getProperty ("firstChannel").toString().getIntValue();
+                x.driverEndpoint = (int) d->getProperty ("driverEndpoint").toString().getIntValue();
                 x.numChannels = (int) d->getProperty ("numChannels").toString().getIntValue();
                 x.endpoint = d->getProperty ("endpoint").toString();
                 x.role = d->getProperty ("role").toString();
@@ -1076,6 +1082,14 @@ private:
                     ch.add (s.firstChannel + i);
                 o->setProperty ("channels", ch);
             }
+            else if (s.type == "driver")
+            {
+                o->setProperty ("type", "driver");
+                o->setProperty ("driverEndpoint", s.driverEndpoint);
+                juce::Array<juce::var> ch;
+                ch.add (0); ch.add (1);
+                o->setProperty ("channels", ch);
+            }
             else if (s.type == "capture")
             {
                 o->setProperty ("type", "capture");
@@ -1129,6 +1143,14 @@ private:
                 juce::Array<juce::var> ch;
                 for (int i = 0; i < d.channelCount(); ++i)
                     ch.add (d.firstChannel + i);
+                o->setProperty ("channels", ch);
+            }
+            else if (d.type == "driver")
+            {
+                o->setProperty ("type", "driver");
+                o->setProperty ("driverEndpoint", d.driverEndpoint);
+                juce::Array<juce::var> ch;
+                ch.add (0); ch.add (1);
                 o->setProperty ("channels", ch);
             }
             else
@@ -1529,6 +1551,7 @@ private:
         else if (source.type == "capture") detail = "WASAPI capture " + channelRangeText (source.firstChannel, source.channelCount());
         else if (source.type == "loopback") detail = "WASAPI loopback " + channelRangeText (source.firstChannel, source.channelCount());
         else if (source.type == "process") detail = "Applicazione";
+        else if (source.type == "driver") detail = "NL Return " + juce::String (source.driverEndpoint + 1);
         else detail = "Tono test 1 kHz";
         subtitle.setText (detail, juce::dontSendNotification);
         sendButton.setVisible (false);
@@ -1688,6 +1711,8 @@ private:
         else if (destination.type == "render")
             detail = "WASAPI render " + channelRangeText (destination.firstChannel,
                                                           destination.channelCount());
+        else if (destination.type == "driver")
+            detail = "NL Mic " + juce::String (destination.driverEndpoint + 1);
         else
             detail = "Uscita";
         if (destination.role == "send") detail += " - invio remoto";
@@ -2144,6 +2169,7 @@ public:
         typeBox.addItem ("Loopback WASAPI", 3);
         typeBox.addItem ("Applicazione (process loopback)", 4);
         typeBox.addItem ("Tono di test 1 kHz", 5);
+        typeBox.addItem ("Uscita NL Return (driver)", 6);
         typeBox.onChange = [this] { updateVisibility(); };
 
         addField (nameLabel, nameEditor, "Nome");
@@ -2156,6 +2182,11 @@ public:
         if (! project.asioDrivers.isEmpty())
             driverBox.setSelectedId (1, juce::dontSendNotification);
         driverBox.onChange = [this] { refreshChannels(); };
+
+        addField (nlPairLabel, nlPairBox, "Coppia NL Return");
+        for (int i = 1; i <= 4; ++i)
+            nlPairBox.addItem ("NL Return " + juce::String (i), i);
+        nlPairBox.setSelectedId (1, juce::dontSendNotification);
 
         addField (channelLabel, channelBox, "Canali");
         addField (channelsLabel, channelsBox, "Quanti");
@@ -2197,8 +2228,10 @@ public:
             processEditor.setText (source.processName, juce::dontSendNotification);
             endpointBox.setText (source.endpoint, juce::dontSendNotification);
             const int typeId = source.type == "asio" ? 1 : source.type == "capture" ? 2
-                             : source.type == "loopback" ? 3 : source.type == "process" ? 4 : 5;
+                             : source.type == "loopback" ? 3 : source.type == "process" ? 4
+                             : source.type == "test" ? 5 : 6;
             typeBox.setSelectedId (typeId, juce::dontSendNotification);
+            nlPairBox.setSelectedId (juce::jlimit (1, 4, source.driverEndpoint + 1), juce::dontSendNotification);
         }
         else
         {
@@ -2232,8 +2265,15 @@ public:
         s.processName = processEditor.getText().trim();
         const int typeId = typeBox.getSelectedId();
         s.type = typeId == 1 ? "asio" : typeId == 2 ? "capture" : typeId == 3 ? "loopback"
-                 : typeId == 4 ? "process" : "test";
-        s.firstChannel = juce::jmax (0, channelBox.getSelectedId() - 1);
+                 : typeId == 4 ? "process" : typeId == 6 ? "driver" : "test";
+        if (s.type == "driver")
+        {
+            s.driverEndpoint = juce::jmax (0, nlPairBox.getSelectedId() - 1);
+            s.firstChannel = 0;
+            s.numChannels = 2;
+        }
+        else
+            s.firstChannel = juce::jmax (0, channelBox.getSelectedId() - 1);
         return s;
     }
 
@@ -2259,6 +2299,7 @@ public:
         row (channelsLabel, channelsBox);
         row (endpointLabel, endpointBox);
         row (processLabel, processEditor);
+        row (nlPairLabel, nlPairBox);
         r.removeFromTop (6);
         hint.setBounds (r.removeFromTop (44));
     }
@@ -2271,6 +2312,7 @@ private:
         const bool capture = typeId == 2;
         const bool loopback = typeId == 3;
         const bool process = typeId == 4;
+        const bool driverType = typeId == 6;
         const bool endpointSource = capture || loopback;
 
         typeLabel.setVisible (true);
@@ -2285,6 +2327,12 @@ private:
         endpointBox.setVisible (endpointSource);
         processLabel.setVisible (process);
         processEditor.setVisible (process);
+        nlPairLabel.setVisible (driverType);
+        nlPairBox.setVisible (driverType);
+        channelLabel.setVisible (asio || endpointSource);
+        channelBox.setVisible (asio || endpointSource);
+        channelsLabel.setVisible (asio || endpointSource);
+        channelsBox.setVisible (asio || endpointSource);
 
         if (endpointSource)
         {
@@ -2310,6 +2358,7 @@ private:
                      : capture ? "Cattura l'ingresso dell'endpoint selezionato (es. il ritorno di un'app o un'uscita virtuale)."
                      : loopback ? "Cattura cio che viene riprodotto sull'endpoint selezionato."
                      : process ? "Acquisisce solo l'audio dell'app indicata, senza catturare il resto del sistema."
+                     : driverType ? "NL Return scelto: il router cattura l'audio che un'applicazione invia a questo endpoint virtuale NL."
                      : "Sorgente di prova: un tono a 1 kHz per verificare il percorso senza hardware.",
                    juce::dontSendNotification);
 
@@ -2338,6 +2387,7 @@ private:
         if (typeId == 2) return "Cattura Windows";
         if (typeId == 3) return "Loopback Windows";
         if (typeId == 4) return "Applicazione";
+        if (typeId == 6) return "NL Return " + juce::String (juce::jmax (1, nlPairBox.getSelectedId()));
         return "Tono test";
     }
 
@@ -2416,8 +2466,8 @@ private:
     Inventory inventory;
     SourceModel source;
     bool initialising = true;
-    juce::Label typeLabel, nameLabel, driverLabel, channelLabel, channelsLabel, endpointLabel, processLabel, hint;
-    juce::ComboBox typeBox, driverBox, channelBox, channelsBox, endpointBox;
+    juce::Label typeLabel, nameLabel, driverLabel, channelLabel, channelsLabel, endpointLabel, processLabel, nlPairLabel, hint;
+    juce::ComboBox typeBox, driverBox, channelBox, channelsBox, endpointBox, nlPairBox;
     ProcessPicker processEditor;
     juce::TextEditor nameEditor;
 };
@@ -2444,6 +2494,7 @@ public:
         addField (typeLabel, typeBox, "Tipo di uscita");
         typeBox.addItem ("Uscita WASAPI (render)", 1);
         typeBox.addItem ("Uscita ASIO", 2);
+        typeBox.addItem ("Uscita NL Mic (driver)", 3);
         typeBox.onChange = [this] { updateVisibility(); };
 
         addField (nameLabel, nameEditor, "Nome");
@@ -2456,6 +2507,11 @@ public:
         if (! project.asioDrivers.isEmpty())
             driverBox.setSelectedId (1, juce::dontSendNotification);
         driverBox.onChange = [this] { refreshChannels(); };
+
+        addField (nlPairLabel, nlPairBox, "Coppia NL Mic");
+        for (int i = 1; i <= 4; ++i)
+            nlPairBox.addItem ("NL Mic " + juce::String (i), i);
+        nlPairBox.setSelectedId (1, juce::dontSendNotification);
 
         addField (channelLabel, channelBox, "Canali");
         addField (channelsLabel, channelsBox, "Quanti");
@@ -2509,7 +2565,7 @@ public:
         if (existing != nullptr)
         {
             destination = *existing;
-            typeBox.setSelectedId (destination.type == "asio" ? 2 : 1, juce::dontSendNotification);
+            typeBox.setSelectedId (destination.type == "asio" ? 2 : destination.type == "driver" ? 3 : 1, juce::dontSendNotification);
             nameEditor.setText (destination.name, false);
             driverBox.setText (destination.deviceIndex < project.asioDrivers.size()
                                    ? project.asioDrivers[destination.deviceIndex] : juce::String(),
@@ -2518,6 +2574,7 @@ public:
             endpointBox.setText (destination.endpoint, juce::dontSendNotification);
             roleBox.setSelectedId (destination.role == "send" ? 2 : destination.role == "monitor" ? 3 : 1,
                                    juce::dontSendNotification);
+            nlPairBox.setSelectedId (juce::jlimit (1, 4, destination.driverEndpoint + 1), juce::dontSendNotification);
         }
         else
         {
@@ -2536,11 +2593,22 @@ public:
     {
         DestinationModel d = destination;
         d.name = nameEditor.getText().trim();
-        if (d.name.isEmpty()) d.name = typeBox.getSelectedId() == 2 ? "Uscita ASIO" : "Uscita Windows";
-        d.type = typeBox.getSelectedId() == 2 ? "asio" : "render";
+        if (d.name.isEmpty()) d.name = typeBox.getSelectedId() == 2 ? "Uscita ASIO"
+                                    : typeBox.getSelectedId() == 3 ? "NL Mic " + juce::String (juce::jmax (1, nlPairBox.getSelectedId()))
+                                    : "Uscita Windows";
+        d.type = typeBox.getSelectedId() == 2 ? "asio" : typeBox.getSelectedId() == 3 ? "driver" : "render";
         d.deviceIndex = juce::jmax (0, driverBox.getSelectedId() - 1);
-        d.firstChannel = juce::jmax (0, channelBox.getSelectedId() - 1);
-        d.numChannels = channelsBox.getSelectedId() > 0 ? channelsBox.getSelectedId() : 2;
+        if (d.type == "driver")
+        {
+            d.driverEndpoint = juce::jmax (0, nlPairBox.getSelectedId() - 1);
+            d.firstChannel = 0;
+            d.numChannels = 2;
+        }
+        else
+        {
+            d.firstChannel = juce::jmax (0, channelBox.getSelectedId() - 1);
+            d.numChannels = channelsBox.getSelectedId() > 0 ? channelsBox.getSelectedId() : 2;
+        }
         d.endpoint = endpointBox.getText().trim();
         d.role = roleBox.getSelectedId() == 2 ? "send" : roleBox.getSelectedId() == 3 ? "monitor" : "none";
         for (int i = 0; i < sourceButtons.size() && i < (int) project.sources.size(); ++i)
@@ -2572,6 +2640,7 @@ public:
         row (typeLabel, typeBox);
         row (nameLabel, nameEditor);
         row (driverLabel, driverBox);
+        row (nlPairLabel, nlPairBox);
         row (channelLabel, channelBox);
         row (channelsLabel, channelsBox);
         row (endpointLabel, endpointBox);
@@ -2590,14 +2659,17 @@ private:
     void updateVisibility()
     {
         const bool asio = typeBox.getSelectedId() == 2;
+        const bool driverType = typeBox.getSelectedId() == 3;
         driverLabel.setVisible (asio);
         driverBox.setVisible (asio);
-        channelLabel.setVisible (true);
-        channelBox.setVisible (true);
-        channelsLabel.setVisible (true);
-        channelsBox.setVisible (true);
-        endpointLabel.setVisible (! asio);
-        endpointBox.setVisible (! asio);
+        nlPairLabel.setVisible (driverType);
+        nlPairBox.setVisible (driverType);
+        channelLabel.setVisible (! driverType);
+        channelBox.setVisible (! driverType);
+        channelsLabel.setVisible (! driverType);
+        channelsBox.setVisible (! driverType);
+        endpointLabel.setVisible (! asio && ! driverType);
+        endpointBox.setVisible (! asio && ! driverType);
 
         if (! asio && initialising && destination.endpoint.isNotEmpty())
         {
@@ -2607,14 +2679,17 @@ private:
         }
 
         hint.setText (asio ? "Scrive direttamente sul driver ASIO. Le uscite Apollo restano spente finche non le abiliti qui."
+                     : driverType ? "NL Mic scelto: il router alimenta questo endpoint virtuale NL; un'altra applicazione (es. REAPER) lo registra."
                      : "Apre l'endpoint Windows in shared mode: scegli un endpoint virtuale per l'invio remoto e uno fisico per il monitor.",
                    juce::dontSendNotification);
 
         if (nameEditor.getText().isEmpty())
-            nameEditor.setText (asio ? "Uscita ASIO" : "Uscita Windows", false);
+            nameEditor.setText (asio ? "Uscita ASIO"
+                                     : driverType ? "NL Mic " + juce::String (juce::jmax (1, nlPairBox.getSelectedId()))
+                                     : "Uscita Windows", false);
         if (asio)
             refreshChannels();
-        else
+        else if (! driverType)
             refreshEndpointChannels();
         if (asio)
         {
@@ -2744,8 +2819,8 @@ private:
     Inventory inventory;
     DestinationModel destination;
     bool initialising = true;
-    juce::Label typeLabel, nameLabel, driverLabel, channelLabel, channelsLabel, endpointLabel, roleLabel, hint;
-    juce::ComboBox typeBox, driverBox, channelBox, channelsBox, endpointBox, roleBox;
+    juce::Label typeLabel, nameLabel, driverLabel, channelLabel, channelsLabel, endpointLabel, roleLabel, nlPairLabel, hint;
+    juce::ComboBox typeBox, driverBox, channelBox, channelsBox, endpointBox, roleBox, nlPairBox;
     juce::TextEditor nameEditor;
     juce::Label routingLabel, emptyRouting;
     juce::Viewport routingViewport;
@@ -2962,6 +3037,31 @@ public:
                 && pairs[0].inputIndex == 1 && pairs[0].outputIndex == 1
                 && pairs[1].inputIndex == 2 && pairs[1].outputIndex == 2
                 && loopBuilt);
+        }
+        {
+            ProjectModel driverProject;
+            driverProject.asioDrivers.add ("Test ASIO");
+            SourceModel driverSource;
+            driverSource.id = "ds"; driverSource.name = "NL Return 2";
+            driverSource.type = "driver"; driverSource.driverEndpoint = 1;
+            DestinationModel driverDest;
+            driverDest.id = "dd"; driverDest.name = "NL Mic 3";
+            driverDest.type = "driver"; driverDest.driverEndpoint = 2;
+            SourceEditorPanel sp (&driverSource, driverProject, inv);
+            DestinationEditorPanel dp (&driverDest, driverProject, inv);
+            const auto sr = sp.getResult();
+            const auto dr = dp.getResult();
+            ProjectModel driverConfig = driverProject;
+            driverConfig.sources.push_back (driverSource);
+            driverConfig.destinations.push_back (driverDest);
+            juce::String cfgError;
+            const auto cfgFile = report.getSiblingFile ("driver-engine.json");
+            const bool exported = EngineController::exportConfig (driverConfig, cfgFile, cfgError);
+            const auto cfgText = cfgFile.loadFileAsString();
+            c->setProperty ("driverEndpointsRoundTrip", sr.type == "driver" && sr.driverEndpoint == 1
+                && sr.numChannels == 2 && dr.type == "driver" && dr.driverEndpoint == 2
+                && dr.numChannels == 2 && exported && cfgText.contains ("\"driver\"")
+                && cfgText.contains ("\"driverEndpoint\""));
         }
         main.project = saved; main.rebuildStrips();
         auto snapshot = [&] (juce::Component& component, const char* filename)
@@ -3554,8 +3654,11 @@ private:
 
         // Geometry and identities are preserved while offline. Opening an old
         // profile on a smaller interface must not redirect channel 10 to 1.
+        for (auto& s : project.sources)
+            s.driverEndpoint = juce::jlimit (0, 3, s.driverEndpoint);
         for (auto& d : project.destinations)
         {
+            d.driverEndpoint = juce::jlimit (0, 3, d.driverEndpoint);
             for (int i = d.excludeSourceIds.size(); --i >= 0;)
             {
                 const auto id = d.excludeSourceIds[i];
@@ -3615,6 +3718,11 @@ private:
                 error = "La sorgente \"" + s.name + "\" non indica il processo da catturare.";
                 return false;
             }
+            else if (s.type == "driver" && (s.driverEndpoint < 0 || s.driverEndpoint >= 4))
+            {
+                error = "La sorgente \"" + s.name + "\" usa un endpoint NL non valido (1..4).";
+                return false;
+            }
         }
 
         for (const auto& d : project.destinations)
@@ -3622,6 +3730,11 @@ private:
             if (d.type == "render" && d.endpoint.isEmpty())
             {
                 error = "L'uscita \"" + d.name + "\" non ha un endpoint Windows.";
+                return false;
+            }
+            if (d.type == "driver" && (d.driverEndpoint < 0 || d.driverEndpoint >= 4))
+            {
+                error = "L'uscita \"" + d.name + "\" usa un endpoint NL non valido (1..4).";
                 return false;
             }
             if (d.type == "asio")

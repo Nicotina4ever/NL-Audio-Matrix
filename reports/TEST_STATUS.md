@@ -784,3 +784,12 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 - Le portable includono ora i preset ReaRoute: Mixer/Presets/rearoute_4ch_mixer.json e
   Matrix/Presets/rearoute_4ch_matrix.json; SHA256SUMS copre anche i file nei sottotacoli.
 
+- Mixer: aggiunto il supporto diretto agli endpoint NL del driver (sorgente `driver` = NL Return 1..4,
+  destinazione `driver` = NL Mic 1..4), con coppia selezionabile negli editor, salvataggio/caricamento
+  profilo e export del config motore. Selftest Mixer 11/11 PASS, nuovo check `driverEndpointsRoundTrip`.
+- Preset NL per Mixer e Matrix: 4 sorgenti (Telegram, WhatsApp, Chrome, mic Focusrite) -> NL Mic 1..4;
+  entrambi validati dal router. Il profilo Matrix e' stato caricato nella GUI (4 sorgenti, 4 destinazioni).
+- Il driver NL espone ancora 4 coppie (NL Mic 1..4 / NL Return 1..4); la VM standard ha TESTSIGNING No e
+  il driver non e' installato. Per il collaudo reale degli endpoint serve abilitare il test signing e
+  installare il pacchetto driver nella VM (o su autorizzazione esplicita sull'host).
+

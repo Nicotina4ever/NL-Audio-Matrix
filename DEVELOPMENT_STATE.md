@@ -35,6 +35,11 @@
 - Preset ReaRoute 4ch per Matrix e Mixer (4 sorgenti -> 4 canali ReaRoute), validati;
   il preset Mixer gira con motore sano e nessun errore ASIO.
 
+- Mixer: supporto diretto al driver NL (NL Return come sorgente, NL Mic come destinazione), editor con
+  coppia NL, profili e config motore; preset NL per Mixer e Matrix (4 sorgenti -> NL Mic 1..4).
+- Matrix: profilo NL caricato in GUI; routing driver gia' supportato. Driver NL ancora 4 coppie;
+  test reale in VM da fare con test signing e driver installato.
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer
