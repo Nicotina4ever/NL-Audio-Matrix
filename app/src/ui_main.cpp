@@ -11447,6 +11447,16 @@ namespace
             const auto currentDriver = qcDriver.isNotEmpty() && drivers.contains (qcDriver)
                                            ? qcDriver : drivers[0];
 
+            // In standard Windows mode the NL driver is not installed, so the
+            // "NL endpoint" wiring cannot work.  Default Quick Connect to the
+            // already-signed Windows endpoint path instead of presenting an
+            // option that can only fail with "driver + TESTSIGNING required".
+            const bool nlDriverAvailable =
+                std::any_of (wasapiCaptureEndpoints.begin(), wasapiCaptureEndpoints.end(),
+                             [] (const juce::String& e) { return e.contains ("NL Mic"); })
+                || std::any_of (wasapiRenderEndpoints.begin(), wasapiRenderEndpoints.end(),
+                                [] (const juce::String& e) { return e.contains ("NL Return"); });
+
             // The dialog itself decides which rows are visible, so the mode
             // selector can hide the NL driver controls or the Windows endpoint
             // controls without leaving dead space in the window.
@@ -11455,7 +11465,7 @@ namespace
                                                              wasapiCaptureEndpoints,
                                                              currentDriver, qcChannel1,
                                                              qcEndpoint, qcBidirectional,
-                                                             qcUseWindowsEndpoint,
+                                                             qcUseWindowsEndpoint || ! nlDriverAvailable,
                                                              qcRenderEndpoint, qcCaptureEndpoint);
             juce::Component::SafePointer<MainComponent> safe (this);
             content->onAccept = [safe, content] ()
