@@ -769,3 +769,8 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
   Matrix+Mixer portable SHA256 33F47A33E657DFA5F0145EA8067623D2BD36EFF408BCE61C3D2B59433555ECD0.
 - Matrix selftest finale 103/104; Mixer 11/11.
 
+- Loopback one-click nel Mixer: da una sorgente ASIO con pair omonimo viene creata l'uscita
+  loopback corrispondente, escludendo il ritorno dalla propria uscita per evitare feedback.
+  Il selftest verifica anche la costruzione della destinazione: 11/11 PASS.
+- Matrix: l'ultimo elenco di nomi canali ASIO resta disponibile se il driver e' occupato o offline.
+

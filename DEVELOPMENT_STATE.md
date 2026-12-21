@@ -26,6 +26,10 @@
 - Split mono Focusrite verificato: Output 1 -46.02 dB, Output 2 -58.06 dB, senza diafonia.
 - Build finale 0.5.0-alpha `20261221-0116-d46715f`; pacchetti rigenerati.
 
+- Mixer: azione "Crea uscita loopback" dalla sorgente ASIO (pair omonimo), con esclusione
+  automatica del ritorno per prevenire il feedback.
+- Matrix: cache dell'ultimo elenco canali ASIO per driver occupato/offline.
+
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo
 
 **Ultimo risultato: v6 PASS,100artefatti verificati**, router con renderer
