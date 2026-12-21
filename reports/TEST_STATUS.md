@@ -764,10 +764,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 
 - Split mono Focusrite su hardware reale: `Output 1` = -46.02 dB e `Output 2` = -58.06 dB,
   esattamente i due livelli inviati (12 dB di differenza), nessuna diafonia.
-- Build finale riconfigurata: `0.5.0-alpha 20261221-0207-d7f44f2` (commit d7f44f2).
-- Mixer portable SHA256 9C39698DA62DA46FF42FD00E37446516DBE9CC3B9EBE50CB1FDC869D275A0368;
-  Matrix+Mixer portable SHA256 11CB41E2C283FFE46881B8DEA453DC2E3D91B400A2ECF11A515B1E0247B6B741.
-- Matrix selftest finale 103/104; Mixer 11/11.
+- Build finale riconfigurata: `0.5.0-alpha 20261221-0212-9e368d4` (commit 9e368d4).
+- Mixer portable SHA256 4D0666E8D78345C9E54DCE0A7563A27BDCB25D7F42D02F1D37C59B720B1370A4;
+  Matrix+Mixer portable SHA256 871BEE7ECD5DAAB4E656ECCED3EB82EA38F3563A697CC543D8E7D38D68ABF9EA.
+- Matrix selftest finale 103/103 + SKIP ReaRoute (il driver su questo host espone 4 canali); Mixer 11/11.
 
 - Loopback one-click nel Mixer: da una sorgente ASIO con pair omonimo viene creata l'uscita
   loopback corrispondente, escludendo il ritorno dalla propria uscita per evitare feedback.
