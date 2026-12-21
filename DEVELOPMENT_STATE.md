@@ -1,6 +1,6 @@
 # DEVELOPMENT_STATE — NL Audio Matrix
 
-**Updated:** 2026-11-17 (Europe/Rome)
+**Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
 ## Incremento 2026-12-21 — ripresa del progetto
@@ -51,6 +51,12 @@
 - Preset: `nl_endpoints_8ch_matrix.json` e `nl_endpoints_8ch_mixer.json`
   (8 sorgenti -> NL Mic 1..8), validati dal router.
 - Verifica VM: 16 endpoint con nomi corretti, test 8 canali ALL_PASS=True
+- Test app reale Chrome in VM: processo `chrome.exe` -> NL Mic 1, cattura
+  999.75 Hz/ampiezza 0.410/0 discontinuita', PASS.
+- Pacchetti: installer test-signed e portable Matrix/Mixer rigenerati con
+  driver 8 endpoint e preset 8ch (build 0.5.0-alpha 20261221-1749-ba64c5e).
+- Nota host: Apollo Solo USB scollegato durante il selftest Matrix; i FAIL
+  del selftest sono ambientali (ASIO non disponibile), non regressioni.
   (500..1200 Hz, crosstalk ~-168 dB).
 
 ## Ultimo stato — VM autorizzata, Matrix originale e Mixer0.2.0 in parallelo

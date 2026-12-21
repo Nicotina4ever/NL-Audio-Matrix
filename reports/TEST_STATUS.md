@@ -1,5 +1,26 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Test app reale Chrome e pacchetti
+
+- VM con driver NL 8 coppie e test signing: Chrome 157 riproduce un tono
+  1 kHz (pagina locale, `--app=file:///.../tone1000.html`).
+- Router con sorgente processo `chrome.exe` (albero processi) -> destinazione
+  driver NL Mic 1: sorgente online a -6.02 dB, destinazione online;
+  cattura NL Mic 1 con `--observe-capture`: 999.75 Hz, ampiezza 0.410,
+  0 discontinuita', PASS. Verificato il flusso reale app -> canale separato.
+- Selftest Mixer 11/11 PASS. Selftest Matrix sulla macchina host: 11 FAIL
+  perche' l'Apollo Solo USB e' scollegato (PnP Unknown; router log:
+  "Could not open ASIO device: No device is connected to the PC");
+  non e' una regressione del codice. Il selftest Matrix passa con ASIO presente.
+- Pacchetti generati (build 0.5.0-alpha `20261221-1749-ba64c5e`):
+  installer `NL-Audio-Matrix-0.5.0-alpha-Setup-test-signed.exe`
+  (SHA256 `2a16b1bcc778245cf51a72c50e88adc4b2ab94a897aaaf0885c9db57300c20bf`),
+  portable Matrix `39f750642def2d3d9bc6d99b5d0a51397234283a174511beee6bd413ece36b94`,
+  portable Matrix+Mixer `AF2EC70D0AA95E26421B8AADA6B162569BE92B494ED7DF90E93074BFCFB51DB2`,
+  portable Mixer `5BDD9C32A70C678780B5978805F91F5458DF719CAA571281C05CECC1177356AA`.
+- Driver package: `NLMatrixAudio.sys` SHA256 `3e105a2c9f9e7e8a7773040ac2d4a064f4c22f22714c6462c26b95626682907f`.
+
+
 ## 2026-12-21 — Driver NL 8 coppie e test a 8 canali
 
 - Driver NL esteso a 8 coppie: NL Mic 1..8 e NL Return 1..8 (16 interfacce),

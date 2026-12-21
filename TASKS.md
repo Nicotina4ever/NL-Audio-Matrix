@@ -54,6 +54,8 @@ i rispettivi incrementi, non un'accettazione complessiva del prodotto.
 | M11 | Loopback e routing per canale | PARTIAL (hardware Apollo PASS) | Pair loopback riconosciuti e annotati; lista sorgenti per destinazione; default canali ASIO reale; loopback Apollo VIRTUAL 1/2 verificato a -26.02/-38.06 dB senza diafonia; split Focusrite Output 1/2 PASS (-46.02/-58.06 dB); ritorno fisico su ingresso da provare con cavo |
 | M12 | NL driver endpoint nel Mixer + preset NL | DONE (8 endpoint, VM PASS) | Sorgenti `driver` (NL Return 1..8) e destinazioni `driver` (NL Mic 1..8) nel Mixer; export config validato dal router; selftest 11/11 con driverEndpointsRoundTrip; preset NL 4ch e 8ch per Mixer e Matrix; test 8 canali in VM ALL_PASS=True |
 | M13 | Driver NL 8 coppie | DONE (VM) | 16 endpoint con nomi corretti; trasporto 8 endpoint; driver test endpoints=8 filters=8/8; 8 canali simultanei ALL_PASS=True (crosstalk ~-168 dB) |
+| M14 | Test app reale Chrome -> NL Mic | DONE (VM) | Sorgente processo chrome.exe (tree) -> driver NL Mic 1; cattura 999.75 Hz, ampiezza 0.410, 0 discontinuita', PASS |
+| M15 | Pacchetti/installer 8ch | DONE | Build 20261221-1749-ba64c5e; installer test-signed e portable Matrix/Mixer con driver 8 endpoint e preset 8ch |
 
 Il backlog storico seguente resta valido dove non sostituito da un risultato
 piu' recente. Nessun test storico VM prova automaticamente il mixer 0.1.1.
