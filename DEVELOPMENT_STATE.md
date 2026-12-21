@@ -24,7 +24,7 @@
   configurazione REAPER).
 
 - Split mono Focusrite verificato: Output 1 -46.02 dB, Output 2 -58.06 dB, senza diafonia.
-- Build finale 0.5.0-alpha `20261221-0134-9afe3c9`; pacchetti rigenerati.
+- Build finale 0.5.0-alpha `20261221-0138-88184dd`; pacchetti rigenerati.
 
 - Mixer: azione "Crea uscita loopback" dalla sorgente ASIO (pair omonimo), con esclusione
   automatica del ritorno per prevenire il feedback.
