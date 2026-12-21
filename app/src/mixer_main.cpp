@@ -4159,8 +4159,14 @@ private:
     void chooseProfileFile (int operation)
     {
         const bool opening = operation == 1;
-        const auto start = profileFile != juce::File() ? profileFile
-            : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("NL-sessione.json");
+        const auto presets = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                                 .getParentDirectory().getChildFile ("Presets");
+        const auto start = opening && presets.isDirectory()
+                               ? presets
+                               : (profileFile != juce::File()
+                                      ? profileFile
+                                      : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                                            .getChildFile ("NL-sessione.json"));
         fileChooser = std::make_unique<juce::FileChooser> (opening ? "Carica profilo NL" : "Salva configurazione NL", start, "*.json");
         const int chooserFlags = opening ? juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
                                   : juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting;

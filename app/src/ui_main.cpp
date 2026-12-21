@@ -235,6 +235,7 @@ namespace
                 { "Avvia", "Start" },
                 { "Ferma", "Stop" },
                 { "Carica profilo...", "Load profile..." },
+                { "Connessione rapida", "Quick Connect" },
                 { "Aggiorna", "Refresh" },
                 { "Nome profilo", "Profile name" },
                 { "Nuovo profilo", "New profile" },
@@ -4141,10 +4142,10 @@ namespace
             // intrusive.  It now lives as a compact toolbar button in the top
             // action row and opens exactly the same dialog.
             addAndMakeVisible (quickConnectButton);
-            quickConnectButton.setButtonText (L10n::tr ("Quick Connect", "Quick Connect"));
+            quickConnectButton.setButtonText (L10n::tr ("Connessione rapida", "Quick Connect"));
             quickConnectButton.setTooltip (L10n::tr (
                 "Crea al volo il routing minimo (ASIO -> endpoint NL o endpoint Windows già firmato). "
-                "Il preset Quick Connect non sovrascrive i profili Studio.",
+                "Il preset Connessione rapida non sovrascrive i profili Studio.",
                 "Builds the minimal routing on the fly (ASIO -> NL endpoint or already-signed "
                 "Windows endpoint). The Quick Connect preset never overwrites Studio profiles."));
             quickConnectButton.onClick = [this] { showQuickConnectDialog(); };
@@ -6896,15 +6897,18 @@ namespace
             if (router->isRunning())
             {
                 routerControlFile.replaceWithText ("stop\n");
-                const auto deadline = juce::Time::getMillisecondCounterHiRes() + 4000.0;
+                const auto deadline = juce::Time::getMillisecondCounterHiRes() + 1500.0;
                 while (router->isRunning()
                        && juce::Time::getMillisecondCounterHiRes() < deadline)
                     juce::Thread::sleep (20);
             }
-            joinRouterReader();
+            // Never join the stdout reader while the router is still alive:
+            // an unresponsive engine would leave the message thread blocked
+            // forever.  Kill it first, then the reader sees EOF and exits.
             if (router->isRunning())
                 router->kill();
             router->waitForProcessToFinish (500);
+            joinRouterReader();
             router.reset();
             routerControlFile.deleteFile();
         }
@@ -8806,7 +8810,7 @@ namespace
             // The status line is transient: translate the initial text once instead
             // of rebinding it, so a language switch never wipes the last message.
             statusLabel.setText (L10n::tr ("Pronto"), juce::dontSendNotification);
-            L10n::bindButtonText (quickConnectButton, "Quick Connect");
+            L10n::bindButtonText (quickConnectButton, "Connessione rapida");
             L10n::bindButtonText (metersDetachButton, "Stacca");
             L10n::bindButtonText (applyButton, "Applica live");
             L10n::bindButtonText (saveButton, "Salva profilo...");
@@ -9023,9 +9027,11 @@ namespace
             options.launchAsync();
         }
 
-        void setStatus (const juce::String& text)
+        void setStatus (const juce::String& text, bool warning = false)
         {
             statusLabel.setText (text, juce::dontSendNotification);
+            statusLabel.setColour (juce::Label::textColourId,
+                                   warning ? Palette::warning : Palette::success);
         }
 
         // ---- Pane resizing + detached metres -------------------------------
@@ -9118,34 +9124,35 @@ namespace
             const double now = juce::Time::getMillisecondCounterHiRes();
             const double meterAgeSec = lastEngineMeterMs > 0.0 ? (now - lastEngineMeterMs) / 1000.0 : 1.0e9;
 
-            juce::String state = "Stopped";
+            juce::String stateKey = "Stopped";
+            juce::String state = L10n::tr ("Fermo", "Stopped");
             juce::Colour colour = Palette::muted;
             if (engineQuitting)
             {
-                state = "Stopping"; colour = Palette::warning;
+                stateKey = "Stopping"; state = L10n::tr ("Arresto", "Stopping"); colour = Palette::warning;
             }
             else if (running)
             {
                 if (lastEngineMeterMs <= 0.0)
                 {
-                    state = "Starting"; colour = Palette::cyan;
+                    stateKey = "Starting"; state = L10n::tr ("Avvio", "Starting"); colour = Palette::cyan;
                 }
                 else if (! engineHealthy || meterAgeSec > 5.0 || lastCallbackAgeMs > 500.0)
                 {
-                    state = "Degraded"; colour = Palette::warning;
+                    stateKey = "Degraded"; state = L10n::tr ("Degradato", "Degraded"); colour = Palette::warning;
                 }
                 else
                 {
-                    state = "Running"; colour = Palette::success;
+                    stateKey = "Running"; state = L10n::tr ("In esecuzione", "Running"); colour = Palette::success;
                 }
             }
             else if (engineLastError.isNotEmpty())
             {
-                state = "Error"; colour = Palette::danger;
+                stateKey = "Error"; state = L10n::tr ("Errore", "Error"); colour = Palette::danger;
             }
             else if (idleStopped)
             {
-                state = "Stopped"; colour = Palette::muted;
+                stateKey = "Stopped"; state = L10n::tr ("Fermo", "Stopped"); colour = Palette::muted;
             }
 
             juce::String detail;
@@ -9154,7 +9161,7 @@ namespace
             if (engineBuffer > 0 && engineRate > 0.0)
                 detail << "  ·  " << juce::String (engineBuffer) << " smp ("
                        << juce::String (1000.0 * engineBuffer / engineRate, 1) << " ms)";
-            if (state == "Error")
+            if (stateKey == "Error")
                 detail << (detail.isNotEmpty() ? "  ·  " : "") << engineLastError;
             else if (! running && engineLastError.isEmpty())
                 detail << (detail.isNotEmpty() ? "  ·  " : "")
@@ -10356,6 +10363,46 @@ namespace
             else
                 destinationMixMinus.setSelectedId (1, juce::dontSendNotification);
 
+            // Keep the left-panel editors in sync with the selected list rows
+            // after a profile load or a model refresh.  ListBox::selectRow does
+            // not always fire selectedRowsChanged for a programmatic selection,
+            // so without this the first highlighted source/destination still
+            // shows the default ASIO fields until the user clicks it.
+            if (! sources.empty())
+            {
+                int row = sourceList.getSelectedRow();
+                if (row < 0 || row >= (int) sources.size())
+                {
+                    sourceList.selectRow (0);
+                    row = 0;
+                }
+                fillSourceFields (row);
+            }
+            if (! destinations.empty())
+            {
+                int row = destinationList.getSelectedRow();
+                if (row < 0 || row >= (int) destinations.size())
+                {
+                    destinationList.selectRow (0);
+                    row = 0;
+                }
+                fillDestinationFields (row);
+            }
+            if (! buses.empty())
+            {
+                int row = busList.getSelectedRow();
+                if (row < 0 || row >= (int) buses.size())
+                {
+                    busList.selectRow (0);
+                    row = 0;
+                }
+                const auto& b = buses[(size_t) row];
+                busName.setText (b.name, juce::dontSendNotification);
+                busGain.setText (juce::String (b.gainDb, 1), juce::dontSendNotification);
+                busChannels.setSelectedId (juce::jlimit (1, 16, b.channels), juce::dontSendNotification);
+            }
+
+            profileName.setTooltip (profileName.getText());
             setStatus (L10n::tr ("Profilo: ", "Profile: ") + profileName.getText());
         }
 
@@ -10745,11 +10792,27 @@ namespace
             return true;
         }
 
+        juce::File profileDialogDirectory() const
+        {
+            const auto presets = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                                     .getParentDirectory().getChildFile ("Presets");
+            if (presets.isDirectory())
+                return presets;
+            if (currentProfileFile != juce::File() && currentProfileFile.getParentDirectory().isDirectory())
+                return currentProfileFile.getParentDirectory();
+            return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
+        }
+
         void saveProfile()
         {
-            auto initial = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
-                               .getChildFile (profileName.getText() + ".json");
-            activeChooser = std::make_unique<juce::FileChooser> ("Save NLMatrix profile", initial, "*.json");
+            const auto initial = currentProfileFile != juce::File()
+                                     ? currentProfileFile
+                                     : juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+                                           .getChildFile ((profileName.getText().isEmpty()
+                                                               ? juce::String ("NLMatrix profile")
+                                                               : profileName.getText()) + ".json");
+            activeChooser = std::make_unique<juce::FileChooser> (
+                L10n::tr ("Salva profilo NLMatrix", "Save NLMatrix profile"), initial, "*.json");
             activeChooser->launchAsync (juce::FileBrowserComponent::saveMode
                                             | juce::FileBrowserComponent::canSelectFiles
                                             | juce::FileBrowserComponent::warnAboutOverwriting,
@@ -10774,8 +10837,8 @@ namespace
         void loadProfile()
         {
             activeChooser = std::make_unique<juce::FileChooser> (
-                "Load NLMatrix profile",
-                juce::File::getSpecialLocation (juce::File::userDocumentsDirectory),
+                L10n::tr ("Carica profilo NLMatrix", "Load NLMatrix profile"),
+                profileDialogDirectory(),
                 "*.json");
             activeChooser->launchAsync (juce::FileBrowserComponent::openMode
                                             | juce::FileBrowserComponent::canSelectFiles,
@@ -10876,6 +10939,7 @@ namespace
             routerAsioRestarts = 0;
             routerDevices.clear();
             deviceFormatMismatchReported = false;
+            noActiveDeviceReported = false;
             lastFormatReport.clear();
             // C16: no stale "active" values once the router is stopped.
             audioBar.setActuals ({});
@@ -11376,7 +11440,7 @@ namespace
                 if (! drivers.contains (d)) drivers.add (d);
             if (drivers.isEmpty())
             {
-                setStatus (L10n::tr ("Quick Connect: nessun driver ASIO enumerato",
+                setStatus (L10n::tr ("Connessione rapida: nessun driver ASIO enumerato",
                                      "Quick Connect: no ASIO driver enumerated"));
                 return;
             }
@@ -11411,7 +11475,7 @@ namespace
 
             juce::DialogWindow::LaunchOptions options;
             options.content.setOwned (content);
-            options.dialogTitle = L10n::tr ("Quick Connect", "Quick Connect");
+            options.dialogTitle = L10n::tr ("Connessione rapida", "Quick Connect");
             options.dialogBackgroundColour = Palette::background;
             options.escapeKeyTriggersCloseButton = true;
             options.useNativeTitleBar = true;
@@ -11714,12 +11778,24 @@ namespace
                 // C16: show the actual opened rate/buffer of each device row,
                 // never the requested value.
                 audioBar.setActuals (routerDevices);
+                bool anyActiveDevice = false;
+                for (const auto& d : routerDevices)
+                    if (d.rate > 0.0 && d.buffer > 0 && d.requestedRate > 0.0)
+                    {
+                        anyActiveDevice = true;
+                        break;
+                    }
                 if (! deviceFormatMismatchReported)
                 {
                     for (const auto& d : routerDevices)
                     {
-                        const bool mismatch = d.requestedRate > 0.0
-                                              && std::abs (d.requestedRate - d.rate) > 0.5;
+                        // A device that never opened reports rate/buffer -1.
+                        // That is "no device", not a format mismatch; showing
+                        // "requested 48000 Hz / 0 — active -1 Hz / -1" in the
+                        // green status line only confused users.
+                        if (d.rate <= 0.0 || d.buffer <= 0 || d.requestedRate <= 0.0)
+                            continue;
+                        const bool mismatch = std::abs (d.requestedRate - d.rate) > 0.5;
                         const bool bufferRounded = d.requestedBuffer > 0 && d.buffer != d.requestedBuffer;
                         if (mismatch || bufferRounded)
                         {
@@ -11731,11 +11807,21 @@ namespace
                                               + juce::String (d.rate, 0) + " Hz / " + juce::String (d.buffer)
                                               + (mismatch ? L10n::tr (" (non supportato)", " (not supported)")
                                                           : L10n::tr (" (arrotondato dal driver)", " (rounded by the driver)"));
-                            setStatus (text);
+                            setStatus (text, true);
                             logLine (text);
                             break;
                         }
                     }
+                }
+                if (! anyActiveDevice && ! routerDevices.empty() && ! noActiveDeviceReported
+                    && router != nullptr && router->isRunning())
+                {
+                    noActiveDeviceReported = true;
+                    const auto text = L10n::tr (
+                        "Nessun dispositivo audio attivo: il motore è in esecuzione senza device (endpoint offline)",
+                        "No active audio device: the engine is running without a device (endpoints offline)");
+                    setStatus (text, true);
+                    logLine (text);
                 }
             }
         }
@@ -11803,9 +11889,9 @@ namespace
         juce::TextButton addSourceButton, updateSourceButton, removeSourceButton, sourceHelpButton;
         juce::TextButton sourcePickChannels, sourcePickProcess;
         juce::TextEditor sourceGain, destinationGain, busGain, sourcePan;
-        juce::ToggleButton sourcePolarity { "Invert polarity" };
+        juce::ToggleButton sourcePolarity { L10n::tr ("Inverti polarità", "Invert polarity") };
         juce::ComboBox sourceDevice, destinationDevice;
-        juce::ToggleButton destinationMonitor { "Solo monitor destination" };
+        juce::ToggleButton destinationMonitor { L10n::tr ("Monitor solo destinazione", "Monitor destination only") };
         juce::ComboBox destinationMixMinus;
         juce::StringArray asioDrivers;
     // Last channel names the driver reported, kept for when it is busy or offline.
@@ -11902,6 +11988,7 @@ namespace
         std::map<juce::String, DeviceFormatChoice> deviceFormats;
         std::vector<RouterDeviceTelemetry> routerDevices;
         bool deviceFormatMismatchReported = false;
+        bool noActiveDeviceReported = false;
         juce::String lastFormatReport;
         MixerComponent mixerPanel;
         MixerResizer mixerResizer;
@@ -12014,8 +12101,8 @@ namespace
                 menu.addItem (2001, L10n::tr ("Aggiungi sorgente"));
                 menu.addItem (2002, L10n::tr ("Aggiungi destinazione"));
                 menu.addItem (2003, L10n::tr ("Aggiungi bus"));
-                menu.addItem (2006, L10n::tr ("Quick Connect..."));
-                menu.addItem (2007, L10n::tr ("Quick Connect rapido (ASIO ch1 -> NL Mic 1)"));
+                menu.addItem (2006, L10n::tr ("Connessione rapida...", "Quick Connect..."));
+                menu.addItem (2007, L10n::tr ("Connessione rapida (ASIO ch1 -> NL Mic 1)", "Quick Connect (ASIO ch1 -> NL Mic 1)"));
                 {
                     auto* menuContent = getMainComponent();
                     menu.addItem (2008, L10n::tr ("Ripristina sessione Studio"), true,
