@@ -240,4 +240,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **Bridge verificato**: forward 4 coppie VBMatrix Out 1..4 PASS (RMS 0.0707, amp 0.099998); reverse ASIO in1..in4 RMS ≈ -23 dB; helper start/stop exit 0. Evidenza `reports/vbmatrix-host-vasio/run-bridge-forward/`, `run4/`.
 - **Fatto**: rebuild release 98da0cb; GUI Matrix preset VASIO8 PASS (snapshot 8 canali, 48k/512); bridge forward/reverse PASS; helper start/stop.
 - **Fatto**: GUI Mixer `--ui-selftest` PASS (12/12, snapshot `mixer-960.png`); registrazione ASIO/COM VASIO8 in VM verificata corretta (CLSID/InprocServer32 = host).
-- **Da fare**: test visivo del preset VASIO8 nel Mixer; VM VASIO8 bloccata da driver ASIO `Device didn't start correctly` (config e registrazione COM corrette, About chiusa; host PASS) — riprovare con installazione VB-Audio pulita/attivata; eventuale VASIO-64A/B/128 per più di 8 canali.
+- **VASIO-64A**: testato su host (bridge VASIO64A↔VAIO1..4, 8 canali); driver aperto 64 input/8 output, 3 coppie su 4 PASS, una con audio presente ma transiente (upstream frame deficit 0.021 s).
+- **VM**: test interattivo (`schtasks /it`) riprovato: stesso `Device didn't start correctly`; non è la sessione né la registrazione COM. Host PASS.
+- **Da fare**: test visivo del preset VASIO8 nel Mixer; VM VASIO8 da riprovare con installazione VB-Audio pulita/attivata; mappatura di più di 8 canali (VASIO64A/B/128 o altri endpoint).

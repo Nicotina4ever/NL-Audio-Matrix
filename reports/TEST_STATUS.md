@@ -981,3 +981,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | GUI Mixer `--ui-selftest` | PASS | Host | UI Mixer, snapshot | RELEASE 98da0cb | exit 0; 12/12 check true; snapshot 960x720; audioOpened=false | `reports/vbmatrix-host-vasio/mixer-selftest/ui-selftest.json`, `mixer-960.png` | Test visivo del solo preset VASIO8 nel Mixer da fare |
 | Registrazione ASIO/COM VASIO8 VM | PASS (verifica) | VM | `HKLM\SOFTWARE\ASIO\VB-Matrix VASIO-8` | — | CLSID `{33E151FF-AA05-4F03-8285-9444FB933638}`, InprocServer32 `vbmatrix_vasio8_driver64.dll` come host | `reports/vbmatrix-vm/check-vasio.ps1` | Il driver ASIO VM continua a rispondere `Device didn't start correctly` (stato driver/engine VB-Audio, non registrazione COM) |
+
+## VASIO-64A e VM interattiva (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| VASIO-64A bridge host | PASS con transiente | Host | ASIO `VB-Matrix VASIO-64A` + 4 VAIO | RELEASE 98da0cb | Device `inputs=64 outputs=8` 48k/512, healthy; coppie 1,3,4 PASS (RMS 0.0707093, amp 0.0999981); coppia 2 audio presente (RMS 0.0703371, peak 0.0999985) ma pass=False; upstream frame deficit 0.021 s | `reports/vbmatrix-host-vasio/run-vasio64a-forward/` | Mappatura >8 canali (VASIO64A/B/128) da completare; transiente coppia 2 |
+| VASIO-8 VM interattiva | BLOCCATO | VM | `schtasks /it`, Matrix 1.0.2.6 | — | Stesso errore `Device didn't start correctly`; non è la sessione né la registrazione COM | `reports/vbmatrix-vm/vm-test-output.log`, `C:\NLMatrix\vm-forward-router.log` | Stato driver/engine VB-Audio VM (installazione pulita/attivata) |
