@@ -92,9 +92,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s2",
-        "s3",
-        "s4"
+        "s1"
       ]
     },
     {
@@ -110,9 +108,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s3",
-        "s4"
+        "s2"
       ]
     },
     {
@@ -128,9 +124,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s2",
-        "s4"
+        "s3"
       ]
     },
     {

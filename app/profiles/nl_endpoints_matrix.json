@@ -1,1 +1,337 @@
-{"version": 3, "name": "NL endpoints - 4 sorgenti su NL Mic 1..4", "asio": "", "graphClock": "independent", "graphSampleRate": 48000.0, "graphBuffer": 256, "engine": {"bufferMode": "balanced", "ringTargetMinMs": 60, "ringTargetMaxMs": 200, "driverTargetMs": 50, "driverTargetMaxMs": 250, "extraAsioTargetMs": 50, "renderTargetMs": 50, "writeChunkMs": 5, "servoIntervalMs": 2}, "devices": [{"id": "asio:ASIO4ALL v2", "backend": "asio", "driver": "ASIO4ALL v2", "displayName": "ASIO4ALL v2", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:FlexASIO", "backend": "asio", "driver": "FlexASIO", "displayName": "FlexASIO", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Focusrite Thunderbolt ASIO", "backend": "asio", "driver": "Focusrite Thunderbolt ASIO", "displayName": "Focusrite Thunderbolt ASIO", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Focusrite USB ASIO", "backend": "asio", "driver": "Focusrite USB ASIO", "displayName": "Focusrite USB ASIO", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Generic Low Latency ASIO Driver", "backend": "asio", "driver": "Generic Low Latency ASIO Driver", "displayName": "Generic Low Latency ASIO Driver", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Realtek ASIO", "backend": "asio", "driver": "Realtek ASIO", "displayName": "Realtek ASIO", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:ReaRoute ASIO (x64)", "backend": "asio", "driver": "ReaRoute ASIO (x64)", "displayName": "ReaRoute ASIO (x64)", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Source Elements Audio Driver", "backend": "asio", "driver": "Source Elements Audio Driver", "displayName": "Source Elements Audio Driver", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Universal Audio Thunderbolt", "backend": "asio", "driver": "Universal Audio Thunderbolt", "displayName": "Universal Audio Thunderbolt", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:Universal Audio USB", "backend": "asio", "driver": "Universal Audio USB", "displayName": "Universal Audio USB", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:VB-Matrix VASIO-128", "backend": "asio", "driver": "VB-Matrix VASIO-128", "displayName": "VB-Matrix VASIO-128", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:VB-Matrix VASIO-64A", "backend": "asio", "driver": "VB-Matrix VASIO-64A", "displayName": "VB-Matrix VASIO-64A", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:VB-Matrix VASIO-64B", "backend": "asio", "driver": "VB-Matrix VASIO-64B", "displayName": "VB-Matrix VASIO-64B", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}, {"id": "asio:VB-Matrix VASIO-8", "backend": "asio", "driver": "VB-Matrix VASIO-8", "displayName": "VB-Matrix VASIO-8", "sampleRate": 48000.0, "buffer": 0, "clockMaster": false, "rateAuto": true}], "buses": [{"id": "bus-1797864198341", "name": "Mix Bus 1", "enabled": true, "gainDb": 0.0, "muted": false, "solo": false, "channels": 2, "x": 360.0, "y": 40.0}], "sources": [{"id": "s1", "name": "Persona 1 - Telegram", "type": "process", "process": "Telegram.exe", "includeProcessTree": true, "driverEndpoint": 0, "enabled": true, "gainDb": 0.0, "pan": 0.0, "polarity": false, "muted": false, "solo": false, "x": -1.0, "y": -1.0}, {"id": "s2", "name": "Persona 2 - WhatsApp", "type": "process", "process": "WhatsApp.Root.exe", "includeProcessTree": true, "driverEndpoint": 0, "enabled": true, "gainDb": 0.0, "pan": 0.0, "polarity": false, "muted": false, "solo": false, "x": -1.0, "y": -1.0}, {"id": "s3", "name": "Persona 3 - Chrome", "type": "process", "process": "chrome.exe", "includeProcessTree": true, "driverEndpoint": 0, "enabled": true, "gainDb": 0.0, "pan": 0.0, "polarity": false, "muted": false, "solo": false, "x": -1.0, "y": -1.0}, {"id": "s4", "name": "Persona 4 - Mic Focusrite", "type": "capture", "endpoint": "Analogue 1 + 2 (2- Focusrite USB Audio)", "includeProcessTree": true, "driverEndpoint": 0, "enabled": true, "gainDb": 0.0, "pan": 0.0, "polarity": false, "muted": false, "solo": false, "x": -1.0, "y": -1.0, "channels": [0, 1]}], "destinations": [{"id": "d1", "name": "NL Mic 1", "type": "driver", "driverEndpoint": 0, "gainDb": 0.0, "muted": false, "monitor": false, "solo": false, "enabled": true, "x": -1.0, "y": -1.0, "channels": [0, 1], "mixMinus": ["s2", "s3", "s4"]}, {"id": "d2", "name": "NL Mic 2", "type": "driver", "driverEndpoint": 1, "gainDb": 0.0, "muted": false, "monitor": false, "solo": false, "enabled": true, "x": -1.0, "y": -1.0, "channels": [0, 1], "mixMinus": ["s1", "s3", "s4"]}, {"id": "d3", "name": "NL Mic 3", "type": "driver", "driverEndpoint": 2, "gainDb": 0.0, "muted": false, "monitor": false, "solo": false, "enabled": true, "x": -1.0, "y": -1.0, "channels": [0, 1], "mixMinus": ["s1", "s2", "s4"]}, {"id": "d4", "name": "NL Mic 4", "type": "driver", "driverEndpoint": 3, "gainDb": 0.0, "muted": false, "monitor": false, "solo": false, "enabled": true, "x": -1.0, "y": -1.0, "channels": [0, 1], "mixMinus": ["s1", "s2", "s3"]}], "routes": [{"source": "s1", "destination": "d1", "gainDb": 0.0, "channelMap": [0, 1], "enabled": true}, {"source": "s2", "destination": "d2", "gainDb": 0.0, "channelMap": [0, 1], "enabled": true}, {"source": "s3", "destination": "d3", "gainDb": 0.0, "channelMap": [0, 1], "enabled": true}, {"source": "s4", "destination": "d4", "gainDb": 0.0, "channelMap": [0, 1], "enabled": true}]}
+{
+  "version": 3,
+  "name": "NL endpoints - 4 sorgenti su NL Mic 1..4",
+  "asio": "",
+  "graphClock": "independent",
+  "graphSampleRate": 48000,
+  "graphBuffer": 256,
+  "engine": {
+    "bufferMode": "balanced",
+    "ringTargetMinMs": 60,
+    "ringTargetMaxMs": 200,
+    "driverTargetMs": 50,
+    "driverTargetMaxMs": 250,
+    "extraAsioTargetMs": 50,
+    "renderTargetMs": 50,
+    "writeChunkMs": 5,
+    "servoIntervalMs": 2
+  },
+  "devices": [],
+  "buses": [],
+  "sources": [
+    {
+      "id": "s1",
+      "name": "Persona 1 - Telegram",
+      "type": "process",
+      "process": "Telegram.exe",
+      "includeProcessTree": true,
+      "driverEndpoint": 0,
+      "enabled": true,
+      "gainDb": 0,
+      "pan": 0,
+      "polarity": false,
+      "muted": false,
+      "solo": false,
+      "x": -1,
+      "y": -1
+    },
+    {
+      "id": "s2",
+      "name": "Persona 2 - WhatsApp",
+      "type": "process",
+      "process": "WhatsApp.Root.exe",
+      "includeProcessTree": true,
+      "driverEndpoint": 0,
+      "enabled": true,
+      "gainDb": 0,
+      "pan": 0,
+      "polarity": false,
+      "muted": false,
+      "solo": false,
+      "x": -1,
+      "y": -1
+    },
+    {
+      "id": "s3",
+      "name": "Persona 3 - Chrome",
+      "type": "process",
+      "process": "chrome.exe",
+      "includeProcessTree": true,
+      "driverEndpoint": 0,
+      "enabled": true,
+      "gainDb": 0,
+      "pan": 0,
+      "polarity": false,
+      "muted": false,
+      "solo": false,
+      "x": -1,
+      "y": -1
+    },
+    {
+      "id": "s4",
+      "name": "Persona 4 - Mic Focusrite",
+      "type": "capture",
+      "endpoint": "Analogue 1 + 2 (2- Focusrite USB Audio)",
+      "includeProcessTree": true,
+      "driverEndpoint": 0,
+      "enabled": true,
+      "gainDb": 0,
+      "pan": 0,
+      "polarity": false,
+      "muted": false,
+      "solo": false,
+      "x": -1,
+      "y": -1,
+      "channels": [
+        0,
+        1
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "id": "d1",
+      "name": "NL Mic 1",
+      "type": "driver",
+      "driverEndpoint": 0,
+      "gainDb": 0,
+      "muted": false,
+      "monitor": false,
+      "solo": false,
+      "enabled": true,
+      "x": -1,
+      "y": -1,
+      "channels": [
+        0,
+        1
+      ],
+      "mixMinus": [
+        "s1"
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "NL Mic 2",
+      "type": "driver",
+      "driverEndpoint": 1,
+      "gainDb": 0,
+      "muted": false,
+      "monitor": false,
+      "solo": false,
+      "enabled": true,
+      "x": -1,
+      "y": -1,
+      "channels": [
+        0,
+        1
+      ],
+      "mixMinus": [
+        "s2"
+      ]
+    },
+    {
+      "id": "d3",
+      "name": "NL Mic 3",
+      "type": "driver",
+      "driverEndpoint": 2,
+      "gainDb": 0,
+      "muted": false,
+      "monitor": false,
+      "solo": false,
+      "enabled": true,
+      "x": -1,
+      "y": -1,
+      "channels": [
+        0,
+        1
+      ],
+      "mixMinus": [
+        "s3"
+      ]
+    },
+    {
+      "id": "d4",
+      "name": "NL Mic 4",
+      "type": "driver",
+      "driverEndpoint": 3,
+      "gainDb": 0,
+      "muted": false,
+      "monitor": false,
+      "solo": false,
+      "enabled": true,
+      "x": -1,
+      "y": -1,
+      "channels": [
+        0,
+        1
+      ],
+      "mixMinus": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "s1",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    }
+  ]
+}

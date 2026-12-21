@@ -85,13 +85,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s1"
       ]
     },
     {
@@ -106,13 +100,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s1",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s2"
       ]
     },
     {
@@ -127,13 +115,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s1",
-        "s2",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s3"
       ]
     },
     {
@@ -148,13 +130,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s4"
       ]
     },
     {
@@ -169,13 +145,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s6",
-        "s7",
-        "s8"
+        "s5"
       ]
     },
     {
@@ -190,13 +160,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s7",
-        "s8"
+        "s6"
       ]
     },
     {
@@ -211,13 +175,7 @@
       "enabled": true,
       "muted": false,
       "mixMinus": [
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s8"
+        "s7"
       ]
     },
     {
@@ -254,7 +212,167 @@
       ]
     },
     {
+      "source": "s1",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s1",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
       "source": "s2",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s2",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
       "destination": "d2",
       "gainDb": 0,
       "enabled": true,
@@ -274,7 +392,167 @@
       ]
     },
     {
+      "source": "s3",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s3",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
       "source": "s4",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s4",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s5",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s5",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s5",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s5",
       "destination": "d4",
       "gainDb": 0,
       "enabled": true,
@@ -294,6 +572,86 @@
       ]
     },
     {
+      "source": "s5",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s5",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s5",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s6",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s6",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s6",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s6",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s6",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
       "source": "s6",
       "destination": "d6",
       "gainDb": 0,
@@ -304,7 +662,167 @@
       ]
     },
     {
+      "source": "s6",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s6",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
       "source": "s7",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s7",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s8",
       "destination": "d7",
       "gainDb": 0,
       "enabled": true,

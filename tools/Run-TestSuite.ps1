@@ -146,7 +146,7 @@ function Get-SuiteSteps([string]$suite) {
             # present.  Audio verification of every endpoint stays the separate
             # 'endpoints' suite (A22 makes it fail for now): the two criteria are
             # deliberately not merged.
-            return @(@{ name = 'All 8 endpoints enumerated'; kind = 'guest-endpoints8' })
+            return @(@{ name = 'All 16 endpoints enumerated'; kind = 'guest-endpoints8' })
         }
         'mixminus' {
             # Engine-level mix-minus + bus proof from METERS telemetry only (test
@@ -167,7 +167,7 @@ function Get-SuiteSteps([string]$suite) {
         'setupcheck' {
             # Complete NL setup package in the VM: wizard GUI, diagnose/verify,
             # install/repair/upgrade/reinstall, uninstall, reboot, post-reboot
-            # RunOnce verification and the eight endpoints.
+            # RunOnce verification and the sixteen endpoints.
             return @(@{ name = 'Complete installer lifecycle'; kind = 'script';
                        script = 'tools\vm\Run-SetupLifecycleCheck.ps1'; args = @() })
         }
@@ -356,10 +356,10 @@ function Invoke-Run([string]$suite, [string]$runId, [string]$runDir, $manifest, 
                     $out = Invoke-GuestProbe
                     Set-Content -Path $logPath -Value $out -Encoding UTF8
                     # DirectShow lists capture endpoints only; the render side
-                    # (NL Return 1..4) is covered by the driver-info step.
+                    # (NL Return 1..8) is covered by the driver-info step.
                     $mics = ([regex]::Matches($out, 'NL Mic \d')).Count
                     $metrics['captureMics'] = $mics
-                    $metrics['namesOk'] = (($out -match 'NL Mic 1') -and ($out -match 'NL Mic 4'))
+                    $metrics['namesOk'] = (($out -match 'NL Mic 1') -and ($out -match 'NL Mic 8'))
                     if ($mics -ne 4 -or -not $metrics['namesOk'])
                     { $status = 'FAIL'; $detail = 'NL Mic endpoint names missing' }
                 }
@@ -376,16 +376,16 @@ function Invoke-Run([string]$suite, [string]$runId, [string]$runDir, $manifest, 
                     $out = Invoke-GuestEndpoints8
                     Set-Content -Path $logPath -Value $out -Encoding UTF8
                     $mics = 0; $returns = 0
-                    for ($i = 1; $i -le 4; $i++) {
+                    for ($i = 1; $i -le 8; $i++) {
                         if ($out -match ("(?m)^NL Mic $i \(NLMatrix")) { $mics++ }
                         if ($out -match ("(?m)^NL Return $i \(NLMatrix")) { $returns++ }
                     }
                     $metrics['mics'] = $mics
                     $metrics['returns'] = $returns
                     $metrics['namedEndpoints'] = $mics + $returns
-                    if ($mics -ne 4 -or $returns -ne 4) {
+                    if ($mics -ne 8 -or $returns -ne 8) {
                         $status = 'FAIL'
-                        $detail = "expected 8 NLMatrix endpoints, found mics=$mics returns=$returns"
+                        $detail = "expected 16 NLMatrix endpoints, found mics=$mics returns=$returns"
                     }
                 }
                 'gui-selftest' {

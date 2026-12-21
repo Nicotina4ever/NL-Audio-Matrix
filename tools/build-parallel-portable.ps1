@@ -9,8 +9,8 @@ if(-not $SkipBuild){
 $package=Join-Path $workspace 'dist\NL-Audio-Matrix-and-Mixer-2026.11.17-portable'
 New-Item -ItemType Directory -Path $package -Force|Out-Null
 $variants=@(
-    @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe';presets=@('rearoute_4ch_matrix.json','nl_endpoints_matrix.json','nl_endpoints_8ch_matrix.json')},
-    @{folder='Mixer';binary='NL Audio Mixer.exe';source='app\build\NLMatrixMixer_artefacts\Release\NL Audio Mixer.exe';presets=@('rearoute_4ch_mixer.json','nl_endpoints_mixer.json','nl_endpoints_8ch_mixer.json')}
+    @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe';presets=@('rearoute_4ch_matrix.json','nl_endpoints_matrix.json','nl_endpoints_8ch_matrix.json','vbmatrix_8x8_matrix.json')},
+    @{folder='Mixer';binary='NL Audio Mixer.exe';source='app\build\NLMatrixMixer_artefacts\Release\NL Audio Mixer.exe';presets=@('rearoute_4ch_mixer.json','nl_endpoints_mixer.json','nl_endpoints_8ch_mixer.json','vbmatrix_8x8_mixer.json')}
 )
 foreach($variant in $variants){
     $target=Join-Path $package $variant.folder
@@ -18,6 +18,9 @@ foreach($variant in $variants){
     Copy-Item -LiteralPath (Join-Path $workspace $variant.source) -Destination (Join-Path $target $variant.binary) -Force
     Copy-Item -LiteralPath (Join-Path $workspace 'app\build\NLMatrixRouter_artefacts\Release\NLMatrixRouter.exe') -Destination (Join-Path $target 'NLMatrixRouter.exe') -Force
     Copy-Item -LiteralPath (Join-Path $workspace 'app\build\NLMatrixEndpointCheck.exe') -Destination (Join-Path $target 'NLMatrixEndpointCheck.exe') -Force
+    foreach($scriptName in @('vbmatrix-engine.ps1','vbmatrix-setup.ps1','vbmatrix-quick-setup.ps1')){
+        Copy-Item -LiteralPath (Join-Path $workspace ('tools\vbmatrix\'+$scriptName)) -Destination (Join-Path $target $scriptName) -Force
+    }
     $presetDir=Join-Path $target 'Presets'
     New-Item -ItemType Directory -Path $presetDir -Force|Out-Null
     foreach($preset in $variant.presets){

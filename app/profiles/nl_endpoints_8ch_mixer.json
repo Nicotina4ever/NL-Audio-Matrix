@@ -156,13 +156,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s1"
       ]
     },
     {
@@ -178,13 +172,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s2"
       ]
     },
     {
@@ -200,13 +188,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s2",
-        "s4",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s3"
       ]
     },
     {
@@ -222,13 +204,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7",
-        "s8"
+        "s4"
       ]
     },
     {
@@ -244,13 +220,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s6",
-        "s7",
-        "s8"
+        "s5"
       ]
     },
     {
@@ -266,13 +236,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s7",
-        "s8"
+        "s6"
       ]
     },
     {
@@ -288,13 +252,7 @@
       "gainDb": 0,
       "muted": false,
       "exclude": [
-        "s1",
-        "s2",
-        "s3",
-        "s4",
-        "s5",
-        "s6",
-        "s8"
+        "s7"
       ]
     },
     {

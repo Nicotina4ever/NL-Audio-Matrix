@@ -4419,11 +4419,11 @@ namespace
             configureHelp (busHelpButton,
                            L10n::tr ("Bus interni e dispositivi virtuali", "Internal buses vs virtual devices"),
                            L10n::tr ("Un bus interno è solo un punto di mix dentro NL Audio Matrix: non crea un dispositivo audio Windows e non consuma endpoint.\n\n"
-                                     "Gli endpoint virtuali sono un pool separato e fisso pubblicato dal driver (NL Return 1..4 / NL Mic 1..4). "
+                                     "Gli endpoint virtuali sono un pool separato e fisso pubblicato dal driver (NL Return 1..8 / NL Mic 1..8). "
                                      "Usa il tipo sorgente/destinazione \"Endpoint virtuale NL\" per collegare un nodo a una coppia.\n\n"
                                      "Questa distinzione evita di creare due dispositivi Windows per ogni sorgente o bus interno.",
                                      "An internal bus is only a mix point inside NL Audio Matrix: it does not create a Windows audio device and costs no endpoint.\n\n"
-                                     "Virtual endpoints are a separate, fixed pool published by the driver (NL Return 1..4 / NL Mic 1..4). "
+                                     "Virtual endpoints are a separate, fixed pool published by the driver (NL Return 1..8 / NL Mic 1..8). "
                                      "Use the source/destination type \"NL virtual endpoint\" to bind one node to a pair.\n\n"
                                      "This distinction avoids creating two Windows devices for every internal source or bus."));
             configureHelp (asioHelpButton,
@@ -8713,6 +8713,27 @@ namespace
 
         L10n::Language getLanguageMode() const { return L10n::currentLanguage(); }
 
+        void runVBMatrixScript (const juce::String& scriptName, const juce::String& action)
+        {
+            const auto script = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                                    .getParentDirectory().getChildFile (scriptName);
+            if (! script.existsAsFile())
+            {
+                setStatus (L10n::tr ("Script VB-Matrix non trovato: ", "VB-Matrix script not found: ") + script.getFullPathName());
+                return;
+            }
+            juce::StringArray args;
+            args.add ("-NoProfile");
+            args.add ("-ExecutionPolicy"); args.add ("Bypass");
+            args.add ("-WindowStyle"); args.add ("Hidden");
+            args.add ("-File"); args.add ("\"" + script.getFullPathName() + "\"");
+            if (action.isNotEmpty()) args.add (action);
+            if (! juce::Process::openDocument ("powershell.exe", args.joinIntoString (" ")))
+                setStatus (L10n::tr ("Impossibile avviare PowerShell per VB-Matrix", "Could not start PowerShell for VB-Matrix"), true);
+            else
+                setStatus (L10n::tr ("VB-Matrix: comando inviato", "VB-Matrix: command sent"));
+        }
+
         void handleMenuCommand (int command)
         {
             switch (command)
@@ -8757,6 +8778,11 @@ namespace
                 case 3004: openDeviceBrowser(); break;
                 case 6001: openDiagnostics(); break;
                 case 6002: openPreferences(); break;
+                case 8001: runVBMatrixScript ("vbmatrix-setup.ps1", {}); break;
+                case 8002: runVBMatrixScript ("vbmatrix-engine.ps1", "start"); break;
+                case 8003: runVBMatrixScript ("vbmatrix-engine.ps1", "stop"); break;
+                case 8004: runVBMatrixScript ("vbmatrix-engine.ps1", "restart"); break;
+                case 8005: runVBMatrixScript ("vbmatrix-engine.ps1", "status"); break;
                 case 4003: saveLayoutInteractive(); break;
                 case 4004: loadLayoutInteractive(); break;
                 case 4005: setMixerVisible (false); break;
@@ -12134,6 +12160,12 @@ namespace
             {
                 menu.addItem (6001, L10n::tr ("Diagnostica / telemetria..."));
                 menu.addItem (6002, L10n::tr ("Preferenze..."));
+                menu.addSeparator();
+                menu.addItem (8001, L10n::tr ("Installa / configura VB-Matrix e VB-Cable...", "Install / configure VB-Matrix and VB-Cable..."));
+                menu.addItem (8002, L10n::tr ("Avvia motore VB-Matrix", "Start VB-Matrix engine"));
+                menu.addItem (8003, L10n::tr ("Arresta motore VB-Matrix", "Stop VB-Matrix engine"));
+                menu.addItem (8004, L10n::tr ("Riavvia motore VB-Matrix", "Restart VB-Matrix engine"));
+                menu.addItem (8005, L10n::tr ("Stato motore VB-Matrix", "VB-Matrix engine status"));
             }
             else if (topLevelMenuIndex == 4)
             {

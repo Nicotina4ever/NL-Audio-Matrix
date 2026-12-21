@@ -2,7 +2,7 @@ NL AUDIO MATRIX — SICUREZZA, FIRMA DI TEST E RITORNO ALLO STATO STANDARD
 =======================================================================
 
 PERCHÉ SERVE QUALCOSA IN PIÙ RISPETTO A UN PROGRAMMA NORMALE
-Il driver virtuale NL (NL Mic 1-4 e NL Return 1-4) è un driver kernel firmato
+Il driver virtuale NL (NL Mic 1-8 e NL Return 1-8) è un driver kernel firmato
 con un certificato di TEST, non con una firma di produzione. Windows lo carica
 solo se valgono entrambe le condizioni:
   • la "firma di test" è attiva (TESTSIGNING);
@@ -56,7 +56,7 @@ NL AUDIO MATRIX — SECURITY, TEST SIGNING AND GOING BACK TO STANDARD
 ==================================================================
 
 WHY THIS NEEDS MORE THAN A NORMAL PROGRAM
-The NL virtual driver (NL Mic 1-4 and NL Return 1-4) is a kernel driver signed
+The NL virtual driver (NL Mic 1-8 and NL Return 1-8) is a kernel driver signed
 with a TEST certificate, not a production one. Windows loads it only when both
 conditions hold:
   • test signing is active (TESTSIGNING);

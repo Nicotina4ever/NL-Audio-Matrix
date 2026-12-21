@@ -220,3 +220,12 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
   formati enumerati sono 2/4/6/8, solo PCM intero): per un leg a piu' di 2 canali serve
   alzare il formato dell'endpoint in Sound → Advanced o usare un endpoint nativo
   multicanale. 10 canali non sono un conteggio legale su VB-CABLE.
+
+## VB-Audio Matrix engine integration (2026-12-21)
+
+- **REA/Ghidra**: il motore e' incorporato in `VBAudioMatrix_x64.exe` / `VBAudioMatrix.exe`; non esiste un eseguibile o una DLL engine-only. Entry `0x1400ab670` -> `FUN_1400aa500` (WinMain); parser riga di comando `FUN_140068d20`; creazione finestra `FUN_1400aa1c0`. Flag: `-l"file.xml"`, `-h` (hide), `-m` (minimized), `-t` (tray), `-R` (seconda istanza, restart motore).
+- **Runtime**: motore nascosto con VAIO1 loopback testato PASS sul host (RMS 0.0706, ampiezza 0.0992); configurazione utente e registro ripristinati. Driver VAIO da solo (app chiusa) = silenzio (RMS 0). L'app standard 1.0.2.6 mostra la finestra About/Registration; va chiusa per avviare il motore.
+- **Aggiunto**: `tools/vbmatrix/vbmatrix-engine.ps1`, `vbmatrix-setup.ps1`, `vbmatrix-quick-setup.ps1`, `README.md`; menu NL Matrix Strumenti (ID 8001-8005); copia script in installer/portable; preset `vbmatrix_8x8_matrix.json` / `vbmatrix_8x8_mixer.json`; fix mix-minus NL 4ch/8ch (rotte all-to-all + mixMinus/exclude); installer 16 endpoint (NL Mic 1..8, NL Return 1..8); `Run-TestSuite.ps1` endpoints8 8+8.
+- **Verifiche**: `vbmatrix-setup.ps1 -DryRun` PASS (VB-Cable e Matrix standard rilevati, Coconut mancante, pacchetti ufficiali scaricati e firma verificata); Mixer export preset PASS (`nl_endpoints_mixer` 4/4/10, `vbmatrix_8x8_mixer` 9/8/64); test loopback motore nascosto PASS (run1).
+- **Da fare**: installare Coconut 2.0.3.0 (setup ufficiale, riavvio) e verificare 8 coppie VAIO + motore nascosto; testare setup/quick setup in VM; stabilizzare il transiente delle catture dello script engine (alcune catture `pass=False`, picco 0.100); decidere rinomina endpoint; rebuild UI/installer/RELEASE e commit.
+- **EULA**: setup ufficiale VB-Audio scaricato ed eseguito separatamente, non ridistribuito; nessun codice VB-Audio copiato. VB-Matrix resta percorso opzionale/diagnostico; il core NL usa endpoint generici.

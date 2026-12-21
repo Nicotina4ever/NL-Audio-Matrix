@@ -47,6 +47,9 @@ New-Item -ItemType Directory -Force -Path $app, $driver, $licenses, $portable | 
 
 Copy-Item $ui (Join-Path $app 'NLMatrixUI.exe') -Force
 Copy-Item $router (Join-Path $app 'NLMatrixRouter.exe') -Force
+foreach ($scriptName in @('vbmatrix-engine.ps1','vbmatrix-setup.ps1','vbmatrix-quick-setup.ps1')) {
+    Copy-Item (Join-Path $root "tools\vbmatrix\$scriptName") (Join-Path $app $scriptName) -Force
+}
 Copy-Item (Join-Path $root 'installer\licenses\*') $licenses -Force
 foreach ($name in @('NLMatrixAudio.sys','ComponentizedAudioSample.inf','sysvad.cat','NLMatrixTest.cer','devcon.exe')) {
     Copy-Item (Join-Path $root "driver\package\$name") (Join-Path $driver $name) -Force
@@ -161,6 +164,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
 # Portable user-mode package: no driver, certificate, devcon, installer or test tools.
 Copy-Item $ui (Join-Path $portable 'NLMatrixUI.exe') -Force
 Copy-Item $router (Join-Path $portable 'NLMatrixRouter.exe') -Force
+foreach ($scriptName in @('vbmatrix-engine.ps1','vbmatrix-setup.ps1','vbmatrix-quick-setup.ps1')) {
+    Copy-Item (Join-Path $root "tools\vbmatrix\$scriptName") (Join-Path $portable $scriptName) -Force
+}
 Copy-Item $licenses (Join-Path $portable 'LICENSES') -Recurse -Force
 Copy-Item (Join-Path $stagingRoot 'BUILD_INFO.json') (Join-Path $portable 'BUILD_INFO.json') -Force
 Copy-Item (Join-Path $stagingRoot 'VERSION.txt') (Join-Path $portable 'VERSION.txt') -Force
@@ -239,20 +245,20 @@ Built UTC: $builtUtc
    PRESET_Apollo_to_VB-CABLE.json and README.txt with the steps.
 
 2. NL-Audio-Matrix-$version-Setup-test-signed.exe — the complete NL installer:
-   application + engine + NL virtual driver (NL Mic 1-4 / NL Return 1-4) with a
+   application + engine + NL virtual driver (NL Mic 1-8 / NL Return 1-8) with a
    Windows setup wizard for install, upgrade, repair and uninstall.
    The NL kernel driver is **test-signed**: it loads only while Windows test
    signing is on and Secure Boot/HVCI do not block it. There is no
    production-signed variant in this release.
    - One file: it installs the application, the driver, the test certificate and
-     the eight endpoints; no manual SYS/INF/certificate installation is needed.
+     the sixteen endpoints; no manual SYS/INF/certificate installation is needed.
    - The wizard is available in Italian and English (language selector in the
      footer) and opens at the Windows UI language. The compressed payload (app,
      engine, driver, certificate) is embedded in the same executable and is
      extracted to %TEMP% only while Setup runs.
    - Read-only diagnostics: driver absent/present/outdated/current/damaged,
      INF DriverVer, loaded .sys version, PnP instance and problem code,
-     DriverStore packages, the eight endpoints, Secure Boot, TESTSIGNING, HVCI,
+     DriverStore packages, the sixteen endpoints, Secure Boot, TESTSIGNING, HVCI,
      Code Integrity events, and the action setup would choose.
    - Upgrade keeps presets/config and removes only obsolete NL driver packages;
      repair restores missing files/driver/service/endpoints; uninstall removes
@@ -318,7 +324,7 @@ NL AUDIO MATRIX $version — GUIDA ALL'INSTALLAZIONE
 
 COSA INSTALLA IL SETUP COMPLETO
   • Applicazione NLMatrixUI.exe, motore NLMatrixRouter.exe
-  • Driver virtuali NL Mic 1-4 e NL Return 1-4 (otto endpoint)
+  • Driver virtuali NL Mic 1-8 e NL Return 1-8 (sedici endpoint)
   • Certificato pubblico di test e servizio driver
   Un solo file: non serve installare a mano SYS, INF o certificati.
   Nessuna chiave privata di firma è inclusa nel pacchetto.
@@ -355,7 +361,7 @@ PROCEDURA CONSIGLIATA
   3. Premi «Diagnostica (sola lettura)» e controlla driver, endpoint e sicurezza.
   4. Scegli Installa / Aggiorna / Ripara / Disinstalla e premi Avanti.
   5. Al termine, se richiesto, riavvia: al successivo accesso la verifica
-     automatica controlla driver, otto endpoint e avvio/arresto dell'app.
+     automatica controlla driver, sedici endpoint e avvio/arresto dell'app.
 
 COSA VIENE CONSERVATO
   • Profili, preset e preferenze in %APPDATA%\NL Audio Matrix (anche dopo

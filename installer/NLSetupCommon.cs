@@ -47,7 +47,9 @@ internal static class NlConst
     public static readonly string[] ExpectedEndpointNames =
     {
         "NL Mic 1", "NL Mic 2", "NL Mic 3", "NL Mic 4",
-        "NL Return 1", "NL Return 2", "NL Return 3", "NL Return 4"
+        "NL Mic 5", "NL Mic 6", "NL Mic 7", "NL Mic 8",
+        "NL Return 1", "NL Return 2", "NL Return 3", "NL Return 4",
+        "NL Return 5", "NL Return 6", "NL Return 7", "NL Return 8"
     };
 }
 
@@ -1664,7 +1666,7 @@ internal static class NlEndpoints
     public static EndpointReport WaitFor(SetupLog log, int timeoutMs)
     {
         // Wait until every expected endpoint is active, not just one per direction:
-        // a fresh driver install enumerates the eight endpoints over a few seconds.
+        // a fresh driver install enumerates the sixteen endpoints over a few seconds.
         int expectedCapture = 0;
         int expectedRender = 0;
         foreach (var name in NlConst.ExpectedEndpointNames)

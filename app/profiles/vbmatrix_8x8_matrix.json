@@ -1,0 +1,958 @@
+{
+  "name": "VBMatrix 8x8 mix-minus - 8 Out + mic su VBMatrix In 1..8",
+  "version": 3,
+  "asio": "",
+  "graphClock": "independent",
+  "graphSampleRate": 48000,
+  "graphBuffer": 256,
+  "devices": [],
+  "engine": {
+    "bufferMode": "safe"
+  },
+  "buses": [],
+  "sources": [
+    {
+      "id": "r1",
+      "name": "Ritorno 1 - VBMatrix Out 1",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 1 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r2",
+      "name": "Ritorno 2 - VBMatrix Out 2",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 2 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r3",
+      "name": "Ritorno 3 - VBMatrix Out 3",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 3 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r4",
+      "name": "Ritorno 4 - VBMatrix Out 4",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 4 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r5",
+      "name": "Ritorno 5 - VBMatrix Out 5",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 5 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r6",
+      "name": "Ritorno 6 - VBMatrix Out 6",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 6 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r7",
+      "name": "Ritorno 7 - VBMatrix Out 7",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 7 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "r8",
+      "name": "Ritorno 8 - VBMatrix Out 8",
+      "type": "capture",
+      "endpoint": "VBMatrix Out 8 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    },
+    {
+      "id": "s9",
+      "name": "Mic locale - Focusrite",
+      "type": "capture",
+      "endpoint": "Analogue 1 + 2 (2- Focusrite USB Audio)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "d1",
+      "name": "Invio 1 - VBMatrix In 1",
+      "type": "render",
+      "endpoint": "VBMatrix In 1 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r1"
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "Invio 2 - VBMatrix In 2",
+      "type": "render",
+      "endpoint": "VBMatrix In 2 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r2"
+      ]
+    },
+    {
+      "id": "d3",
+      "name": "Invio 3 - VBMatrix In 3",
+      "type": "render",
+      "endpoint": "VBMatrix In 3 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r3"
+      ]
+    },
+    {
+      "id": "d4",
+      "name": "Invio 4 - VBMatrix In 4",
+      "type": "render",
+      "endpoint": "VBMatrix In 4 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r4"
+      ]
+    },
+    {
+      "id": "d5",
+      "name": "Invio 5 - VBMatrix In 5",
+      "type": "render",
+      "endpoint": "VBMatrix In 5 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r5"
+      ]
+    },
+    {
+      "id": "d6",
+      "name": "Invio 6 - VBMatrix In 6",
+      "type": "render",
+      "endpoint": "VBMatrix In 6 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r6"
+      ]
+    },
+    {
+      "id": "d7",
+      "name": "Invio 7 - VBMatrix In 7",
+      "type": "render",
+      "endpoint": "VBMatrix In 7 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r7"
+      ]
+    },
+    {
+      "id": "d8",
+      "name": "Invio 8 - VBMatrix In 8",
+      "type": "render",
+      "endpoint": "VBMatrix In 8 (VB-Audio Matrix VAIO)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "muted": false,
+      "mixMinus": [
+        "r8"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "r1",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r1",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r2",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r3",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r4",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r5",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r6",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r7",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "r8",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d2",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d3",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d4",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d5",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d6",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d7",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    },
+    {
+      "source": "s9",
+      "destination": "d8",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
+    }
+  ]
+}

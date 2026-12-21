@@ -3,7 +3,7 @@
 // Compiled twice:
 //   * into NLMatrixVerify.exe (no administrator manifest): the small helper the
 //     installer registers in RunOnce after a reboot, so the next logon confirms
-//     that the driver, the eight endpoints and the application are healthy
+//     that the driver, the sixteen endpoints and the application are healthy
 //     without a UAC prompt;
 //   * into NLMatrixSetup.exe, where "--mode verify" uses the same checks for the
 //     automated coordinator (with an optional application start/stop self-test).

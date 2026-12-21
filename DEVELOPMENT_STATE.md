@@ -1068,3 +1068,12 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
   Matrix/Mixer pulita; `testsigning No`, 0 endpoint NL; snapshot `pre-nl-driver-20261221` presente.
 - **Prossimo passo:** firma Microsoft del driver NL (attestation/WHQL) per gli endpoint NL in
   modalità normale; la GUI e l'estensione REAPER sono utilizzabili subito con VB-Audio/ASIO/WASAPI.
+
+## VB-Audio Matrix / VB-Cable integration (2026-12-21)
+
+- REA/Ghidra 12.2 su `VBAudioMatrix_x64.exe` (SHA-256 `07cfc043...`), `VBAudioMatrix.exe` (`45f7a5c9...`), `VBMatrixVAIO_ControlPanel.exe`, `VBMatrixVAIO_Setup_x64.exe`, `vbregsvr64.exe`, `VBANScreen.exe`, `VBCABLE_Setup_x64.exe`, `VBCABLE_ControlPanel.exe`; bundle in `reports/vbmatrix-re/rea-evidence.json` (260 record).
+- Il motore di routing e' dentro l'app Matrix, non in un binario separato. `FUN_1400aa500` (WinMain) inizializza l'app, chiama il parser `FUN_140068d20`, avvia il motore e crea la finestra `FUN_1400aa1c0`; il messaggio loop e' `GetMessageA`. Il driver VAIO `.sys` e' firmato Microsoft WHAC; i VASIO DLL sono shim ASIO; control panel/setup/regsvr/VBANScreen non sono il motore.
+- Flag non documentati trovati: `-h` (nasconde la finestra), `-m` (minimizzata), `-t` (tray). `-l"file.xml"` carica la configurazione; `-R` sulla seconda istanza riavvia il motore. L'app standard 1.0.2.6 mostra `About / Registration info...` all'avvio.
+- Test runtime: app avviata con config loopback VAIO1, finestra About chiusa e finestra principale nascosta; tono 1 kHz/1040 Hz instradato e catturato: PASS (RMS 0.0706, ampiezza 0.0992). Configurazione utente e registro ripristinati.
+- Implementati script `tools/vbmatrix/*.ps1` (start/stop/restart/status, setup ufficiale VB-Cable/VB-Matrix Coconut con RunOnce/quick setup) e menu NL Matrix (Strumenti, ID 8001-8005). Installer aggiornato a 16 endpoint NL; preset NL mix-minus corretti; aggiunti preset VBMatrix 8x8 Matrix/Mixer; packaging aggiornato.
+- Pending: Coconut 2.0.3.0 non e' installato sul host (presente standard 1.0.2.6); test 8 coppie e quick setup in VM; stabilizzare transiente delle catture dello script engine; rebuild UI/installer/RELEASE.

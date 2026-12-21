@@ -524,10 +524,10 @@ internal sealed class SetupWizard : Form
         pageWelcome = NewPage();
         AddRow(pageWelcome, NewTitle("Installa NL Audio Matrix", "Install NL Audio Matrix"));
 
-        var subtitle = BodyLabel("App, motore audio e driver virtuali NL Mic 1-4 / NL Return 1-4.",
+        var subtitle = BodyLabel("App, motore audio e driver virtuali NL Mic 1-8 / NL Return 1-8.",
                                 9.5f, MutedColor, FontStyle.Regular);
-        Bind(subtitle, "App, motore audio e driver virtuali NL Mic 1-4 / NL Return 1-4.",
-             "App, audio engine and NL Mic 1-4 / NL Return 1-4 virtual drivers.");
+        Bind(subtitle, "App, motore audio e driver virtuali NL Mic 1-8 / NL Return 1-8.",
+             "App, audio engine and NL Mic 1-8 / NL Return 1-8 virtual drivers.");
         AddRow(pageWelcome, subtitle);
 
         var card = NewCard();
@@ -1377,7 +1377,7 @@ internal sealed class SetupWizard : Form
                                 "Reboot pending: at the next sign-in an automatic check verifies driver, endpoints and application."));
             else
                 sb.AppendLine(T("Riavvio necessario: dopo il riavvio avvia di nuovo Setup (Ripara) per installare il driver e verificare gli 8 endpoint.",
-                                "Reboot required: after the restart run Setup again (Repair) to install the driver and verify the eight endpoints."));
+                                "Reboot required: after the restart run Setup again (Repair) to install the driver and verify the sixteen endpoints."));
         }
         sb.AppendLine();
         sb.AppendLine("Log: " + logPath);
@@ -1474,8 +1474,8 @@ internal sealed class SetupWizard : Form
         sb.AppendLine(T("Cosa installa", "What Setup installs"));
         sb.AppendLine(T("  • Applicazione (NLMatrixUI.exe), motore audio (NLMatrixRouter.exe) e driver virtuali",
                         "  • Application (NLMatrixUI.exe), audio engine (NLMatrixRouter.exe) and the virtual"));
-        sb.AppendLine(T("    NL Mic 1-4 e NL Return 1-4.",
-                        "    drivers NL Mic 1-4 and NL Return 1-4."));
+        sb.AppendLine(T("    NL Mic 1-8 e NL Return 1-8.",
+                        "    drivers NL Mic 1-8 and NL Return 1-8."));
         sb.AppendLine(T("  • Il setup è un unico file: non serve installare a mano certificati, file SYS o INF.",
                         "  • Setup is one file: no manual installation of certificates, SYS or INF files."));
         sb.AppendLine(T("  • Nessuna chiave privata di firma è inclusa nel pacchetto.",
@@ -1525,8 +1525,8 @@ internal sealed class SetupWizard : Form
                         "  If a reboot is needed, Setup warns and offers to restart immediately. At the next sign-in"));
         sb.AppendLine(T("  una verifica automatica (senza prompt di amministratore) controlla driver, dispositivo,",
                         "  an automatic check (no administrator prompt) verifies driver, device,"));
-        sb.AppendLine(T("  gli otto endpoint e l'avvio/arresto dell'applicazione.",
-                        "  the eight endpoints and application start/stop."));
+        sb.AppendLine(T("  i sedici endpoint e l'avvio/arresto dell'applicazione.",
+                        "  the sixteen endpoints and application start/stop."));
         sb.AppendLine();
         sb.AppendLine(T("Disinstallazione", "Uninstall"));
         sb.AppendLine(T("  Pannello di controllo → App → NL Audio Matrix → Disinstalla (o il Setup, voce «Disinstalla»).",

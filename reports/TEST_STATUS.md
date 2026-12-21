@@ -943,3 +943,14 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
   il driver non e' installato. Per il collaudo reale degli endpoint serve abilitare il test signing e
   installare il pacchetto driver nella VM (o su autorizzazione esplicita sull'host).
 
+
+## VB-Audio Matrix hidden engine (2026-12-21)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| Motore VB-Matrix nascosto, loopback VAIO1 | PASS | Host Windows, standard 1.0.2.6 | VBMatrix In/Out 1, app hidden | app 1.0.2.6 | Capture PASS: ch1 RMS 0.0706116, amp 0.0992431; ch2 RMS 0.0706048, amp 0.0991815 | `reports/vbmatrix-hidden-engine-test/run1/capture2.json` | Test con Coconut 8 coppie da fare |
+| Driver VAIO da solo (app chiusa) | FAIL atteso | Host | VBMatrix In/Out 1 | app chiusa | RMS 0; nessun routing | `reports/vbmatrix-loopback-test/run1/summary.json` | Il routing richiede il motore/app |
+| Script engine start/stop/restore | PASS | Host | standard 1.0.2.6 | script 2026-12-21 | start/stop OK; configurazione utente ripristinata (hash match); app nascosta | `reports/vbmatrix-hidden-engine-test/helper-test*`, `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\engine.log` | Catture con `startupTransient`/ampiezza ~0.05 (picco 0.100): stabilizzare |
+| Setup VB-Audio dry-run | PASS | Host | VB-Cable installato, Matrix standard installato, Coconut mancante | script 2026-12-21 | Rilevamento OK; pacchetti ufficiali scaricati e firma verificata; nessuna installazione/riavvio | `%LOCALAPPDATA%\NL Audio Matrix\VBMatrix\vb-setup.log`; `reports/vbmatrix-re/downloads/` | Test reale installazione/riavvio in VM |
+| Preset Mixer | PASS | Host CLI | export engine config | RELEASE/Mixer | `nl_endpoints_mixer` 4 sorgenti/4 dest/10 rotte; `vbmatrix_8x8_mixer` 9/8/64; exit 0 | `reports/vbmatrix-re/preset-validation/*.engine.json` | Validare Matrix GUI con Coconut |
+| Coconut 8 coppie | NON TESTATO | — | — | — | — | — | Installare Coconut 2.0.3.0 (riavvio) e verificare 8 VAIO + preset |
