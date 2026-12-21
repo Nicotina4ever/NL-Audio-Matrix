@@ -765,8 +765,8 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 - Split mono Focusrite su hardware reale: `Output 1` = -46.02 dB e `Output 2` = -58.06 dB,
   esattamente i due livelli inviati (12 dB di differenza), nessuna diafonia.
 - Build finale riconfigurata: `0.5.0-alpha 20261221-0212-9e368d4` (commit 9e368d4).
-- Mixer portable SHA256 4D0666E8D78345C9E54DCE0A7563A27BDCB25D7F42D02F1D37C59B720B1370A4;
-  Matrix+Mixer portable SHA256 871BEE7ECD5DAAB4E656ECCED3EB82EA38F3563A697CC543D8E7D38D68ABF9EA.
+- Mixer portable SHA256 8D4C000FAADD2CD7349DDA68A5F26D924673628DF150A6DFD691F3781AE693C9;
+  Matrix+Mixer portable SHA256 F6D3CCF7C0B7D918A8AD0244FDF894CC848E39D994F0ED6E84DBB21B38B1C29F.
 - Matrix selftest finale 103/103 + SKIP ReaRoute (il driver su questo host espone 4 canali); Mixer 11/11.
 
 - Loopback one-click nel Mixer: da una sorgente ASIO con pair omonimo viene creata l'uscita
@@ -780,4 +780,7 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 - Preset ReaRoute 4ch per Matrix e Mixer creati e validati (Telegram, WhatsApp, Chrome,
   mic Focusrite -> ReaRoute 1..4). Preset Mixer eseguito: motore sano, 8 nodi online,
   nessun errore ASIO, 48 kHz; le app erano in silenzio, il mic mostrava -89 dB di rumore.
+
+- Le portable includono ora i preset ReaRoute: Mixer/Presets/rearoute_4ch_mixer.json e
+  Matrix/Presets/rearoute_4ch_matrix.json; SHA256SUMS copre anche i file nei sottotacoli.
 

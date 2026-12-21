@@ -9,8 +9,8 @@ if(-not $SkipBuild){
 $package=Join-Path $workspace 'dist\NL-Audio-Matrix-and-Mixer-2026.11.17-portable'
 New-Item -ItemType Directory -Path $package -Force|Out-Null
 $variants=@(
-    @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe'},
-    @{folder='Mixer';binary='NL Audio Mixer.exe';source='app\build\NLMatrixMixer_artefacts\Release\NL Audio Mixer.exe'}
+    @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe';preset='rearoute_4ch_matrix.json'},
+    @{folder='Mixer';binary='NL Audio Mixer.exe';source='app\build\NLMatrixMixer_artefacts\Release\NL Audio Mixer.exe';preset='rearoute_4ch_mixer.json'}
 )
 foreach($variant in $variants){
     $target=Join-Path $package $variant.folder
@@ -18,6 +18,9 @@ foreach($variant in $variants){
     Copy-Item -LiteralPath (Join-Path $workspace $variant.source) -Destination (Join-Path $target $variant.binary) -Force
     Copy-Item -LiteralPath (Join-Path $workspace 'app\build\NLMatrixRouter_artefacts\Release\NLMatrixRouter.exe') -Destination (Join-Path $target 'NLMatrixRouter.exe') -Force
     Copy-Item -LiteralPath (Join-Path $workspace 'app\build\NLMatrixEndpointCheck.exe') -Destination (Join-Path $target 'NLMatrixEndpointCheck.exe') -Force
+    $presetDir=Join-Path $target 'Presets'
+    New-Item -ItemType Directory -Path $presetDir -Force|Out-Null
+    Copy-Item -LiteralPath (Join-Path $workspace ('app\profiles\'+$variant.preset)) -Destination (Join-Path $presetDir $variant.preset) -Force
 }
 $readme=@'
 NL Audio Matrix + NL Audio Mixer — sviluppo parallelo 17/11/2026

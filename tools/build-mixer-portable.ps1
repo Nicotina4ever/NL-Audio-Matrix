@@ -14,6 +14,9 @@ $artifacts = @(
     @{ source = 'app\build\NLMatrixRouter_artefacts\Release\NLMatrixRouter.exe'; name = 'NLMatrixRouter.exe' },
     @{ source = 'app\build\NLMatrixEndpointCheck.exe'; name = 'NLMatrixEndpointCheck.exe' }
 )
+$presetDir = Join-Path $package 'Presets'
+New-Item -ItemType Directory -Path $presetDir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $workspace 'app\profiles\rearoute_4ch_mixer.json') -Destination (Join-Path $presetDir 'rearoute_4ch_mixer.json') -Force
 foreach ($artifact in $artifacts) {
     Copy-Item -LiteralPath (Join-Path $workspace $artifact.source) -Destination (Join-Path $package $artifact.name) -Force
 }
@@ -79,12 +82,12 @@ $dirty = [bool](& git -C $workspace status --porcelain --untracked-files=normal)
         [ordered]@{ file = $_.name; sha256 = (Get-FileHash -LiteralPath (Join-Path $package $_.name) -Algorithm SHA256).Hash }
     })
 } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $package 'BUILD_INFO.json') -Encoding utf8
-$hashes = @(Get-ChildItem -LiteralPath $package -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
-    ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash, $_.Name })
+$hashes = @(Get-ChildItem -LiteralPath $package -File -Recurse | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
+    ForEach-Object { '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash, $_.FullName.Substring($package.Length + 1) })
 $hashes | Set-Content -LiteralPath (Join-Path $package 'SHA256SUMS.txt') -Encoding utf8
 # Versioned directory only; do not remove existing distributions or test assets.
 $zip = "$package.zip"
-Compress-Archive -LiteralPath @(Get-ChildItem -LiteralPath $package -File | Select-Object -ExpandProperty FullName) -DestinationPath $zip -Force
+Compress-Archive -LiteralPath @(Get-ChildItem -LiteralPath $package | Select-Object -ExpandProperty FullName) -DestinationPath $zip -Force
 Write-Output "Portable: $package"
 Write-Output "ZIP: $zip"
 Get-FileHash -LiteralPath $zip -Algorithm SHA256
