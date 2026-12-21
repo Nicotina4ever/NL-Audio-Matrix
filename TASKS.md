@@ -58,6 +58,7 @@ i rispettivi incrementi, non un'accettazione complessiva del prodotto.
 | M15 | Pacchetti/installer 8ch | DONE | Build 20261221-1749-ba64c5e; installer test-signed e portable Matrix/Mixer con driver 8 endpoint e preset 8ch |
 | M16 | Driver NL in modalità normale (senza test signing) | BLOCKED (firma Microsoft) | Test VM Windows 11: Code 52 CM_PROB_UNSIGNED_DRIVER, 0 endpoint; serve attestation/WHQL (EV cert + Partner Center) oppure endpoint firmati VB-Audio; installer attuale solo test signing |
 | M17 | Pulizia VM: solo ultime versioni NL | DONE (snapshot residuo) | Rimosse versioni 25/10, 28/10, 17/11 e copie NLMatrixLab; installata solo build 20261221-1749-ba64c5e (Matrix+Mixer, preset, scorciatoie); testsigning No; archivio in da_eliminare/vm-old-nl-20261221; snapshot pre-nl-driver-20261221 non eliminabile via vmrun |
+| M18 | Test GUI reale Matrix/Mixer e fix | DONE (build 20261221-2030-819b25e) | Fix sync editor dopo load profilo, dialog in Presets, stop senza deadlock, avviso nessun device, localizzazione, Quick Connect default Windows endpoint; Mixer selftest PASS; installer/portable rigenerati; VM aggiornata |
 
 Il backlog storico seguente resta valido dove non sostituito da un risultato
 piu' recente. Nessun test storico VM prova automaticamente il mixer 0.1.1.

@@ -1,5 +1,43 @@
 # TEST_STATUS — NL Audio Matrix
 
+## 2026-12-21 — Test GUI Matrix/Mixer e correzioni (build 20261221-2030-819b25e)
+
+- Test GUI reale in VM (sessione console, screenshot in `reports/gui-tests-20261221/`).
+- Matrix: dopo il caricamento di un profilo l'editor della sorgente/destinazione ora
+  mostra subito i dati corretti (prima restava sui campi ASIO di default finche' non
+  si cliccava la riga).
+- Matrix: `Carica profilo...` apre in `C:\NLMatrix\Presets` (prima in Documenti),
+  titolo localizzato `Carica profilo NLMatrix`; il salvataggio parte dal profilo
+  corrente e il nome profilo ha un tooltip con il nome completo.
+- Matrix: lo stop del motore non si blocca piu' quando il router non risponde:
+  il GUI lo termina dopo 1.5 s e chiude il reader solo dopo il kill. Verificato con
+  il profilo 8ch NL (tutti gli endpoint offline): start mostra l'avviso ambra
+  "Nessun dispositivo audio attivo: il motore e' in esecuzione senza device
+  (endpoint offline)" e chip "In esecuzione"; stop torna a "Fermo" /
+  "Router fermato".
+- Matrix: non viene piu' mostrato il falso formato verde
+  "richiesto 48000 Hz / 0 - attivo -1 Hz / -1 (non supportato)" quando nessun
+  device e' attivo; i device non aperti vengono ignorati e l'avviso e' mostrato una volta.
+- Localizzazione Matrix: `Inverti polarita'`, `Monitor solo destinazione`,
+  `Connessione rapida` (bottone/menu/dialog), chip `Fermo`/`In esecuzione`/`Avvio`/
+  `Arresto`/`Degradato`/`Errore`, titoli dei dialog profilo.
+- Matrix Quick Connect: il dialog `Connessione rapida` si apre; in modalita' standard
+  (nessun endpoint NL) parte su `Endpoint Windows (firmati)` invece di
+  `Endpoint NL (driver)` che richiede TESTSIGNING; mostra i campi render/capture Windows.
+- Mixer: `Carica profilo...` apre in `C:\NLMatrix\Mixer\Presets` (prima in
+  Documenti); il menu Profili e il wizard `Connessione alla piattaforma` funzionano;
+  stop motore pulito; preset 8ch caricato; `--ui-selftest` PASS.
+- Build finale `0.5.0-alpha 20261221-2030-819b25e` (commit `819b25e`), pacchetti
+  rigenerati: installer SHA256 `c67c2fdcb994a127333da3d23cbdbaea0c898d7be59c3619b5d49b5746bee6be`,
+  Matrix portable `0e674c39eb1cfa8c75f035d796fecd15467ecf69e251ea0c6da980f4341db6bf`,
+  Matrix+Mixer portable `42400B7A55040F60AD6AF46401E316573039E212678B08C48F77DCF27457D6B2`,
+  Mixer portable `3F64FF1AD2C7CB8213B8F5016EBA95C1340080BD5087633E3B51D24EDC4CA96E`.
+- VM aggiornata alla build finale in `C:\NLMatrix` e `C:\NLMatrix\Mixer`, preset
+  e scorciatoie; `testsigning No`, 0 endpoint NL; AppData di test ripulita; VM spenta.
+- Resta il limite noto: driver NL auto-firmato non caricabile in modalita' normale
+  (Code 52); per il driver NL serve firma Microsoft (attestation/WHQL).
+
+
 ## 2026-12-21 — Pulizia VM: solo build 20261221-1749-ba64c5e
 
 - Rimosse dalla VM le versioni vecchie: `C:\NLMatrix` (build 20261028-0113-7adcedb,

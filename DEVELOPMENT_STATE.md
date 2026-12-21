@@ -1036,3 +1036,16 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Da collaudare**: splitter e detach a video a DPI 125/150% (verificati per costruzione con unita' logiche e dai
   check di layout del selftest), larghezze dei pannelli non ricordate dopo il riavvio (scelta deliberata) e
   10 canali Apollo su hardware reale (A9/A13/A14 invariati).
+
+## Test GUI e correzioni — 2026-12-21
+
+- Test GUI reale in VM con screenshot (sessione console): Matrix e Mixer.
+- Matrix: sync immediato dell'editor sorgente/destinazione dopo load profilo;
+  dialog profili in `Presets` e titoli localizzati; stop motore senza deadlock
+  (kill del router dopo 1.5 s, join reader dopo il kill); avviso ambra quando il
+  motore gira senza device e niente falso formato `-1 Hz`; localizzazione
+  polarita'/Connessione rapida/chip stato; Quick Connect in modalita' standard
+  parte su Endpoint Windows firmati.
+- Mixer: dialog profili in `Presets`; selftest PASS; stop pulito; wizard piattaforma OK.
+- Build `20261221-2030-819b25e` (commit `819b25e`), installer e portable rigenerati;
+  VM aggiornata alla build finale e spenta. Evidenza: `reports/gui-tests-20261221/`.
