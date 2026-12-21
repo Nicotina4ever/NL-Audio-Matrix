@@ -974,3 +974,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | GUI Matrix preset VASIO-8 | PASS | Host | `vbmatrix_vasio8_matrix.json`, motore VASIO-8 | RELEASE build 20261221-2303-b39cdd6 | 8 sorgenti VASIO In, 8 destinazioni VASIO Out, 8 connessioni 1:1, motore VB-Matrix VASIO-8, 48000 Hz/512 | `reports/vbmatrix-host-vasio/gui/matrix-vasio8-snapshot.png` | Test visivo Mixer preset da fare |
 | VASIO-8 bridge in VM | BLOCCATO | VM Windows, Matrix standard 1.0.2.6 | VASIO-8 + 4 VAIO | RELEASE 98da0cb | Config corretta (VASIO8+VAIO1..4 online, 16 punti), About chiusa; router: `Could not open ASIO device: Device didn't start correctly` | `C:\NLMatrix\vm-forward-router.log` (guest) | Driver ASIO VM dopo reinstallazione/non attivazione; host PASS |
+
+## Mixer GUI e verifica registrazione VM (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| GUI Mixer `--ui-selftest` | PASS | Host | UI Mixer, snapshot | RELEASE 98da0cb | exit 0; 12/12 check true; snapshot 960x720; audioOpened=false | `reports/vbmatrix-host-vasio/mixer-selftest/ui-selftest.json`, `mixer-960.png` | Test visivo del solo preset VASIO8 nel Mixer da fare |
+| Registrazione ASIO/COM VASIO8 VM | PASS (verifica) | VM | `HKLM\SOFTWARE\ASIO\VB-Matrix VASIO-8` | — | CLSID `{33E151FF-AA05-4F03-8285-9444FB933638}`, InprocServer32 `vbmatrix_vasio8_driver64.dll` come host | `reports/vbmatrix-vm/check-vasio.ps1` | Il driver ASIO VM continua a rispondere `Device didn't start correctly` (stato driver/engine VB-Audio, non registrazione COM) |
