@@ -279,3 +279,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Coda VASIO corretta (2026-12-22)**: un blocco per chiamata all'indice del driver (niente ripetizioni); probe 187 callback/2 s e inputRms 0.177909; cattura CABLE Output 500 Hz 0.0363 (prima 0.0006). Da investigare il divario di ampiezza nella cattura esterna.
 - **Da fare**: VAIO/trasporto, rimozione driver NL, release.
+
+- **VAIO bloccato (2026-12-22)**: con configurazione registro completa (`VBMatrixVAIO`, `_SR`, `_LatencyN`, `_LoopBack`) il pair In→Out resta silenzioso (ampiezza 0). Il solo user-mode/WASAPI non può scrivere sull'endpoint di cattura VAIO; serve analisi kernel del trasporto o autorizzazione VB-Audio. VM ripristinata e spenta.
+- **Da fare**: rimozione driver NL, release e documenti; VAIO in attesa.
