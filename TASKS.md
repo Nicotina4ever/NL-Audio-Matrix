@@ -321,3 +321,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Installazione standard in VM (2026-12-22)**: installer driver-free eseguito elevato in VM con `--mode install /no-driver /silent /dir=C:\NLMatrixTest`: **EXITCODE=0**. Installati UI, router, setup, uninstaller, verify, licenze (nessuna cartella driver). `NLMatrixUI.exe --selftest` dall'installazione: **exit 0**. Disinstallazione `--mode uninstall /no-driver /silent`: cartella rimossa, nessuna voce ARP residua, nessun processo. VM arrestata.
 - **Da fare**: rate matching pull VASIO, VAIO in attesa, release note finali.
+
+- **Test diagnostici router (2026-12-22)**: `--clock-recovery-test` PASS (stall 30 ms, elapsed 634.702 vs expected 634.667, skipped 0); `--capture-recovery-test` PASS (9/9: identità canali, disconnect/reconnect, rate nativo, geometria ring, layout incompatibile, WASAPI render same-rate). Nessuna regressione dai cambi VASIO.
+- **Da fare**: rate matching pull VASIO, VAIO in attesa.
