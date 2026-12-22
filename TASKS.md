@@ -291,3 +291,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Note/guida release senza driver (2026-12-22)**: `build-release -NoDriver` genera RELEASE_NOTES e GUIDA-INSTALLAZIONE dedicate (installer standard, nessun test signing/Secure Boot, driver VB-Audio separati). RELEASE rigenerata: 35 file, SHA256 35/35 ok.
 - **Da fare**: test installazione standard con elevazione, VAIO in attesa.
+
+- **Installer standard senza driver (2026-12-22)**: `NLMatrixInstaller.cs` ora accetta un payload senza driver (validazione file driver solo se la cartella esiste, `payloadHasDriver`, modalità standard forzata, decisione diagnostica dedicata). Verifica VM elevata `--mode diagnose` con l'installer nuovo (hash guest 8744b4...): `Package driver:` vuoto, `Setup decision: standard mode (no driver payload) -> install application`; nessuna installazione eseguita. La VM aveva residui del vecchio driver NL, quindi il report resta NOT READY (exit 9) — su macchina pulita atteso READY.
+- **Da fare**: test installazione reale su macchina pulita, VAIO in attesa.

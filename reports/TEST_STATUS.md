@@ -1069,3 +1069,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Release senza driver NL | PASS (payload) | Host | installer standard | 20261222-1050-4dab9a5 | RELEASE 35 file, SHA256 35/35, driverSha256 vuoto, nessun NLMatrixAudio/sysvad/devcon; preset NL rimossi | `RELEASE/BUILD_INFO.json`, `RELEASE/SHA256SUMS.txt` | Test installazione standard con elevazione |
 
 | Note/guida release senza driver | PASS | Host | installer standard | 20261222-1050-4dab9a5 | Nessun riferimento a test signing/Secure Boot/NL Mic nel testo NoDriver; RELEASE 35 file 35/35 | `RELEASE/Documentazione/` | Installazione reale con elevazione |
+
+| Installer standard senza driver (diagnose) | PASS | VM, elevato | payload app-only | 20261222-1050-4dab9a5 | Payload accettato; `Package driver` vuoto; decisione `standard mode (no driver payload) -> install application`; nessuna modifica al sistema | `reports/vbmatrix-vm/diagnose4.txt` | VM con residui NL legacy: NOT READY; test install su macchina pulita da fare |

@@ -569,6 +569,8 @@ internal static class Installer
 
     private static string DescribeDecision(SetupDiagnosticsReport report, string payloadDriverVersion)
     {
+        if (string.IsNullOrEmpty(payloadDriverVersion))
+            return "standard mode (no driver payload) -> install application";
         string securitySuffix = report.Security != null && report.Security.Verdict == "blocked"
             ? " [driver blocked by the Windows security configuration: follow the guidance]"
             : "";
@@ -616,12 +618,15 @@ internal static class Installer
             var manifest = ValidatePayload(payloadRoot, log);
             string payloadVersion = ReadVersionValue(payloadRoot, "version");
             string payloadBuildId = ReadVersionValue(payloadRoot, "buildId");
-            string payloadDriverVersion = NlDrivers.ParseDriverVer(
-                Path.Combine(payloadRoot, "driver", NlConst.InfName));
-            if (payloadVersion.Length == 0 || payloadDriverVersion.Length == 0)
+            bool payloadHasDriver = Directory.Exists(Path.Combine(payloadRoot, "driver"));
+            string payloadDriverVersion = payloadHasDriver
+                ? NlDrivers.ParseDriverVer(Path.Combine(payloadRoot, "driver", NlConst.InfName))
+                : "";
+            if (payloadVersion.Length == 0 || (payloadHasDriver && payloadDriverVersion.Length == 0))
                 throw new SetupException(3, "The embedded payload is incomplete (VERSION.txt or driver INF DriverVer missing).");
             log.Info("Payload: app " + payloadVersion + " build " + payloadBuildId +
-                     ", driver " + NlText.DisplayVersion(payloadDriverVersion));
+                     (payloadHasDriver ? ", driver " + NlText.DisplayVersion(payloadDriverVersion)
+                                       : ", standard mode (no driver payload)"));
 
             // Decide the installation mode before any change, using read-only checks
             // only.  Standard Windows mode installs no kernel driver at all; driver
@@ -629,7 +634,7 @@ internal static class Installer
             // load in this boot (Windows test signing active).
             log.Step("Selecting the installation mode (read-only)");
             bool testSigningActive = NlDevices.IsTestSigningActive(log);
-            bool standardMode = options.NoDriver || !testSigningActive;
+            bool standardMode = options.NoDriver || !payloadHasDriver || !testSigningActive;
             if (!standardMode)
             {
                 // Requirement gate, read-only: if the test-signed driver cannot load in
@@ -1541,16 +1546,28 @@ internal static class Installer
                      Path.Combine("app", NlConst.UiExeName),
                      Path.Combine("app", NlConst.RouterExeName),
                      Path.Combine("app", NlConst.UninstallerExeName),
-                     Path.Combine("driver", NlConst.SysName),
-                     Path.Combine("driver", NlConst.InfName),
-                     Path.Combine("driver", NlConst.CatName),
-                     Path.Combine("driver", NlConst.CerName),
-                     Path.Combine("driver", NlConst.DevconName),
                      "VERSION.txt"
                  })
         {
             if (!File.Exists(Path.Combine(payloadRoot, relative)))
                 throw new SetupException(3, "The embedded payload is incomplete: missing " + relative);
+        }
+        // Driver files are optional: a standard-mode installer ships the
+        // application only and never touches a kernel driver.
+        if (Directory.Exists(Path.Combine(payloadRoot, "driver")))
+        {
+            foreach (var relative in new[]
+                     {
+                         Path.Combine("driver", NlConst.SysName),
+                         Path.Combine("driver", NlConst.InfName),
+                         Path.Combine("driver", NlConst.CatName),
+                         Path.Combine("driver", NlConst.CerName),
+                         Path.Combine("driver", NlConst.DevconName),
+                     })
+            {
+                if (!File.Exists(Path.Combine(payloadRoot, relative)))
+                    throw new SetupException(3, "The embedded payload is incomplete: missing " + relative);
+            }
         }
         return manifest;
     }
