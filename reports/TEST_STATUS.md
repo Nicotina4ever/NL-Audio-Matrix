@@ -1114,3 +1114,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VAIO router bridge | PASS | Host | router `vaio-in`/`vaio-out` + companion | app build locale | 1000/1040 Hz, amp 0.1236/0.1238, RMS 0.1244; test source 0.25 | `reports/vbmatrix-engine/tests/vaio-full-bridge2/` | Solo `vaio-out` isolato rumoroso; usare coppia In/Out |
 
 | UI/preset VAIO | PASS | Host | UI Matrix + router | app build locale | UI selftest OK; preset carica e connette VAIO In/Out + companion a 48000/512 | `app/profiles/vaio_allinone_matrix.json` | Test VM e release |
+
+| VM VAIO bridge | PASS parziale | VM | router `vaio-full-bridge.json` | build 20261222-1637 | 1001/1040 Hz, RMS 0.0877, amp 0.019; ring 7176 frame | `reports/vbmatrix-vm/vaio-vm-capture.json` | Gating/VM timing da migliorare |
+| Release VAIO/UI | PASS | Host | installer standard + portable | 20261222-1637-nogit (41a8ce4) | 36 file, SHA256 36/36; preset VAIO incluso; Matrix/Mixer selftest OK | `RELEASE/BUILD_INFO.json` | VM timing |
