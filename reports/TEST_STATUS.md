@@ -1127,3 +1127,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VM VAIO graphBuffer 1024 | FAIL | VM | `vaio-full-bridge-1024.json` | build 41a8ce4 | Cattura CABLE vuota | `reports/vbmatrix-vm/vaio-1024-capture.json` | VM timing/ring |
 
 | VM VAIO IOCTL size | FAIL | VM | IOCTL 0x22204c=1536 | build locale | Ring 7176; amp 0.0054/0.0020 RMS 0.0488 | `reports/vbmatrix-vm/vaio-vm-capture-size.json` | Rimosso dal codice |
+
+| VM endpoint VAIO bridge | PASS parziale | VM | `--verify-pair --vaio-bridge` | build locale | RMS 0.0698/0.0697, amp 0.066/0.094, 12 residuali; status FAIL | `reports/vbmatrix-vm/vaio-bridge-vm.json` | Ampiezza/phase VM |

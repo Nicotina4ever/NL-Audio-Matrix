@@ -365,3 +365,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VM VAIO graphBuffer 1024 (2026-12-22)**: test con `graphBuffer=1024` in VM: cattura CABLE vuota (canali null/0), quindi il buffer grafo non risolve il gating VM. Host resta 512/PASS.
 
 - **VM VAIO IOCTL size (2026-12-22)**: inviato IOCTL `0x22204c` con 1536 all'apertura: il ring resta 7176 frame e l'ampiezza peggiora (0.0054/0.0020, RMS 0.0488). Rimosso l'IOCTL dal codice; host invariato 0.1238.
+
+- **VM endpoint VAIO bridge (2026-12-22)**: `NLMatrixEndpointCheck --verify-pair --vaio-bridge` in VM: RMS 0.0698/0.0697 (pieno), ampiezza 0.066/0.094, 12 large prediction residuals, status FAIL (canale 1 amp < 0.08). Il driver/bridge VAIO funziona in VM; il gating del router è timing del grafo/capture source.
