@@ -7,6 +7,7 @@
 #include <iostream>
 #include <thread>
 #include <vector>
+#include <deque>
 
 int main()
 {
@@ -34,6 +35,8 @@ int main()
     double phase = 0.0;
     const double inc = 2.0 * pi * 1000.0 / config.sampleRate;
     auto next = std::chrono::steady_clock::now();
+    std::vector<float> captured;
+    captured.reserve (120000);
     for (int block = 0; block < 1400; ++block)
     {
         for (int i = 0; i < frames; ++i)
@@ -48,6 +51,7 @@ int main()
             outPtr[(size_t) ch] = out[(size_t) ch].data();
         }
         host.processBlock (inPtr.data(), outPtr.data(), channels, frames);
+        if (block >= 500 && captured.size() < 96000) captured.insert (captured.end(), out[0].begin(), out[0].end());
         if (block % 100 == 0)
         {
             double rms = 0.0;
@@ -58,6 +62,19 @@ int main()
         }
         next += std::chrono::microseconds (10667);
         std::this_thread::sleep_until (next);
+    }
+    {
+        const double hz = std::getenv ("VASIO_ANALYZE_HZ") ? std::atof (std::getenv ("VASIO_ANALYZE_HZ")) : 500.0;
+        const size_t count = captured.size();
+        double re = 0.0, im = 0.0, rms = 0.0;
+        for (size_t i = 0; i < count; ++i)
+        {
+            const double v = captured[captured.size() - count + i];
+            const double w = 2.0 * pi * hz * (double) i / config.sampleRate;
+            re += v * std::cos (w); im += v * std::sin (w); rms += v * v;
+        }
+        const double amp = 2.0 * std::sqrt (re * re + im * im) / (double) count;
+        std::cout << "analysisHz=" << hz << " amp=" << amp << " rms=" << std::sqrt (rms / (double) count) << " samples=" << count << std::endl;
     }
     host.stop ();
     std::cout << "DONE" << std::endl;

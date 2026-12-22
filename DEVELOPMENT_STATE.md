@@ -1142,3 +1142,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Installazione standard VM (2026-12-22)**: install silenzioso driver-free exit 0, app selftest exit 0, uninstall pulito (cartella/ARP/processi rimossi).
 
 - **FIFO push VASIO (2026-12-22)**: coda di 8 blocchi, ring del driver pieno; callback ≈94,5/s e RMS 0.177909. Cattura CABLE ~0.007 anche senza converter.
+
+- **VASIO coerente (2026-12-22)**: clock indipendente + FIFO/prefetch; cattura stereo 0.0998 amp, 0.07068 RMS. VAIO: flag LoopBack alloca buffer ma non collega In→Out (analisi kernel).

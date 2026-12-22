@@ -33,9 +33,12 @@ public:
     bool start (const Config& config, std::string& error);
     void stop();
     bool isRunning() const { return mapping != nullptr; }
+    bool hasBlock() const;
+    void kick (int frames);
     std::uint64_t getPulledBlocks() const { return pulledBlocks.load(); }
     std::uint64_t getEmptyPulls() const { return emptyPulls.load(); }
     std::uint64_t getPushedBlocks() const { return pushedBlocks.load(); }
+    std::uint64_t getPulledZeroBlocks() const { return pulledZeroBlocks.load(); }
     std::uint64_t getPushSkips() const { return pushSkips.load(); }
 
     // Called from the router graph thread (or a paced test thread).
@@ -62,7 +65,7 @@ private:
     int clientBlockBytes = 0;
     std::array<int, 16> pullIndices {};
     static constexpr int kPushFifoBlocks = 8;
-    std::atomic<std::uint64_t> pulledBlocks { 0 }, emptyPulls { 0 }, pushedBlocks { 0 }, pushSkips { 0 };
+    std::atomic<std::uint64_t> pulledBlocks { 0 }, emptyPulls { 0 }, pushedBlocks { 0 }, pushSkips { 0 }, pulledZeroBlocks { 0 };
     std::vector<std::vector<float>> pushFifo;
     std::vector<int> pushFifoRead, pushFifoWrite, pushFifoCount;
     int headerBytes = 0;

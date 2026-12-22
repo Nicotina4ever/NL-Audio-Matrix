@@ -5,6 +5,7 @@
 #include <cmath>
 #include <iostream>
 #include <cstring>
+#include <cstdlib>
 #if defined (_WIN32)
  #include <windows.h>
 #endif
@@ -58,6 +59,7 @@ struct ProbeCallback final : juce::AudioIODeviceCallback
     std::atomic<double> loopRms { 0.0 };
     double toneHz = 500.0;
     double phase = 0.0;
+    double tonePhases[8] {};
 
     void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
                                            int numInputChannels,
@@ -77,15 +79,26 @@ struct ProbeCallback final : juce::AudioIODeviceCallback
             }
             inputRms.store (std::sqrt (sum / numSamples));
         }
+        const bool echo = std::getenv ("PROBE_ECHO") != nullptr;
         for (int ch = 0; ch < numOutputChannels; ++ch)
             if (outputChannelData[ch] != nullptr)
-                std::fill (outputChannelData[ch], outputChannelData[ch] + numSamples, 0.0f);
-        if (numOutputChannels > 0 && outputChannelData[0] != nullptr)
-        {
-            for (int i = 0; i < numSamples; ++i)
             {
-                outputChannelData[0][i] = (float) (0.1 * std::sin (phase));
-                phase += 2.0 * 3.14159265358979323846 * toneHz / 48000.0;
+                if (echo && ch < numInputChannels && inputChannelData[ch] != nullptr)
+                    std::copy (inputChannelData[ch], inputChannelData[ch] + numSamples, outputChannelData[ch]);
+                else
+                    std::fill (outputChannelData[ch], outputChannelData[ch] + numSamples, 0.0f);
+            }
+        if (! echo && numOutputChannels > 0)
+        {
+            for (int ch = 0; ch < numOutputChannels && ch < 8; ++ch)
+            {
+                if (outputChannelData[ch] == nullptr) continue;
+                const double hz = toneHz + 40.0 * (double) ch;
+                for (int i = 0; i < numSamples; ++i)
+                {
+                    outputChannelData[ch][i] = (float) (0.1 * std::sin (tonePhases[ch]));
+                    tonePhases[ch] += 2.0 * 3.14159265358979323846 * hz / 48000.0;
+                }
             }
         }
         if (numInputChannels > 1 && inputChannelData[1] != nullptr && numSamples > 0)

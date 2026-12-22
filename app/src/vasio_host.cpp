@@ -97,6 +97,18 @@ bool VasioHost::start (const Config& config, std::string& error)
     h32[5] = outputRegion;     // +0x14 ASIO host -> engine region
     h32[6] = (std::int32_t) active.sampleRate; // +0x18
     h32[7] = active.bufferSize;               // +0x1c
+    // Publish the slot format before the client opens: the driver's callback
+    // thread validates state, rate and buffer on its first block.
+    for (int c = 0; c < active.clients; ++c)
+    {
+        auto* slot = mapping + kSlotBase + c * kSlotBytes;
+        asAtomic (slot, 0x64).store (0, std::memory_order_release);
+        for (int i = 0; i < kBuffers; ++i)
+        {
+            asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
+            asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
+        }
+    }
     return true;
 }
 
@@ -115,6 +127,37 @@ void VasioHost::stop()
     }
 }
 
+void VasioHost::kick (int frames)
+{
+    if (mapping == nullptr || frames <= 0) return;
+    frames = std::min (frames, active.bufferSize);
+    for (int c = 0; c < active.clients; ++c)
+    {
+        auto* slot = mapping + kSlotBase + c * kSlotBytes;
+        if (asAtomic (slot, kSlotOwner).load (std::memory_order_acquire) == 0) continue;
+        const int index = clampedIndex (slot, kSlotInIndex);
+        auto& flag = asAtomic (slot, kSlotInFlags + index * 4);
+        if (flag.load (std::memory_order_acquire) != 0) continue;
+        auto* dst = mapping + headerBytes + c * clientBlockBytes + index * kMaxBlockFrames * 4;
+        for (int ch = 0; ch < active.inputs; ++ch)
+            std::memset (dst + ch * kChannelStride, 0, (size_t) frames * sizeof (float));
+        flag.store (1, std::memory_order_release);
+    }
+}
+
+bool VasioHost::hasBlock() const
+{
+    if (mapping == nullptr) return false;
+    for (int c = 0; c < active.clients; ++c)
+    {
+        auto* slot = mapping + kSlotBase + c * kSlotBytes;
+        if (asAtomic (slot, kSlotOwner).load (std::memory_order_acquire) == 0) continue;
+        for (int b = 0; b < kBuffers; ++b)
+            if (asAtomic (slot, kSlotOutFlags + b * 4).load (std::memory_order_acquire) == 1) return true;
+    }
+    return false;
+}
+
 int VasioHost::getConnectedClients() const
 {
     if (mapping == nullptr) return 0;
@@ -130,7 +173,7 @@ int VasioHost::getConnectedClients() const
             asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
             asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
         }
-        if (asAtomic (slot, 0x60).load (std::memory_order_acquire) != 0) ++count;
+        if (asAtomic (slot, kSlotOwner).load (std::memory_order_acquire) != 0) ++count;
     }
     return count;
 }
@@ -159,6 +202,7 @@ bool VasioHost::pullBlock (float* const* hostToEngine, int channels, int frames)
             asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
             asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
         }
+        if (asAtomic (slot, kSlotOwner).load (std::memory_order_acquire) == 0) continue;
         // Consume one block in production order, tracked by our own index: the
         // driver sets a flag and then advances its index.
         for (int attempt = 0; attempt < kBuffers && ! pulled; ++attempt)
@@ -174,6 +218,12 @@ bool VasioHost::pullBlock (float* const* hostToEngine, int channels, int frames)
                                  (size_t) frames * sizeof (float));
             outFlag.store (0, std::memory_order_release);
             pullIndices[(size_t) c] = (index + 1) % kBuffers;
+            {
+                float peak = 0.0f;
+                if (hostToEngine[0] != nullptr)
+                    for (int i = 0; i < frames; ++i) peak = std::max (peak, std::abs (hostToEngine[0][i]));
+                if (peak < 1.0e-4f) ++pulledZeroBlocks;
+            }
             pulled = true;
         }
     }
@@ -196,9 +246,10 @@ void VasioHost::pushToHost (const float* const* engineToHost, int channels, int 
     for (int c = 0; c < active.clients; ++c)
     {
         auto* slot = mapping + kSlotBase + c * kSlotBytes;
-        // Keep a queue of graph blocks and mirror them into every free shared
-        // buffer: the driver polls, and a shallow queue makes it sleep and run
-        // below the graph rate.  The queue absorbs the jitter without repeats.
+        if (asAtomic (slot, kSlotOwner).load (std::memory_order_acquire) == 0) continue;
+        // Keep a queue of graph blocks and fill the shared buffers in the
+        // driver's read order, starting at its input read index. Filling 0..2
+        // regardless of that index rotates the blocks and destroys coherence.
         if (pushFifoCount[(size_t) c] < kPushFifoBlocks)
         {
             const int write = pushFifoWrite[(size_t) c];
@@ -219,8 +270,10 @@ void VasioHost::pushToHost (const float* const* engineToHost, int channels, int 
         {
             ++pushSkips;
         }
-        for (int buffer = 0; buffer < kBuffers; ++buffer)
+        const int startIndex = clampedIndex (slot, kSlotInIndex);
+        for (int offset = 0; offset < kBuffers; ++offset)
         {
+            const int buffer = (startIndex + offset) % kBuffers;
             auto& inFlag = asAtomic (slot, kSlotInFlags + buffer * 4);
             if (inFlag.load (std::memory_order_acquire) != 0) continue;
             if (pushFifoCount[(size_t) c] == 0) break;

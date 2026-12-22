@@ -22,7 +22,8 @@
       "name": "VASIO In 1",
       "type": "vasio-in",
       "channels": [
-        0
+        0,
+        1
       ],
       "enabled": true
     },
@@ -65,13 +66,20 @@
       "source": "asioIn1",
       "destination": "cableRender",
       "gainDb": 0,
-      "enabled": true
+      "enabled": true,
+      "channelMap": [
+        0,
+        1
+      ]
     },
     {
       "source": "cableCapture",
       "destination": "asioOut1",
       "gainDb": 0,
-      "enabled": true
+      "enabled": true,
+      "channelMap": [
+        0
+      ]
     }
   ]
 }
