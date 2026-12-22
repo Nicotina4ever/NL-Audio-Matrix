@@ -300,3 +300,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **UI variante VASIO (2026-12-22)**: menu Strumenti → Dispositivo VASIO (VASIO-8/64A/64B/128) e Canali VASIO attivi esteso a 2/4/8/16/32/64/128 (limitato alla variante). La scelta aggiorna `vasio` del profilo (inputs/outputs/mappingName) e `preferences.json`. Verifiche: build UI OK, `--selftest` exit 0, snapshot con profilo VASIO-64A OK (preferenze ripristinate).
 - **Da fare**: installazione reale su macchina pulita, VAIO in attesa, release finale.
+
+- **Coda pull VASIO (2026-12-22)**: pull a un blocco per chiamata (specchio del push); probe con durata configurabile. La cattura CABLE Output del tono VASIO resta ~0.01 (test diretto 0.25): residuo di coerenza/timing da approfondire.
+- **Da fare**: coerenza pull VASIO, installazione reale su macchina pulita, VAIO in attesa, release finale.

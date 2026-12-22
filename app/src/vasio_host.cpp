@@ -153,12 +153,15 @@ void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int fram
             asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
             asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
         }
-        for (int buffer = 0; buffer < kBuffers; ++buffer)
+        // One block per call, in the driver's read order, mirrored from the
+        // input side: consuming every ready buffer into the same destination
+        // would overwrite all but the last and chop the signal.
+        const int readIndex = clampedIndex(slot, kSlotOutIndex);
+        auto& outFlag = asAtomic (slot, kSlotOutFlags + readIndex * 4);
+        if (outFlag.load (std::memory_order_acquire) == 1)
         {
-            auto& outFlag = asAtomic (slot, kSlotOutFlags + buffer * 4);
-            if (outFlag.load (std::memory_order_acquire) != 1) continue;
             auto* src = mapping + headerBytes + c * clientBlockBytes + inputRegion
-                         + buffer * kMaxBlockFrames * 4;
+                         + readIndex * kMaxBlockFrames * 4;
             for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
                 if (hostToEngine[ch] != nullptr)
                     std::memcpy (hostToEngine[ch], src + ch * kChannelStride,

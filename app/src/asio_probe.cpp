@@ -139,7 +139,8 @@ int main (int argc, char** argv)
     {
         ProbeCallback callback;
         device->start (&callback);
-        juce::Thread::sleep (2000);
+        const int runSeconds = argc > 4 ? juce::jmax (1, juce::String (argv[4]).getIntValue()) : 2;
+        juce::Thread::sleep (runSeconds * 1000);
         device->stop();
         std::cout << "callbacks=" << callback.callbacks.load()
                   << " inputRms=" << callback.inputRms.load()

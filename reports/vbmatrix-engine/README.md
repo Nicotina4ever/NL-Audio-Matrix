@@ -96,3 +96,5 @@ Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodri
   - VASIO-64B `VBVASIOClientV2{C5B83477-205F-4f5e-92D6-43F994A54E36}`: 64/64, 48000/512, `inputRms=0.177909`;
   - VASIO-128 `VBVASIOClientV2{1727F366-E695-45c5-AEF3-441A3A4C5719}`: 128/128, 48000/512, `inputRms=0.177909`.
 - Il nome della file mapping è **case-sensitive**: usare esattamente la stringa del driver (es. `45c5`, `4f5e` minuscoli) altrimenti il driver crea una propria mappatura con i default del registro (44100/512, nessun audio).
+
+- **Coda pull VASIO (2026-12-22)**: `pullFromHost` consuma un solo buffer per chiamata all'indice di lettura del driver (come il push), invece di sovrascrivere la destinazione con tutti i buffer pronti. Aggiunto l'argomento durata al probe ASIO. La cattura CABLE Output di un tono proveniente da VASIO resta bassa (~0.01) mentre un tono test diretto del router viene catturato pieno (~0.25): il livello RMS VASIO è corretto, quindi il residuo è di coerenza/timing dei blocchi, da approfondire.
