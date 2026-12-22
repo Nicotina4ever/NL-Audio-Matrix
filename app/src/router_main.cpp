@@ -32,6 +32,7 @@
 #include "process_loopback.h"
 #include "nl_driver_client.h"
 #include "vasio_host.h"
+#include "vaio_bridge.h"
 #include "matrix_engine.h"
 #include "wasapi_render.h"
 #include "engine_tuning.h"
@@ -564,6 +565,7 @@ namespace
         bool markers = false;          // diagnostic latency markers in test source
         double markerIntervalSec = 1.0;
         std::vector<int> channels;
+        int vaioChannel = 1;
     };
 
     struct BusDef
@@ -591,6 +593,7 @@ namespace
         bool monitor = false;
         float gainDb = 0.0f;
         std::vector<int> channels;
+        int vaioChannel = 1;
         std::vector<juce::String> mixMinusSources;
     };
 
@@ -873,6 +876,8 @@ namespace
                 s.solo = (bool) prop (item, "solo");
                 s.muted = (bool) prop (item, "muted");
                 s.channels = channelProp (item);
+                s.vaioChannel = juce::jlimit (1, 8, (int) prop (item, "vaioChannel").toString().getIntValue());
+                if (s.vaioChannel <= 0) s.vaioChannel = 1;
                 const auto testLevel = prop (item, "level");
                 if (! testLevel.isVoid())
                     s.testLevel = juce::jlimit (0.0, 1.0, testLevel.toString().getDoubleValue());
@@ -907,7 +912,12 @@ namespace
                     error = "vasio-in source needs channels";
                     return false;
                 }
-                if ((s.type == "loopback" || s.type == "capture") && s.endpoint.isEmpty())
+                if (s.type == "vaio-in" && s.channels.empty())
+        {
+            error = "vaio-in source needs channels";
+            return false;
+        }
+        if ((s.type == "loopback" || s.type == "capture") && s.endpoint.isEmpty())
                 {
                     error = "loopback/capture source needs endpoint";
                     return false;
@@ -945,6 +955,8 @@ namespace
                 d.muted = (bool) prop (item, "muted");
                 d.solo = (bool) prop (item, "solo");
                 d.channels = channelProp (item);
+                d.vaioChannel = juce::jlimit (1, 8, (int) prop (item, "vaioChannel").toString().getIntValue());
+                if (d.vaioChannel <= 0) d.vaioChannel = 1;
                 if (auto* exclude = prop (item, "mixMinus").getArray())
                     for (const auto& value : *exclude)
                         d.mixMinusSources.push_back (value.toString());
@@ -972,7 +984,12 @@ namespace
                     error = "vasio-out destination needs channels";
                     return false;
                 }
-                if (d.type == "render" && d.endpoint.isEmpty())
+                if (d.type == "vaio-out" && d.channels.empty())
+        {
+            error = "vaio-out destination needs channels";
+            return false;
+        }
+        if (d.type == "render" && d.endpoint.isEmpty())
                 {
                     error = "render destination needs endpoint";
                     return false;
@@ -1301,6 +1318,7 @@ namespace
         std::unique_ptr<nlmatrix::MatrixRing> ring;
         std::unique_ptr<nlmatrix::MatrixRing> asioInputRing;
         std::unique_ptr<WasapiLoopbackCapture> loopback;
+        std::unique_ptr<VaioBridge> vaio;
         std::unique_ptr<ProcessLoopbackCapture> processCapture;
         std::thread processWatch;
         std::atomic<bool> processWatchStop { false };
@@ -1464,6 +1482,7 @@ namespace
         std::unique_ptr<nlmatrix::MatrixRateConverter> asioOutputConverter;
         std::atomic<double> matrixRate { 0.0 };
         std::unique_ptr<juce::AudioIODevice> renderDevice;
+        std::unique_ptr<VaioBridge> vaio;
         std::unique_ptr<RenderCallback> renderCallback;
         std::thread processWatch;
         std::atomic<bool> processWatchStop { false };
@@ -2166,6 +2185,20 @@ namespace
                                        s->buf[(size_t) ch].begin());
                     }
                 }
+                else if (s->def.type == "vaio-in")
+                {
+                    if (s->vaio != nullptr && s->vaio->isOpen())
+                    {
+                        for (int ch = 0; ch < s->channels && ch < 32; ++ch)
+                            s->readPtrs[(size_t) ch] = s->buf[(size_t) ch].data();
+                        s->vaio->read (s->readPtrs.data(), s->channels, n);
+                    }
+                    else
+                    {
+                        for (auto& channel : s->buf)
+                            std::fill (channel.begin(), channel.begin() + n, 0.0f);
+                    }
+                }
                 else if (s->def.type == "asio-in")
                 {
                     for (int ch = 0; ch < s->channels; ++ch)
@@ -2452,6 +2485,15 @@ namespace
                         if (vch >= 0 && vch < (int) vasioToHost.size())
                             std::copy (d->mix[(size_t) ch].begin(), d->mix[(size_t) ch].begin() + n,
                                        vasioToHost[(size_t) vch].begin());
+                    }
+                }
+                else if (d->def.type == "vaio-out")
+                {
+                    if (d->vaio != nullptr && d->vaio->isOpen())
+                    {
+                        for (int ch = 0; ch < d->channels && ch < 32; ++ch)
+                            d->writePtrs[(size_t) ch] = d->mix[(size_t) ch].data();
+                        d->vaio->write (d->writePtrs.data(), d->channels, n);
                     }
                 }
                 else
@@ -3003,7 +3045,7 @@ namespace
             rt->muted.store (def.muted);
             rt->livePan.store (def.pan);
             rt->livePolarity.store (def.polarity);
-            rt->channels = (def.type == "asio-in" || def.type == "vasio-in" || def.type == "test") ? juce::jmax (1, (int) def.channels.size()) : 2;
+            rt->channels = (def.type == "asio-in" || def.type == "vasio-in" || def.type == "vaio-in" || def.type == "test") ? juce::jmax (1, (int) def.channels.size()) : 2;
             rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
             if (extraAsioIds.count (def.deviceId) != 0)
                 rt->asioInputRing = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
@@ -3032,6 +3074,21 @@ namespace
             {
                 rt->sampleRate.store (asioRate, std::memory_order_release);
                 rt->online = true;
+            }
+            else if (def.type == "vaio-in")
+            {
+                rt->vaio = std::make_unique<VaioBridge>();
+                if (rt->vaio->openInput (def.vaioChannel))
+                {
+                    rt->sampleRate.store (asioRate, std::memory_order_release);
+                    rt->online = true;
+                    std::cout << "Source " << def.id << " VAIO In " << def.vaioChannel << " ring (" << rt->vaio->getChannels() << " ch, " << rt->vaio->getCapacity() << " frames)\n";
+                }
+                else
+                {
+                    rt->online = false;
+                    std::cerr << "Source " << def.id << " offline: VAIO In " << def.vaioChannel << " mapping failed\n";
+                }
             }
             else if (def.type == "asio-in")
             {
@@ -3366,7 +3423,7 @@ namespace
             rt->def = def;
             rt->targetGainDb.store (def.gainDb);
             rt->muted.store (def.muted);
-            rt->channels = (def.type == "asio-out" || def.type == "vasio-out" || def.type == "null") ? juce::jmax (1, (int) def.channels.size()) : 2;
+            rt->channels = (def.type == "asio-out" || def.type == "vasio-out" || def.type == "vaio-out" || def.type == "null") ? juce::jmax (1, (int) def.channels.size()) : 2;
             rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
             if (extraAsioIds.count (def.deviceId) != 0)
                 rt->asioOutputRing = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
@@ -3413,6 +3470,21 @@ namespace
             else if (def.type == "vasio-out")
             {
                 rt->online = true;
+            }
+            else if (def.type == "vaio-out")
+            {
+                rt->vaio = std::make_unique<VaioBridge>();
+                if (rt->vaio->openOutput (def.vaioChannel))
+                {
+                    rt->sampleRate.store (asioRate, std::memory_order_release);
+                    rt->online = true;
+                    std::cout << "Destination " << def.id << " VAIO Out " << def.vaioChannel << " ring (" << rt->vaio->getChannels() << " ch, " << rt->vaio->getCapacity() << " frames)\n";
+                }
+                else
+                {
+                    rt->online = false;
+                    std::cerr << "Destination " << def.id << " offline: VAIO Out " << def.vaioChannel << " mapping failed\n";
+                }
             }
             else if (def.type == "render")
             {

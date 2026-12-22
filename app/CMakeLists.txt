@@ -69,7 +69,7 @@ nlmatrix_console_app(NLMatrixBridge src/bridge_main.cpp src/wasapi_loopback.cpp)
 nlmatrix_console_app(NLMatrixAsioProbe src/asio_probe.cpp)
 add_executable(NLMatrixVasioHostTest src/vasio_host.cpp src/vasio_host_test.cpp)
 target_include_directories(NLMatrixVasioHostTest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-nlmatrix_console_app(NLMatrixRouter src/router_main.cpp src/wasapi_loopback.cpp src/process_loopback.cpp src/nl_driver_client.cpp src/vasio_host.cpp)
+nlmatrix_console_app(NLMatrixRouter src/router_main.cpp src/wasapi_loopback.cpp src/process_loopback.cpp src/nl_driver_client.cpp src/vasio_host.cpp src/vaio_bridge.cpp)
 
 target_include_directories(NLMatrixRouter PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../driver)
 set_property(TARGET NLMatrixRouter PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded")
@@ -183,7 +183,7 @@ target_link_libraries(NLMatrixMixer PRIVATE
 
 if(WIN32)
     target_link_libraries(NLMatrixBridge PRIVATE ole32 propsys)
-    target_link_libraries(NLMatrixRouter PRIVATE ole32 propsys mmdevapi)
+    target_link_libraries(NLMatrixRouter PRIVATE ole32 propsys mmdevapi setupapi)
     target_link_libraries(NLMatrixUI PRIVATE ole32 propsys mmdevapi)
     target_link_libraries(NLMatrixMixer PRIVATE ole32 propsys)
 endif()

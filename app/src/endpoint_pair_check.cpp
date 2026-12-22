@@ -8,11 +8,15 @@
 #include <functiondiscoverykeys_devpkey.h>
 #include <ks.h>
 #include <ksmedia.h>
+#include <setupapi.h>
+#include <cwctype>
+#pragma comment(lib, "setupapi.lib")
 #include <wrl/client.h>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <iomanip>
 #include <iostream>
@@ -442,6 +446,141 @@ bool observeCapture(const Endpoint& endpoint, double seconds, double baseFrequen
     return pass;
 }
 
+
+// Experimental VAIO bridge: maps the driver's second ring buffer through the
+// custom KS IOCTLs and copies render frames to capture frames in user mode.
+struct VaioBridge
+{
+    HANDLE renderHandle = INVALID_HANDLE_VALUE, captureHandle = INVALID_HANDLE_VALUE;
+    unsigned char* renderRing = nullptr;
+    unsigned char* captureRing = nullptr;
+    bool active = false;
+
+    static std::wstring lower (std::wstring s)
+    {
+        for (auto& c : s) c = (wchar_t) std::towlower (c);
+        return s;
+    }
+
+    static int channelFromName (const std::wstring& name, const std::wstring& kind)
+    {
+        const auto low = lower (name);
+        const auto prefix = L"vbmatrix " + lower (kind) + L" ";
+        const auto pos = low.find (prefix);
+        if (pos == std::wstring::npos) return 0;
+        size_t i = pos + prefix.size();
+        int value = 0;
+        while (i < low.size() && low[i] >= L'0' && low[i] <= L'9') { value = value * 10 + (int)(low[i] - L'0'); ++i; }
+        return value;
+    }
+
+    static std::wstring findWavePath (const std::wstring& name, bool render)
+    {
+        const int channel = channelFromName (name, render ? L"In" : L"Out");
+        if (channel <= 0) return {};
+        const std::wstring needle = L"vbmatrixvaio2022_" + std::wstring (render ? L"in" : L"out")
+                                 + std::to_wstring (channel) + L"_wave_";
+        static const GUID kAudioClass = { 0x6994ad04, 0x93ef, 0x11d0, { 0xa3, 0xcc, 0x00, 0xa0, 0xc9, 0x22, 0x31, 0x96 } };
+        HDEVINFO info = SetupDiGetClassDevsW (&kAudioClass, nullptr, nullptr, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE);
+        if (info == INVALID_HANDLE_VALUE) return {};
+        std::wstring result;
+        for (DWORD index = 0; ; ++index)
+        {
+            SP_DEVICE_INTERFACE_DATA data {}; data.cbSize = sizeof (data);
+            if (! SetupDiEnumDeviceInterfaces (info, nullptr, &kAudioClass, index, &data)) break;
+            DWORD needed = 0;
+            SetupDiGetDeviceInterfaceDetailW (info, &data, nullptr, 0, &needed, nullptr);
+            if (needed == 0) continue;
+            std::vector<unsigned char> storage (needed);
+            auto* detail = reinterpret_cast<SP_DEVICE_INTERFACE_DETAIL_DATA_W*> (storage.data());
+            detail->cbSize = sizeof (SP_DEVICE_INTERFACE_DETAIL_DATA_W);
+            if (! SetupDiGetDeviceInterfaceDetailW (info, &data, detail, needed, &needed, nullptr)) continue;
+            std::wstring path = detail->DevicePath;
+            if (lower (path).find (needle) != std::wstring::npos) { result = path; break; }
+        }
+        SetupDiDestroyDeviceInfoList (info);
+        return result;
+    }
+
+    static bool ioctl (HANDLE h, DWORD code, const std::vector<unsigned char>& in, std::vector<unsigned char>& out)
+    {
+        DWORD returned = 0;
+        return DeviceIoControl (h, code, const_cast<unsigned char*> (in.data()), (DWORD) in.size(),
+                                out.data(), (DWORD) out.size(), &returned, nullptr) != 0;
+    }
+
+    bool open (const std::wstring& renderName, const std::wstring& captureName)
+    {
+        const auto renderPath = findWavePath (renderName, true);
+        const auto capturePath = findWavePath (captureName, false);
+        if (renderPath.empty() || capturePath.empty()) return false;
+        renderHandle = CreateFileW (renderPath.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                    nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        captureHandle = CreateFileW (capturePath.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                     nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (renderHandle == INVALID_HANDLE_VALUE || captureHandle == INVALID_HANDLE_VALUE) return false;
+        std::vector<unsigned char> in16 (16, 0), out4 (4, 0);
+        *(unsigned int*) in16.data() = 1;
+        if (! ioctl (renderHandle, 0x222010, in16, out4) || ! ioctl (captureHandle, 0x222010, in16, out4)) return false;
+        auto map = [this] (HANDLE h, unsigned char*& ring, size_t offset) -> bool
+        {
+            std::vector<unsigned char> mapIn (16, 0), mapOut (64, 0);
+            *(unsigned long long*) mapIn.data() = (1ULL << 32) | 0ULL;
+            if (! ioctl (h, 0x222054, mapIn, mapOut)) return false;
+            ring = reinterpret_cast<unsigned char*> (*(unsigned long long*) (mapOut.data() + offset));
+            return ring != nullptr;
+        };
+        // Buffer 1 is the render ring the engine reads; buffer 2 is the capture
+        // ring the engine writes. Both are mapped by IOCTL 0x222054.
+        if (! map (renderHandle, renderRing, 0) || ! map (captureHandle, captureRing, 8)) return false;
+        active = true;
+        return true;
+    }
+
+    void pump()
+    {
+        if (! active || renderRing == nullptr || captureRing == nullptr) return;
+        auto* rh = reinterpret_cast<volatile int*> (renderRing);
+        auto* ch = reinterpret_cast<volatile int*> (captureRing);
+        const int rOff = rh[2], rCh = rh[4], rCap = rh[5];
+        const int cOff = ch[2], cCh = ch[4], cCap = ch[5];
+        if (rCh <= 0 || rCap <= 0 || cCh <= 0 || cCap <= 0) return;
+        int rW = rh[6], rR = rh[7], cW = ch[6], cR = ch[7];
+        int avail = rW - rR; if (avail < 0) avail += rCap;
+        int used = cW - cR; if (used < 0) used += cCap;
+        int space = cCap - used; if (space < 0) space = 0;
+        const int n = std::min (avail, space);
+        if (n <= 0) return;
+        const int channels = std::min (rCh, cCh);
+        const float* rData = reinterpret_cast<const float*> (renderRing + rOff);
+        float* cData = reinterpret_cast<float*> (captureRing + cOff);
+        for (int i = 0; i < n; ++i)
+        {
+            const int rf = (rR + i) % rCap;
+            const int cf = (cW + i) % cCap;
+            std::memcpy (cData + (size_t) cf * (size_t) cCh, rData + (size_t) rf * (size_t) rCh,
+                         (size_t) channels * sizeof (float));
+        }
+        rh[7] = (rR + n) % rCap;
+        ch[6] = (cW + n) % cCap;
+        MemoryBarrier();
+    }
+
+    ~VaioBridge()
+    {
+        if (renderHandle != INVALID_HANDLE_VALUE || captureHandle != INVALID_HANDLE_VALUE)
+        {
+            std::vector<unsigned char> in16 (16, 0), out4 (4, 0);
+            if (renderHandle != INVALID_HANDLE_VALUE) { ioctl (renderHandle, 0x222054, in16, out4); ioctl (renderHandle, 0x222010, in16, out4); }
+            if (captureHandle != INVALID_HANDLE_VALUE) { ioctl (captureHandle, 0x222054, in16, out4); ioctl (captureHandle, 0x222010, in16, out4); }
+        }
+        if (renderHandle != INVALID_HANDLE_VALUE) CloseHandle (renderHandle);
+        if (captureHandle != INVALID_HANDLE_VALUE) CloseHandle (captureHandle);
+    }
+};
+
+bool gVaioBridge = false;
+
 bool verify(const Endpoint& render, const Endpoint& capture, double seconds, bool allowActive,
             double baseFrequency, double frequencyStep, double settleMs)
 {
@@ -456,6 +595,9 @@ bool verify(const Endpoint& render, const Endpoint& capture, double seconds, boo
     const Format out(renderRaw.get()), in(captureRaw.get());
     if (!out.supported || !in.supported) throw std::runtime_error("Unsupported endpoint PCM/float mix format");
     if (out.channels != in.channels) throw std::runtime_error("Pair channel counts differ; all-channel identity test requires equal negotiated mix channel counts");
+    VaioBridge bridge;
+    if (gVaioBridge && ! bridge.open (render.name, capture.name))
+        throw std::runtime_error("VAIO bridge mapping failed (driver IOCTL or KS interface unavailable)");
     // Bound post-capture analysis independently of the audio RAM allowance.
     const size_t analysisFrameLimit = std::min<size_t>((size_t)in.rate * 2,
         120000000ull / ((uint64_t)in.channels * (in.channels + 17)));
@@ -508,6 +650,7 @@ bool verify(const Endpoint& render, const Endpoint& capture, double seconds, boo
     bool wroteTone = false;
     while (std::chrono::steady_clock::now() < deadline)
     {
+        bridge.pump();
         UINT32 next = 0;
         check(reader->GetNextPacketSize(&next), "GetNextPacketSize");
         while (next)
@@ -553,6 +696,7 @@ bool verify(const Endpoint& render, const Endpoint& capture, double seconds, boo
                 }
                 check(writer->ReleaseBuffer(available, 0), "Release render buffer");
                 rendered += available;
+                bridge.pump();
             }
         }
         else
@@ -752,10 +896,11 @@ int wmain(int argc, wchar_t** argv)
                 else if (argument != L"--settle-ms") verifyFrequencyOptionsOnly = false;
             }
             else if (argument == L"--allow-active") allowActive = true;
+            else if (argument == L"--vaio-bridge") gVaioBridge = true;
             else if (argument == L"--help" || argument == L"-h")
             {
                 std::cout << "NLMatrixEndpointCheck --list | --probe [--endpoint <exact name or ID>]\n"
-                    "NLMatrixEndpointCheck --verify-pair --render <exact name or ID> --capture <exact name or ID> [--seconds 1..30] [--base-frequency Hz --frequency-step Hz] [--settle-ms 1000] [--allow-active]\n"
+                    "NLMatrixEndpointCheck --verify-pair --render <exact name or ID> --capture <exact name or ID> [--seconds 1..30] [--base-frequency Hz --frequency-step Hz] [--settle-ms 1000] [--allow-active] [--vaio-bridge]\n"
                     "NLMatrixEndpointCheck --observe-capture --capture <exact name or ID> [--seconds 1..30] [--base-frequency 1000] [--frequency-step 40] [--expect-level 0.25] [--settle-ms 250] [--additional-base-frequency Hz]\n"
                     "Probe never starts audio. Pair verification writes -20 dBFS channel-specific tones; samples remain in RAM (256 MiB maximum).\n";
                 return 0;

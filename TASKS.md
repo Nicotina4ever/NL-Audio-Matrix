@@ -345,3 +345,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VAIO**: analisi kernel: `VBMatrixVAIO_LoopBack` alloca terzo buffer e flag 4, nessun copy path verso capture senza motore/PortCls. Resta bloccato.
 
 - **VAIO test loopback WASAPI (2026-12-22)**: router con loopback su `VBMatrix In 1` + render `VBMatrix In 1` -> CABLE: `vaioLoop` RMS 0, cattura silenziosa. Conferma che senza motore/stream PortCls VAIO non è utilizzabile; VM ripulita e spenta.
+
+- **VAIO bridge IOCTL (2026-12-22)**: scoperti IOCTL `0x222010`/`0x222054`/`0x222058` e path KS wave; `--vaio-bridge` su `NLMatrixEndpointCheck`: PASS_WITH_STARTUP_TRANSIENTS (amp 0.1, crosstalk <-140 dB). Router: tipi `vaio-in`/`vaio-out`, bridge completo 1000/1040 Hz amp 0.1236/0.1238 RMS 0.1244. Il solo `vaio-out` non basta: serve la coppia In/Out.
+- **Da fare**: UI VAIO, companion automatici, VM test, release.

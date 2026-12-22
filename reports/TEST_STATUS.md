@@ -1109,3 +1109,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Release finale VASIO coerente | PASS | Host | installer standard + portable | 20261222-1050-4dab9a5 (7f7be8f, clean) | 35 file, SHA256 35/35, Matrix selftest OK, Mixer selftest PASS; preset all-in-one stereo | `RELEASE/BUILD_INFO.json` | VAIO |
 
 | VAIO loopback WASAPI | FAIL | VM | router + loopback `VBMatrix In 1` | app build locale | `vaioLoop` RMS 0; CABLE capture silenziosa | `reports/vbmatrix-vm/vaio-loop-capture.json` | Serve motore/PortCls |
+
+| VAIO bridge IOCTL | PASS | Host | `NLMatrixEndpointCheck --vaio-bridge` | app build locale | PASS_WITH_STARTUP_TRANSIENTS; amp 0.1000; crosstalk <-140 dB | stdout / `reports/vbmatrix-engine/tests/` | UI e companion automatici |
+| VAIO router bridge | PASS | Host | router `vaio-in`/`vaio-out` + companion | app build locale | 1000/1040 Hz, amp 0.1236/0.1238, RMS 0.1244; test source 0.25 | `reports/vbmatrix-engine/tests/vaio-full-bridge2/` | Solo `vaio-out` isolato rumoroso; usare coppia In/Out |
