@@ -1086,3 +1086,7 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | SRC pull VASIO | PASS (parziale) | Host | VasioHost pullBlock + MatrixRing + converter | app build locale | asioIn1 RMS 0.1; pulled 410 / empty 871 su ~9 s; CABLE 500 Hz amp ~0.0136 | `reports/vbmatrix-engine/tests/allinone-src/` | Rate reale VASIO < rate grafo; clock/misura da fare |
 
 | Contatori VASIO push/pull | DIAGNOSTICA | Host | VasioHost | app build locale | pulled=474, pushed=478, skips=3582, callbacks=1015; driver più lento del grafo; stima adattiva annullata | `reports/vbmatrix-engine/tests/measured-rate2/` | Serve clock VASIO/pacing |
+
+## Release finale (2026-12-22)
+
+| Release driver-free finale | PASS | Host | installer standard + portable | 20261222-1050-4dab9a5 (58f291f) | 35 file, SHA256 35/35, driverSha256 vuoto, nessun driver; Matrix selftest OK; Mixer selftest PASS | `RELEASE/`, `reports/vbmatrix-engine/tests/mixer-final-selftest.json` | Rate pull VASIO, VAIO, installazione reale |

@@ -315,3 +315,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Contatori VASIO (2026-12-22)**: push/pull misurati (pulled 474, pushed 478, skips 3582 su ~10 s); il driver è più lento del grafo. Stima adattiva del rate instabile, annullata; resta il converter nominale.
 - **Da fare**: clock VASIO o pacing del grafo sul driver, installazione reale, VAIO in attesa, release finale.
+
+- **Release finale driver-free (2026-12-22)**: build `20261222-1050-4dab9a5`, commit `58f291f`, 35 file, `SHA256SUMS` 35/35, `driverSha256` vuoto, nessun file driver. Selftest Matrix OK, selftest Mixer PASS (12/12).
+- **Limiti noti**: rate matching del pull VASIO, VAIO bloccato, installazione reale su macchina pulita da provare.
