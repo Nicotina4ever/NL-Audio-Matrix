@@ -9,7 +9,7 @@ if(-not $SkipBuild){
 $package=Join-Path $workspace 'dist\NL-Audio-Matrix-and-Mixer-2026.11.17-portable'
 New-Item -ItemType Directory -Path $package -Force|Out-Null
 $variants=@(
-    @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe';presets=@('rearoute_4ch_matrix.json','nl_endpoints_matrix.json','nl_endpoints_8ch_matrix.json','vbmatrix_vasio8_matrix.json')},
+    @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe';presets=@('rearoute_4ch_matrix.json','nl_endpoints_matrix.json','nl_endpoints_8ch_matrix.json','vbmatrix_vasio8_matrix.json','nl_allinone_matrix.json')},
     @{folder='Mixer';binary='NL Audio Mixer.exe';source='app\build\NLMatrixMixer_artefacts\Release\NL Audio Mixer.exe';presets=@('rearoute_4ch_mixer.json','nl_endpoints_mixer.json','nl_endpoints_8ch_mixer.json','vbmatrix_vasio8_mixer.json')}
 )
 foreach($variant in $variants){

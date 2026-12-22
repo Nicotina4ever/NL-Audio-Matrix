@@ -1,0 +1,77 @@
+{
+  "name": "All-in-one VASIO + VB-Cable",
+  "version": 3,
+  "graphClock": "independent",
+  "graphSampleRate": 48000,
+  "graphBuffer": 512,
+  "vasio": {
+    "inputs": 8,
+    "outputs": 8,
+    "sampleRate": 48000,
+    "bufferSize": 512,
+    "clients": 4
+  },
+  "engine": {
+    "bufferMode": "safe"
+  },
+  "devices": [],
+  "buses": [],
+  "sources": [
+    {
+      "id": "asioIn1",
+      "name": "VASIO In 1",
+      "type": "vasio-in",
+      "channels": [
+        0
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cableCapture",
+      "name": "CABLE Output",
+      "type": "loopback",
+      "endpoint": "CABLE Input (VB-Audio Virtual Cable)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "asioOut1",
+      "name": "VASIO Out 1",
+      "type": "vasio-out",
+      "channels": [
+        0
+      ],
+      "enabled": true
+    },
+    {
+      "id": "cableRender",
+      "name": "CABLE Input",
+      "type": "render",
+      "endpoint": "CABLE Input (VB-Audio Virtual Cable)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    }
+  ],
+  "routes": [
+    {
+      "source": "asioIn1",
+      "destination": "cableRender",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "cableCapture",
+      "destination": "asioOut1",
+      "gainDb": 0,
+      "enabled": true
+    }
+  ]
+}

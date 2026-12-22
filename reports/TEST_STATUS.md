@@ -1057,3 +1057,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VAIO loopback VM (flag registro) | FAIL | VM | `VBMatrixVAIO_LoopBack=1` | RELEASE 1e75325 | 182400 frame catturati, ampiezza 0; pair FAIL dopo riavvio VM | `reports/vbmatrix-vm/vaio-loop-result2.json` | Serve analisi FUN_140004538/trasporto kernel |
 
 | Modularità canali VASIO | PASS | Host | UI Matrix, VASIO-8 | app build locale | Impostazione 2/4/6/8 persistita; combo e picker limitati ai canali attivi; `--selftest` exit 0 | `app/src/ui_main.cpp` | Verifica visiva del menu |
+
+| All-in-one VASIO + VB-Cable | PASS parziale | Host | VASIOHost + VB-Cable | app build locale | Probe inputRms 0.0711668; telemetria asioIn1/cableRender/cableCapture/asioOut1 ≈ 0.1; pair CABLE diretto amp 0.098 | `reports/vbmatrix-engine/tests/allinone/` | Observe-capture su CABLE Output basso (0.0006) da investigare |

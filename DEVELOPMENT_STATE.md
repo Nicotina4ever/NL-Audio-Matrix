@@ -1110,3 +1110,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **VAIO VM (2026-12-22)**: il flag `VBMatrixVAIO_LoopBack=1` da solo non collega In→Out (pair FAIL, 0 ampiezza). Necessaria analisi del percorso kernel; VM ripristinata e spenta.
 
 - **Modularità canali VASIO (2026-12-22)**: `vasioActiveChannels` (2/4/6/8) in preferences, menu dedicato, combo endpoint e channel picker limitati; selftest UI exit 0.
+
+- **All-in-one VASIO + VB-Cable (2026-12-22)**: preset `nl_allinone_matrix.json`; catena VASIO↔router↔CABLE Input verificata (probe inputRms 0.0712, nodi 0.1), pair CABLE diretto con audio (0.098). Aperto il divario della cattura CABLE Output via `--observe-capture`.
