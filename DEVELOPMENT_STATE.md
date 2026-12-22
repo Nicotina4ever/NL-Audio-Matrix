@@ -1118,3 +1118,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **VAIO (2026-12-22)**: configurazione registro completa + reset VM non abilita In→Out (ampiezza 0). Bloccato senza analisi kernel o autorizzazione VB-Audio; VM ripristinata.
 
 - **VASIO multi-variante (2026-12-22)**: mapping name configurabile; VASIO-8/64A/64B/128 verificati a 48k/512 con RMS 0.177909. Case-sensitive.
+
+- **Release senza driver NL (2026-12-22)**: `build-release.ps1 -NoDriver` produce installer standard senza payload driver; `assemble-release.ps1` accetta `Setup.exe`; preset `nl_endpoints_*` rimossi. RELEASE 35 file verificati, `driverSha256` vuoto. Test di installazione reale da fare con elevazione.

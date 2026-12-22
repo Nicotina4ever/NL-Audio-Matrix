@@ -285,3 +285,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **VASIO multi-variante (2026-12-22)**: `VasioHost` parametrico sul nome mapping; verificate VASIO-8 (8), VASIO-64A (64), VASIO-64B (64), VASIO-128 (128) a 48000/512 con `inputRms=0.177909` e callback attive. Nome mapping case-sensitive.
 - **Da fare**: rimozione driver NL, VAIO in attesa, release e documenti.
+
+- **Release senza driver NL (2026-12-22)**: aggiunto `-NoDriver` a `tools/build-release.ps1` (payload e BUILD_INFO senza driver, installer `Setup.exe` standard), `assemble-release.ps1` accetta `Setup.exe`, rimossi i preset `nl_endpoints_*` da profili e packaging. RELEASE: 35 file, `SHA256SUMS` 35/35 ok, `driverSha256` vuoto, nessun file NLMatrixAudio/sysvad/devcon. Installer standard non eseguito (richiede elevazione); payload verificato in staging.
+- **Da fare**: test installazione standard, VAIO in attesa, release notes.

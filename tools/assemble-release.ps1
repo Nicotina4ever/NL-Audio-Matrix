@@ -19,7 +19,7 @@ if ((Split-Path -Leaf $ReleaseDir) -ne 'RELEASE') {
 
 $versionDir = Get-ChildItem -LiteralPath $BuildDir -Directory | Where-Object {
     (Test-Path -LiteralPath (Join-Path $_.FullName 'BUILD_INFO.json')) -and
-    (@(Get-ChildItem -LiteralPath $_.FullName -Filter 'NL-Audio-Matrix-*-Setup-test-signed.exe' -File).Count -gt 0)
+    (@(Get-ChildItem -LiteralPath $_.FullName -Filter 'NL-Audio-Matrix-*-Setup*.exe' -File).Count -gt 0)
 } | Select-Object -First 1
 if ($null -eq $versionDir) { throw "Nessuna cartella versione con BUILD_INFO.json e installer in $BuildDir" }
 
@@ -29,7 +29,8 @@ $parallelDir = Get-ChildItem -LiteralPath $BuildDir -Directory | Where-Object {
 } | Select-Object -First 1
 if ($null -eq $parallelDir) { throw "Nessuna portable Matrix+Mixer trovata in $BuildDir" }
 
-$installer = Get-ChildItem -LiteralPath $versionDir.FullName -Filter 'NL-Audio-Matrix-*-Setup-test-signed.exe' -File | Select-Object -First 1
+$installer = Get-ChildItem -LiteralPath $versionDir.FullName -Filter 'NL-Audio-Matrix-*-Setup.exe' -File | Select-Object -First 1
+if ($null -eq $installer) { $installer = Get-ChildItem -LiteralPath $versionDir.FullName -Filter 'NL-Audio-Matrix-*-Setup-test-signed.exe' -File | Select-Object -First 1 }
 $matrixZip = Get-ChildItem -LiteralPath $versionDir.FullName -Filter 'NL-Audio-Matrix-*-portable.zip' -File | Select-Object -First 1
 $parallelZip = Get-ChildItem -LiteralPath $BuildDir -Filter 'NL-Audio-Matrix-and-Mixer-*-portable.zip' -File | Select-Object -First 1
 $mixerZip = Get-ChildItem -LiteralPath $BuildDir -Filter 'NL-Audio-Mixer-*-portable.zip' -File | Select-Object -First 1

@@ -1065,3 +1065,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VAIO configurazione completa | FAIL/BLOCCATO | VM | `VBMatrixVAIO`, `_SR`, `_LatencyN`, `_LoopBack` | RELEASE 1e75325 | 181920 frame, ampiezza 0; pair FAIL | `reports/vbmatrix-vm/vaio-full-result.json` | Serve trasporto kernel/engine o autorizzazione VB-Audio |
 
 | VASIO multi-variante (8/64A/64B/128) | PASS | Host | VasioHost + driver VASIO | app build locale | 8/8, 64/64, 64/64, 128/128 a 48000/512; inputRms=0.177909 su tutte | `reports/vbmatrix-engine/README.md` | Nome mapping case-sensitive |
+
+| Release senza driver NL | PASS (payload) | Host | installer standard | 20261222-1050-4dab9a5 | RELEASE 35 file, SHA256 35/35, driverSha256 vuoto, nessun NLMatrixAudio/sysvad/devcon; preset NL rimossi | `RELEASE/BUILD_INFO.json`, `RELEASE/SHA256SUMS.txt` | Test installazione standard con elevazione |

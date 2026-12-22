@@ -2,7 +2,8 @@
 param(
     [string]$Configuration = 'Release',
     [string]$OutputRoot = '',
-    [switch]$SkipPortable
+    [switch]$SkipPortable,
+    [switch]$NoDriver
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,7 +44,8 @@ $app = Join-Path $stagingRoot 'app'
 $driver = Join-Path $stagingRoot 'driver'
 $licenses = Join-Path $stagingRoot 'licenses'
 $portable = Join-Path $stagingRoot 'portable'
-New-Item -ItemType Directory -Force -Path $app, $driver, $licenses, $portable | Out-Null
+New-Item -ItemType Directory -Force -Path $app, $licenses, $portable | Out-Null
+if (-not $NoDriver) { New-Item -ItemType Directory -Force -Path $driver | Out-Null }
 
 Copy-Item $ui (Join-Path $app 'NLMatrixUI.exe') -Force
 Copy-Item $router (Join-Path $app 'NLMatrixRouter.exe') -Force
@@ -51,8 +53,10 @@ foreach ($scriptName in @('vbmatrix-setup.ps1')) {
     Copy-Item (Join-Path $root "tools\vbmatrix\$scriptName") (Join-Path $app $scriptName) -Force
 }
 Copy-Item (Join-Path $root 'installer\licenses\*') $licenses -Force
-foreach ($name in @('NLMatrixAudio.sys','ComponentizedAudioSample.inf','sysvad.cat','NLMatrixTest.cer','devcon.exe')) {
-    Copy-Item (Join-Path $root "driver\package\$name") (Join-Path $driver $name) -Force
+if (-not $NoDriver) {
+    foreach ($name in @('NLMatrixAudio.sys','ComponentizedAudioSample.inf','sysvad.cat','NLMatrixTest.cer','devcon.exe')) {
+        Copy-Item (Join-Path $root "driver\package\$name") (Join-Path $driver $name) -Force
+    }
 }
 
 $info = [ordered]@{
@@ -65,7 +69,7 @@ $info = [ordered]@{
     builtUtc = $builtUtc
     routerSha256 = (Get-FileHash $router -Algorithm SHA256).Hash.ToLowerInvariant()
     uiSha256 = (Get-FileHash $ui -Algorithm SHA256).Hash.ToLowerInvariant()
-    driverSha256 = (Get-FileHash (Join-Path $driver 'NLMatrixAudio.sys') -Algorithm SHA256).Hash.ToLowerInvariant()
+    driverSha256 = if ($NoDriver) { '' } else { (Get-FileHash (Join-Path $driver 'NLMatrixAudio.sys') -Algorithm SHA256).Hash.ToLowerInvariant() }
 }
 $info | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $stagingRoot 'BUILD_INFO.json') -Encoding UTF8
 $versionText = @(
@@ -128,7 +132,7 @@ Write-HashList $stagingRoot (Join-Path $stagingRoot 'SHA256SUMS.txt')
 $payload = Join-Path $stagingRoot 'payload'
 New-Item -ItemType Directory -Force -Path $payload | Out-Null
 Copy-Item $app (Join-Path $payload 'app') -Recurse -Force
-Copy-Item $driver (Join-Path $payload 'driver') -Recurse -Force
+if (-not $NoDriver) { Copy-Item $driver (Join-Path $payload 'driver') -Recurse -Force }
 Copy-Item $licenses (Join-Path $payload 'licenses') -Recurse -Force
 foreach ($name in @('BUILD_INFO.json','VERSION.txt','SHA256SUMS.txt','LEGGIMI-SICUREZZA.txt')) {
     Copy-Item (Join-Path $stagingRoot $name) (Join-Path $payload $name) -Force
@@ -146,7 +150,7 @@ Compress-Archive -Path $payload -DestinationPath $payloadZip -CompressionLevel O
 $releaseDir = Join-Path $OutputRoot $version
 Remove-Item $releaseDir -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $releaseDir | Out-Null
-$installerExe = Join-Path $releaseDir ("NL-Audio-Matrix-$version-Setup-test-signed.exe")
+$installerExe = Join-Path $releaseDir $(if ($NoDriver) { "NL-Audio-Matrix-$version-Setup.exe" } else { "NL-Audio-Matrix-$version-Setup-test-signed.exe" })
 $installerArgs = @('/nologo','/target:winexe','/platform:x64','/optimize+',
     '/main:Installer',
     ('/out:' + $installerExe),
