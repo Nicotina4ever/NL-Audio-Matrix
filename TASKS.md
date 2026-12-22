@@ -306,3 +306,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Diagnosi pull VASIO (2026-12-22)**: pull ordinato + silenzio in underrun; cattura CABLE del tono VASIO nulla, anche a 44100. Callback VASIO ~77/s vs grafo 93,75/s: serve SRC/adattamento o clock VASIO. Push pulito (RMS 0.177909).
 - **Da fare**: adattatore di rate/clock sul lato pull VASIO, installazione reale su macchina pulita, VAIO in attesa, release finale.
+
+- **Tentativo FIFO pull VASIO (2026-12-22)**: sperimentata una FIFO ordinata; non consegnava audio e causava crash per stato non inizializzato. Dopo la correzione l'audio restava assente: annullato e ripristinato a `ea52eaa`. Serve SRC/clock VASIO.
+- **Da fare**: SRC/clock sul pull VASIO, installazione reale su macchina pulita, VAIO in attesa, release finale.

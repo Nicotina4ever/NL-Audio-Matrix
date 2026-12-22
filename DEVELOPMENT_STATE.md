@@ -1132,3 +1132,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Coda pull VASIO (2026-12-22)**: un blocco per chiamata; residuo di coerenza nella cattura esterna del tono VASIO (~0.01 vs 0.25 diretto), RMS VASIO corretto.
 
 - **Diagnosi pull VASIO (2026-12-22)**: disallineamento di periodo tra callback VASIO (~77/s) e grafo (93,75/s); il pull ordinato con silenzio in underrun rende la cattura del tono VASIO nulla. Necessario SRC o clock guidato da VASIO.
+
+- **FIFO pull VASIO (2026-12-22)**: tentativo annullato (audio assente, crash da stato non inizializzato); ripristinato `ea52eaa`. Necessario SRC o clock guidato da VASIO.
