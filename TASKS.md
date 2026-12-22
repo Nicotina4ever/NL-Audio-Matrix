@@ -341,5 +341,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VAIO kernel (2026-12-22)**: `VBMatrixVAIO_LoopBack` alloca un terzo buffer per canale e imposta il flag 4 in `FUN_140004538`, ma nessun percorso di copia verso la cattura è collegato senza motore/stream PortCls; test VM ancora silenzioso.
 - **Da fare**: percorso VAIO con motore/stream PortCls o integrazione VB-Audio; release finale.
 
-- **Release VASIO coerente (2026-12-22)**: build `20261222-1050-4dab9a5`, commit `bccd02c`, 35 file, SHA256 35/35, Matrix selftest OK, Mixer selftest PASS. Preset `nl_allinone_matrix.json` aggiornato a VASIO In 1/2 → CABLE Input.
+- **Release VASIO coerente (2026-12-22)**: build `20261222-1050-4dab9a5`, commit `7f7be8f` (clean), 35 file, SHA256 35/35, Matrix selftest OK, Mixer selftest PASS. Preset `nl_allinone_matrix.json` aggiornato a VASIO In 1/2 → CABLE Input.
 - **VAIO**: analisi kernel: `VBMatrixVAIO_LoopBack` alloca terzo buffer e flag 4, nessun copy path verso capture senza motore/PortCls. Resta bloccato.

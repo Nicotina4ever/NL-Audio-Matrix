@@ -1105,3 +1105,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 
 | VASIO coerente stereo | PASS (segnale) | Host | VASIO-8 + probe 500/540 Hz + CABLE | app build locale | Cattura: 500/540 Hz, amp 0.0998, RMS 0.07068, min/max 0.0999; pass=false solo startupTransient | `reports/vbmatrix-engine/tests/final-vasio/` | VAIO |
 | VAIO analisi kernel LoopBack | BLOCCATO | REA/Ghidra | `vbmatrixvaio64_win10.sys` | REA | LoopBack alloca terzo buffer per canale e flag 4; nessun copy path verso capture senza motore/PortCls; VM silenziosa | `reports/vbmatrix-engine/analysis/` | Motore/stream PortCls o VB-Audio |
+
+| Release finale VASIO coerente | PASS | Host | installer standard + portable | 20261222-1050-4dab9a5 (7f7be8f, clean) | 35 file, SHA256 35/35, Matrix selftest OK, Mixer selftest PASS; preset all-in-one stereo | `RELEASE/BUILD_INFO.json` | VAIO |
