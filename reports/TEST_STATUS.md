@@ -1129,3 +1129,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VM VAIO IOCTL size | FAIL | VM | IOCTL 0x22204c=1536 | build locale | Ring 7176; amp 0.0054/0.0020 RMS 0.0488 | `reports/vbmatrix-vm/vaio-vm-capture-size.json` | Rimosso dal codice |
 
 | VM endpoint VAIO bridge | PASS parziale | VM | `--verify-pair --vaio-bridge` | build locale | RMS 0.0698/0.0697, amp 0.066/0.094, 12 residuali; status FAIL | `reports/vbmatrix-vm/vaio-bridge-vm.json` | Ampiezza/phase VM |
+
+| VAIO auto-coppia host | PASS | Host | `vaio-product-test.json` | build locale | 999.75/1040.25 Hz, amp 0.122/0.094, RMS 0.124 | `reports/vbmatrix-engine/tests/vaio-product-test.json` | VM timing |
+| VAIO auto-coppia VM | PASS parziale | VM | `vaio-product-test.json` | build locale | 999/1039.75 Hz, amp 0.014/0.016, RMS 0.083 | `reports/vbmatrix-vm/vaio-product-capture.json` | Gating VM |

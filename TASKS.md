@@ -367,3 +367,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VM VAIO IOCTL size (2026-12-22)**: inviato IOCTL `0x22204c` con 1536 all'apertura: il ring resta 7176 frame e l'ampiezza peggiora (0.0054/0.0020, RMS 0.0488). Rimosso l'IOCTL dal codice; host invariato 0.1238.
 
 - **VM endpoint VAIO bridge (2026-12-22)**: `NLMatrixEndpointCheck --verify-pair --vaio-bridge` in VM: RMS 0.0698/0.0697 (pieno), ampiezza 0.066/0.094, 12 large prediction residuals, status FAIL (canale 1 amp < 0.08). Il driver/bridge VAIO funziona in VM; il gating del router è timing del grafo/capture source.
+
+- **VAIO auto-coppia + loopback nativo (2026-12-22)**: espansione alias VAIO in `capture`/`render` + enabler condivisi; preset aggiornato senza companion espliciti; test host prodotto PASS (amp 0.122/0.094, RMS 0.124); VM parziale (amp 0.014/0.016, RMS 0.083).
+- **Da fare**: gating VM; eventuale fallback automatico VB-Cable se il driver VAIO manca (oggi: preset `nl_allinone_matrix.json` come fallback documentato).

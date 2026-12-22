@@ -634,6 +634,21 @@ namespace
         std::vector<RouteDef> routes;
     };
 
+    // Explicit companion nodes in a profile suppress the automatic ones; a
+    // standalone vaio-in/vaio-out gets the missing endpoint streams opened by
+    // VaioChannel. This avoids duplicate WASAPI clients on the same endpoint.
+    static std::pair<bool, bool> vaioCompanionNeeds (const Config& config, int channel)
+    {
+        const auto inNeedle = "vbmatrix in " + juce::String (channel) + " (";
+        const auto outNeedle = "vbmatrix out " + juce::String (channel) + " (";
+        bool hasRender = false, hasCapture = false;
+        for (const auto& d : config.destinations)
+            if (d.type == "render" && d.endpoint.toLowerCase().contains (inNeedle)) hasRender = true;
+        for (const auto& s : config.sources)
+            if (s.type == "capture" && s.endpoint.toLowerCase().contains (outNeedle)) hasCapture = true;
+        return { ! hasRender, ! hasCapture };
+    }
+
     static juce::String baseProcessName (const juce::String& path)
     {
         auto name = path.fromLastOccurrenceOf ("\\", false, false);
@@ -876,8 +891,9 @@ namespace
                 s.solo = (bool) prop (item, "solo");
                 s.muted = (bool) prop (item, "muted");
                 s.channels = channelProp (item);
-                s.vaioChannel = juce::jlimit (1, 8, (int) prop (item, "vaioChannel").toString().getIntValue());
-                if (s.vaioChannel <= 0) s.vaioChannel = 1;
+                s.vaioChannel = (int) prop (item, "vaioChannel").toString().getIntValue();
+                if (s.vaioChannel <= 0) s.vaioChannel = s.driverEndpoint + 1;
+                s.vaioChannel = juce::jlimit (1, 8, s.vaioChannel);
                 const auto testLevel = prop (item, "level");
                 if (! testLevel.isVoid())
                     s.testLevel = juce::jlimit (0.0, 1.0, testLevel.toString().getDoubleValue());
@@ -955,8 +971,9 @@ namespace
                 d.muted = (bool) prop (item, "muted");
                 d.solo = (bool) prop (item, "solo");
                 d.channels = channelProp (item);
-                d.vaioChannel = juce::jlimit (1, 8, (int) prop (item, "vaioChannel").toString().getIntValue());
-                if (d.vaioChannel <= 0) d.vaioChannel = 1;
+                d.vaioChannel = (int) prop (item, "vaioChannel").toString().getIntValue();
+                if (d.vaioChannel <= 0) d.vaioChannel = d.driverEndpoint + 1;
+                d.vaioChannel = juce::jlimit (1, 8, d.vaioChannel);
                 if (auto* exclude = prop (item, "mixMinus").getArray())
                     for (const auto& value : *exclude)
                         d.mixMinusSources.push_back (value.toString());
@@ -1064,6 +1081,80 @@ namespace
                     error = "independent clock: asio-out destination needs an explicit ASIO deviceId: " + d.id;
                     return false;
                 }
+        }
+
+        // VAIO aliases: the driver exposes VBMatrix In (render) and VBMatrix Out
+        // (capture) with an internal loopback enabled by the custom IOCTLs. A
+        // vaio-in source becomes a normal capture on VBMatrix Out N and a
+        // vaio-out destination becomes a normal render on VBMatrix In N. A
+        // hidden enabler pair keeps both KS handles mapped and both endpoints
+        // active; it carries no graph audio.
+        {
+            std::set<int> vaioChannels;
+            for (const auto& s : config.sources)
+                if (s.type == "vaio-in" && ! s.id.startsWith ("__vaio_enable_"))
+                    vaioChannels.insert (s.vaioChannel);
+            for (const auto& d : config.destinations)
+                if (d.type == "vaio-out" && ! d.id.startsWith ("__vaio_enable_"))
+                    vaioChannels.insert (d.vaioChannel);
+            for (const auto& s : config.sources)
+                if (s.type == "vaio-in" && ! s.id.startsWith ("__vaio_enable_"))
+                {
+                    for (auto& source : config.sources)
+                        if (source.id == s.id)
+                        {
+                            source.type = "capture";
+                            source.endpoint = "VBMatrix Out " + juce::String (s.vaioChannel) + " (VB-Audio Matrix VAIO)";
+                            source.channels = { 0, 1 };
+                        }
+                }
+            for (const auto& d : config.destinations)
+                if (d.type == "vaio-out" && ! d.id.startsWith ("__vaio_enable_"))
+                {
+                    for (auto& destination : config.destinations)
+                        if (destination.id == d.id)
+                        {
+                            destination.type = "render";
+                            destination.endpoint = "VBMatrix In " + juce::String (d.vaioChannel) + " (VB-Audio Matrix VAIO)";
+                            destination.channels = { 0, 1 };
+                        }
+                }
+            for (int channel : vaioChannels)
+            {
+                const auto enableSourceId = "__vaio_enable_in_" + juce::String (channel);
+                const auto enableDestinationId = "__vaio_enable_out_" + juce::String (channel);
+                bool hasSource = false, hasDestination = false;
+                for (const auto& s : config.sources) if (s.id == enableSourceId) hasSource = true;
+                for (const auto& d : config.destinations) if (d.id == enableDestinationId) hasDestination = true;
+                if (! hasSource)
+                {
+                    SourceDef s;
+                    s.id = enableSourceId;
+                    s.name = "VAIO enable in " + juce::String (channel);
+                    s.type = "vaio-in";
+                    s.vaioChannel = channel;
+                    s.channels = { 0, 1 };
+                    s.enabled = true;
+                    config.sources.insert (config.sources.begin(), s);
+                }
+                if (! hasDestination)
+                {
+                    DestinationDef d;
+                    d.id = enableDestinationId;
+                    d.name = "VAIO enable out " + juce::String (channel);
+                    d.type = "vaio-out";
+                    d.vaioChannel = channel;
+                    d.channels = { 0, 1 };
+                    d.enabled = true;
+                    config.destinations.insert (config.destinations.begin(), d);
+                }
+                RouteDef route;
+                route.sourceId = enableSourceId;
+                route.destinationId = enableDestinationId;
+                route.gainL = route.gainR = 1.0f;
+                route.enabled = true;
+                config.routes.insert (config.routes.begin(), route);
+            }
         }
 
         // Zero routes is a valid live state: deleting the last cable must
@@ -1303,13 +1394,13 @@ namespace
 
     //==============================================================================
 
-    // Keeps the VAIO render/capture streams alive for a channel. The driver
-    // only processes the ring buffers while both endpoints have an active
-    // client; NL Matrix writes silence to VBMatrix In and discards the
-    // VBMatrix Out capture. The bridge itself exchanges the ring data.
-    struct VaioCompanion
+    // One shared user-mode bridge per VAIO channel. Both ring buffers are
+    // mapped once, both endpoints are kept alive by companion streams, and
+    // a 1 ms pump decouples the driver rings from the graph callback. Graph
+    // sources read renderRing; graph destinations write captureRing.
+    struct VaioChannel
     {
-        struct Render final : public juce::AudioIODeviceCallback
+        struct RenderCallback final : public juce::AudioIODeviceCallback
         {
             void audioDeviceIOCallbackWithContext (const float* const*, int, float* const* out, int outs, int frames,
                                                    const juce::AudioIODeviceCallbackContext&) override
@@ -1320,65 +1411,144 @@ namespace
             void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
             void audioDeviceStopped() override {}
         };
-        struct Capture final : public juce::AudioIODeviceCallback
+        struct CaptureCallback final : public juce::AudioIODeviceCallback
         {
             void audioDeviceIOCallbackWithContext (const float* const*, int, float* const*, int, int,
                                                    const juce::AudioIODeviceCallbackContext&) override {}
             void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
             void audioDeviceStopped() override {}
         };
+
+        int channel = 0;
+        VaioBridge renderBridge, captureBridge;
         std::unique_ptr<juce::AudioIODevice> renderDevice, captureDevice;
-        Render renderCallback;
-        Capture captureCallback;
-        ~VaioCompanion()
+        RenderCallback renderCallback;
+        CaptureCallback captureCallback;
+        std::unique_ptr<nlmatrix::MatrixRing> renderRing, captureRing;
+        std::thread pumpThread;
+        std::atomic<bool> stop { false };
+        std::atomic<bool> ready { false };
+
+        ~VaioChannel() { close(); }
+
+        bool start (int ch, bool needRenderCompanion, bool needCaptureCompanion)
         {
+            channel = ch;
+            if (! renderBridge.openInput (ch) || ! captureBridge.openOutput (ch))
+            {
+                close();
+                return false;
+            }
+            renderRing = std::make_unique<nlmatrix::MatrixRing> (8, 65536);
+            captureRing = std::make_unique<nlmatrix::MatrixRing> (8, 65536);
+            auto type = wasapiType();
+            if (type != nullptr)
+            {
+                type->scanForDevices();
+                const auto outs = type->getDeviceNames (false);
+                const auto ins = type->getDeviceNames (true);
+                juce::String renderName, captureName;
+                const auto inNeedle = "VBMatrix In " + juce::String (ch) + " (";
+                const auto outNeedle = "VBMatrix Out " + juce::String (ch) + " (";
+                for (const auto& name : outs) if (name.containsIgnoreCase (inNeedle)) { renderName = name; break; }
+                for (const auto& name : ins) if (name.containsIgnoreCase (outNeedle)) { captureName = name; break; }
+                if (needRenderCompanion && renderName.isNotEmpty())
+                {
+                    renderDevice.reset (type->createDevice (renderName, {}));
+                    if (renderDevice != nullptr)
+                    {
+                        juce::BigInteger outMask;
+                        outMask.setRange (0, renderDevice->getOutputChannelNames().size(), true);
+                        renderDevice->open (juce::BigInteger {}, outMask, 48000.0, 512);
+                        renderDevice->start (&renderCallback);
+                    }
+                }
+                if (needCaptureCompanion && captureName.isNotEmpty())
+                {
+                    captureDevice.reset (type->createDevice ({}, captureName));
+                    if (captureDevice != nullptr)
+                    {
+                        juce::BigInteger inMask;
+                        inMask.setRange (0, captureDevice->getInputChannelNames().size(), true);
+                        captureDevice->open (inMask, juce::BigInteger {}, 48000.0, 512);
+                        captureDevice->start (&captureCallback);
+                    }
+                }
+            }
+            ready.store (true, std::memory_order_release);
+            pumpThread = std::thread ([this] { pump(); });
+            return true;
+        }
+
+        void close()
+        {
+            stop.store (true, std::memory_order_release);
+            if (pumpThread.joinable()) pumpThread.join();
             if (renderDevice != nullptr) { renderDevice->stop(); renderDevice->close(); }
             if (captureDevice != nullptr) { captureDevice->stop(); captureDevice->close(); }
+            renderDevice.reset();
+            captureDevice.reset();
+            renderBridge.close();
+            captureBridge.close();
+            renderRing.reset();
+            captureRing.reset();
+            ready.store (false, std::memory_order_release);
+        }
+
+        bool isOpen() const { return ready.load (std::memory_order_acquire); }
+        int getChannels() const { return renderBridge.getChannels(); }
+        int getCapacity() const { return renderBridge.getCapacity(); }
+
+        int read (float* const* destination, int destinationChannels, int frames)
+        {
+            if (renderRing == nullptr) return 0;
+            const int count = renderRing->read (destination, destinationChannels, frames);
+            for (int ch = 0; ch < destinationChannels; ++ch)
+                if (destination[ch] != nullptr)
+                    std::fill (destination[ch] + count, destination[ch] + frames, 0.0f);
+            return count;
+        }
+
+        int write (const float* const* source, int sourceChannels, int frames)
+        {
+            if (captureRing == nullptr) return 0;
+            return captureRing->write (source, sourceChannels, frames);
+        }
+
+        void pump()
+        {
+            constexpr int kChunk = 2048;
+            std::vector<float> scratch ((size_t) 8 * kChunk, 0.0f);
+            std::array<float*, 8> pointers {};
+            for (int ch = 0; ch < 8; ++ch)
+                pointers[(size_t) ch] = scratch.data() + (size_t) ch * kChunk;
+            while (! stop.load (std::memory_order_acquire))
+            {
+                const int fromDriver = renderBridge.read (pointers.data(), 8, kChunk);
+                if (fromDriver > 0 && renderRing != nullptr)
+                    renderRing->write (pointers.data(), 8, fromDriver);
+                const int fromGraph = captureRing != nullptr ? captureRing->read (pointers.data(), 8, kChunk) : 0;
+                if (fromGraph > 0)
+                    captureBridge.write (pointers.data(), 8, fromGraph);
+                std::this_thread::sleep_for (std::chrono::milliseconds (1));
+            }
         }
     };
 
-    class VaioCompanionManager
+    class VaioChannelManager
     {
     public:
-        static void acquire (int channel)
+        static std::shared_ptr<VaioChannel> get (int channel, bool needRenderCompanion, bool needCaptureCompanion)
         {
-            static std::map<int, std::unique_ptr<VaioCompanion>> companions;
-            if (channel < 1 || channel > 8) return;
-            if (companions.count (channel) != 0) return;
-            auto companion = std::make_unique<VaioCompanion>();
-            auto type = wasapiType();
-            if (type == nullptr) return;
-            type->scanForDevices();
-            const auto outs = type->getDeviceNames (false);
-            const auto ins = type->getDeviceNames (true);
-            juce::String renderName, captureName;
-            const auto inNeedle = "VBMatrix In " + juce::String (channel) + " (";
-            const auto outNeedle = "VBMatrix Out " + juce::String (channel) + " (";
-            for (const auto& name : outs) if (name.containsIgnoreCase (inNeedle)) { renderName = name; break; }
-            for (const auto& name : ins) if (name.containsIgnoreCase (outNeedle)) { captureName = name; break; }
-            if (renderName.isNotEmpty())
-            {
-                companion->renderDevice.reset (type->createDevice (renderName, {}));
-                if (companion->renderDevice != nullptr)
-                {
-                    juce::BigInteger outMask;
-                    outMask.setRange (0, companion->renderDevice->getOutputChannelNames().size(), true);
-                    companion->renderDevice->open (juce::BigInteger {}, outMask, 48000.0, 512);
-                    companion->renderDevice->start (&companion->renderCallback);
-                }
-            }
-            if (captureName.isNotEmpty())
-            {
-                companion->captureDevice.reset (type->createDevice ({}, captureName));
-                if (companion->captureDevice != nullptr)
-                {
-                    juce::BigInteger inMask;
-                    inMask.setRange (0, companion->captureDevice->getInputChannelNames().size(), true);
-                    companion->captureDevice->open (inMask, juce::BigInteger {}, 48000.0, 512);
-                    companion->captureDevice->start (&companion->captureCallback);
-                }
-            }
-            companions[channel] = std::move (companion);
+            static std::map<int, std::shared_ptr<VaioChannel>> channels;
+            if (channel < 1 || channel > 8) return nullptr;
+            const auto found = channels.find (channel);
+            if (found != channels.end()) return found->second;
+            auto created = std::make_shared<VaioChannel>();
+            if (! created->start (channel, needRenderCompanion, needCaptureCompanion))
+                return nullptr;
+            channels[channel] = created;
+            return created;
         }
     };
 
@@ -1398,7 +1568,7 @@ namespace
         std::unique_ptr<nlmatrix::MatrixRing> ring;
         std::unique_ptr<nlmatrix::MatrixRing> asioInputRing;
         std::unique_ptr<WasapiLoopbackCapture> loopback;
-        std::unique_ptr<VaioBridge> vaio;
+        std::shared_ptr<VaioChannel> vaioChannel;
         std::unique_ptr<ProcessLoopbackCapture> processCapture;
         std::thread processWatch;
         std::atomic<bool> processWatchStop { false };
@@ -1562,7 +1732,7 @@ namespace
         std::unique_ptr<nlmatrix::MatrixRateConverter> asioOutputConverter;
         std::atomic<double> matrixRate { 0.0 };
         std::unique_ptr<juce::AudioIODevice> renderDevice;
-        std::unique_ptr<VaioBridge> vaio;
+        std::shared_ptr<VaioChannel> vaioChannel;
         std::unique_ptr<RenderCallback> renderCallback;
         std::thread processWatch;
         std::atomic<bool> processWatchStop { false };
@@ -2267,11 +2437,11 @@ namespace
                 }
                 else if (s->def.type == "vaio-in")
                 {
-                    if (s->vaio != nullptr && s->vaio->isOpen())
+                    if (s->vaioChannel != nullptr && s->vaioChannel->isOpen())
                     {
                         for (int ch = 0; ch < s->channels && ch < 32; ++ch)
                             s->readPtrs[(size_t) ch] = s->buf[(size_t) ch].data();
-                        s->vaio->read (s->readPtrs.data(), s->channels, n);
+                        s->vaioChannel->read (s->readPtrs.data(), s->channels, n);
                     }
                     else
                     {
@@ -2569,11 +2739,11 @@ namespace
                 }
                 else if (d->def.type == "vaio-out")
                 {
-                    if (d->vaio != nullptr && d->vaio->isOpen())
+                    if (d->vaioChannel != nullptr && d->vaioChannel->isOpen())
                     {
                         for (int ch = 0; ch < d->channels && ch < 32; ++ch)
                             d->writePtrs[(size_t) ch] = d->mix[(size_t) ch].data();
-                        d->vaio->write (d->writePtrs.data(), d->channels, n);
+                        d->vaioChannel->write (d->writePtrs.data(), d->channels, n);
                     }
                 }
                 else
@@ -3157,18 +3327,18 @@ namespace
             }
             else if (def.type == "vaio-in")
             {
-                VaioCompanionManager::acquire (def.vaioChannel);
-                rt->vaio = std::make_unique<VaioBridge>();
-                if (rt->vaio->openInput (def.vaioChannel))
+                const auto needs = vaioCompanionNeeds (config, def.vaioChannel);
+                rt->vaioChannel = VaioChannelManager::get (def.vaioChannel, needs.first, needs.second);
+                if (rt->vaioChannel != nullptr && rt->vaioChannel->isOpen())
                 {
                     rt->sampleRate.store (asioRate, std::memory_order_release);
                     rt->online = true;
-                    std::cout << "Source " << def.id << " VAIO In " << def.vaioChannel << " ring (" << rt->vaio->getChannels() << " ch, " << rt->vaio->getCapacity() << " frames)\n";
+                    std::cout << "Source " << def.id << " VAIO In " << def.vaioChannel << " ring (" << rt->vaioChannel->getChannels() << " ch, " << rt->vaioChannel->getCapacity() << " frames, shared bridge)\n";
                 }
                 else
                 {
                     rt->online = false;
-                    std::cerr << "Source " << def.id << " offline: VAIO In " << def.vaioChannel << " mapping failed\n";
+                    std::cerr << "Source " << def.id << " offline: VAIO In " << def.vaioChannel << " bridge unavailable\n";
                 }
             }
             else if (def.type == "asio-in")
@@ -3554,18 +3724,18 @@ namespace
             }
             else if (def.type == "vaio-out")
             {
-                VaioCompanionManager::acquire (def.vaioChannel);
-                rt->vaio = std::make_unique<VaioBridge>();
-                if (rt->vaio->openOutput (def.vaioChannel))
+                const auto needs = vaioCompanionNeeds (config, def.vaioChannel);
+                rt->vaioChannel = VaioChannelManager::get (def.vaioChannel, needs.first, needs.second);
+                if (rt->vaioChannel != nullptr && rt->vaioChannel->isOpen())
                 {
                     rt->sampleRate.store (asioRate, std::memory_order_release);
                     rt->online = true;
-                    std::cout << "Destination " << def.id << " VAIO Out " << def.vaioChannel << " ring (" << rt->vaio->getChannels() << " ch, " << rt->vaio->getCapacity() << " frames)\n";
+                    std::cout << "Destination " << def.id << " VAIO Out " << def.vaioChannel << " ring (" << rt->vaioChannel->getChannels() << " ch, " << rt->vaioChannel->getCapacity() << " frames, shared bridge)\n";
                 }
                 else
                 {
                     rt->online = false;
-                    std::cerr << "Destination " << def.id << " offline: VAIO Out " << def.vaioChannel << " mapping failed\n";
+                    std::cerr << "Destination " << def.id << " offline: VAIO Out " << def.vaioChannel << " bridge unavailable\n";
                 }
             }
             else if (def.type == "render")

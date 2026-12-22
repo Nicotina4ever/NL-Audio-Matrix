@@ -22,17 +22,6 @@
       "enabled": true
     },
     {
-      "id": "vaioOut1Keep",
-      "name": "VAIO Out 1 capture keepalive",
-      "type": "capture",
-      "endpoint": "VBMatrix Out 1 (VB-Audio Matrix VAIO)",
-      "channels": [
-        0,
-        1
-      ],
-      "enabled": true
-    },
-    {
       "id": "cableCapture",
       "name": "CABLE Output",
       "type": "loopback",
@@ -45,17 +34,6 @@
     }
   ],
   "destinations": [
-    {
-      "id": "vaioIn1Keep",
-      "name": "VAIO In 1 render keepalive",
-      "type": "render",
-      "endpoint": "VBMatrix In 1 (VB-Audio Matrix VAIO)",
-      "channels": [
-        0,
-        1
-      ],
-      "enabled": true
-    },
     {
       "id": "vaioOut1",
       "name": "VAIO Out 1",
