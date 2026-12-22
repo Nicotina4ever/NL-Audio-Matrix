@@ -4614,6 +4614,8 @@ namespace
                 {
                     object->setProperty ("vasioPulledBlocks", (juce::int64) vasioHost->getPulledBlocks());
                     object->setProperty ("vasioEmptyPulls", (juce::int64) vasioHost->getEmptyPulls());
+                    object->setProperty ("vasioPushedBlocks", (juce::int64) vasioHost->getPushedBlocks());
+                    object->setProperty ("vasioPushSkips", (juce::int64) vasioHost->getPushSkips());
                 }
                 object->setProperty ("framesProcessed", (juce::int64) callback.framesProcessed.load());
                 object->setProperty ("lastCallbackAgeMs", healthAgeMs);

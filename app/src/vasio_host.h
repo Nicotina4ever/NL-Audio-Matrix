@@ -34,6 +34,8 @@ public:
     bool isRunning() const { return mapping != nullptr; }
     std::uint64_t getPulledBlocks() const { return pulledBlocks.load(); }
     std::uint64_t getEmptyPulls() const { return emptyPulls.load(); }
+    std::uint64_t getPushedBlocks() const { return pushedBlocks.load(); }
+    std::uint64_t getPushSkips() const { return pushSkips.load(); }
 
     // Called from the router graph thread (or a paced test thread).
     // engineToHost: audio the ASIO host captures; hostToEngine: audio the
@@ -58,6 +60,6 @@ private:
     Config active;
     int clientBlockBytes = 0;
     std::array<int, 16> pullIndices {};
-    std::atomic<std::uint64_t> pulledBlocks { 0 }, emptyPulls { 0 };
+    std::atomic<std::uint64_t> pulledBlocks { 0 }, emptyPulls { 0 }, pushedBlocks { 0 }, pushSkips { 0 };
     int headerBytes = 0;
 };

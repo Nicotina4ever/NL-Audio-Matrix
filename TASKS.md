@@ -312,3 +312,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **SRC pull VASIO (2026-12-22)**: `pullBlock` + ring + `MatrixRateConverter` nel router; `asioIn1` RMS 0.1 ripristinato, contatori telemetria. Coerenza tono CABLE ~0.0136; stima adattiva del rate annullata (peggiore).
 - **Da fare**: clock VASIO/misura rate affidabile, installazione reale, VAIO in attesa, release finale.
+
+- **Contatori VASIO (2026-12-22)**: push/pull misurati (pulled 474, pushed 478, skips 3582 su ~10 s); il driver è più lento del grafo. Stima adattiva del rate instabile, annullata; resta il converter nominale.
+- **Da fare**: clock VASIO o pacing del grafo sul driver, installazione reale, VAIO in attesa, release finale.

@@ -197,6 +197,7 @@ void VasioHost::pushToHost (const float* const* engineToHost, int channels, int 
         auto& inFlag = asAtomic (slot, kSlotInFlags + writeIndex * 4);
         if (inFlag.load (std::memory_order_acquire) == 0)
         {
+            ++pushedBlocks;
             auto* dst = mapping + headerBytes + c * clientBlockBytes
                          + writeIndex * kMaxBlockFrames * 4;
             for (int ch = 0; ch < active.inputs && ch < channels; ++ch)
@@ -205,5 +206,6 @@ void VasioHost::pushToHost (const float* const* engineToHost, int channels, int 
                                  (size_t) frames * sizeof (float));
             inFlag.store (1, std::memory_order_release);
         }
+        else ++pushSkips;
     }
 }
