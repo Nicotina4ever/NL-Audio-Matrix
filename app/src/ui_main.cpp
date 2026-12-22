@@ -7757,6 +7757,13 @@ namespace
             }
             preferredSampleRate = rate;
             if (buffer > 0) preferredBuffer = buffer;
+            // Keep the VASIO host declaration in sync with the audio bar: the
+            // router reads sample rate and buffer from this block.
+            if (auto* vasio = vasioConfig.getDynamicObject())
+            {
+                vasio->setProperty ("sampleRate", rate);
+                if (buffer > 0) vasio->setProperty ("bufferSize", buffer);
+            }
             preferredRateAuto = rateAuto;
             if (engine.mode.isNotEmpty()) engineSettings = engine;
             savePreferences();

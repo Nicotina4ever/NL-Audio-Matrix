@@ -324,3 +324,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Test diagnostici router (2026-12-22)**: `--clock-recovery-test` PASS (stall 30 ms, elapsed 634.702 vs expected 634.667, skipped 0); `--capture-recovery-test` PASS (9/9: identità canali, disconnect/reconnect, rate nativo, geometria ring, layout incompatibile, WASAPI render same-rate). Nessuna regressione dai cambi VASIO.
 - **Da fare**: rate matching pull VASIO, VAIO in attesa.
+
+- **Sincronizzazione impostazioni VASIO (2026-12-22)**: quando applichi rate/buffer dalla scheda audio, il blocco `vasio` del profilo viene aggiornato (`sampleRate`, `bufferSize`) così il router non usa valori vecchi. Build UI OK, `--selftest` exit 0.
+- **Da fare**: rate matching pull VASIO, VAIO in attesa.

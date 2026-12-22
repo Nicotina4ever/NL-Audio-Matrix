@@ -1094,3 +1094,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Installazione standard in VM | PASS | VM, elevato | installer driver-free | 20261222-1050-4dab9a5 | install `/no-driver /silent` exit 0; app selftest exit 0; uninstall rimosso cartella/ARP/processi | `reports/vbmatrix-vm/install2.txt`, `app-selftest.txt`, `check-uninstall.txt` | Rate pull VASIO, VAIO |
 
 | Router clock/capture recovery | PASS | Host | NLMatrixRouter | app build locale | clock-recovery: skipped=0, elapsed 634.702 vs 634.667 ms; capture-recovery: 9/9 PASS | stdout test | Rate pull VASIO, VAIO |
+
+| Sync impostazioni VASIO | PASS | Host | UI Matrix audio bar | app build locale | `vasio.sampleRate`/`bufferSize` aggiornati all'apply; `--selftest` exit 0 | `app/src/ui_main.cpp` | Rate pull VASIO, VAIO |
