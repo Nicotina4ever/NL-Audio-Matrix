@@ -83,3 +83,5 @@ Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodri
 - L'inizializzazione del driver legge da `HKLM\SOFTWARE\VB-Audio\MultiCable`: `VBMatrixVAIO` (capacità), `VBMatrixVAIO_SR` (sample rate), `VBMatrixVAIO_VolCtl`, `VBMatrixVAIO_LoopBack`, `VBMatrixVAIO_Latency1..8`. Il flag `VBMatrixVAIO_LoopBack` abilita un percorso interno (flag 4 passato a `FUN_140004538`).
 - Sul host `VBMatrixVAIO_LoopBack` non è presente. Ipotesi da verificare in VM: impostandolo a 1 (e riavviando il driver) il pair In→Out potrebbe funzionare via WASAPI senza motore. Da testare in VM, non sul host.
 - Decompilato: `analysis/decomp-vaio-registry-14001f3f0.c`.
+
+- **Test VM `VBMatrixVAIO_LoopBack=1` (2026-12-22)**: impostato il valore in `HKLM\SOFTWARE\VB-Audio\MultiCable`, VM riavviata, `NLMatrixEndpointCheck --verify-pair` In 1 → Out 1: **FAIL** (182400 frame, ampiezza 0). Il solo flag non abilita il percorso In→Out; serve analizzare `FUN_140004538` e il trasporto kernel del driver. Registro VM ripristinato (chiave eliminata), VM arrestata.

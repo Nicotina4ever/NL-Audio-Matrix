@@ -267,3 +267,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **VAIO (2026-12-22)**: il driver è PortCls/WaveRT e legge `VBMatrixVAIO_LoopBack`/`_SR`/`_VolCtl`/`_LatencyN` da `HKLM\SOFTWARE\VB-Audio\MultiCable`. Senza motore, il pair In 1 → Out 1 è silenzioso (FAIL). Da testare in VM con `VBMatrixVAIO_LoopBack=1` + riavvio driver: se il pair funziona, VAIO è usabile via WASAPI senza processo VB-Matrix.
 - **Da fare**: test loopback VAIO in VM, modularità canali, rimozione driver NL, release.
+
+- **VAIO VM (2026-12-22)**: `VBMatrixVAIO_LoopBack=1` + riavvio VM non abilita In→Out (pair FAIL, ampiezza 0). Serve analisi più profonda del driver (FUN_140004538) o del trasporto kernel. Registro ripristinato, VM spenta.
+- **Da fare**: approfondire VAIO, modularità canali, rimozione driver NL, release.

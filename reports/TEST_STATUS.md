@@ -1053,3 +1053,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | VAIO In 1 → Out 1 senza motore | FAIL | Host | endpoint WASAPI VAIO | RELEASE 1e75325 | 181920 frame catturati, ampiezza 0 su entrambi i canali; `status=FAIL` | `NLMatrixEndpointCheck --verify-pair` | Testare `VBMatrixVAIO_LoopBack=1` in VM con riavvio driver |
 | Analisi driver VAIO | PASS | Host | `vbmatrixvaio64_win10.sys` | REA/Ghidra | Miniport PortCls/WaveRT; valori registro `VBMatrixVAIO*` e flag loopback individuati | `reports/vbmatrix-engine/analysis/decomp-vaio-registry-14001f3f0.c` | Semantica esatta del flag da confermare |
+
+| VAIO loopback VM (flag registro) | FAIL | VM | `VBMatrixVAIO_LoopBack=1` | RELEASE 1e75325 | 182400 frame catturati, ampiezza 0; pair FAIL dopo riavvio VM | `reports/vbmatrix-vm/vaio-loop-result2.json` | Serve analisi FUN_140004538/trasporto kernel |
