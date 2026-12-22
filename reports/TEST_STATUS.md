@@ -1132,3 +1132,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 
 | VAIO auto-coppia host | PASS | Host | `vaio-product-test.json` | build locale | 999.75/1040.25 Hz, amp 0.122/0.094, RMS 0.124 | `reports/vbmatrix-engine/tests/vaio-product-test.json` | VM timing |
 | VAIO auto-coppia VM | PASS parziale | VM | `vaio-product-test.json` | build locale | 999/1039.75 Hz, amp 0.014/0.016, RMS 0.083 | `reports/vbmatrix-vm/vaio-product-capture.json` | Gating VM |
+
+| VAIO auto-coppia release host | PASS | Host | release `NLMatrixRouter.exe` + `vaio-product-test.json` | 7a65e07 | 999.75/1039.75 Hz, amp 0.1238/0.1239, RMS 0.1245 | `reports/vbmatrix-engine/tests/vaio-product-test.json` | VM timing |
+| VAIO auto-coppia release VM | PASS parziale | VM | release router + 6s settle | 7a65e07 | 998/1041 Hz, amp 0.0035/0.0095, RMS 0.090/0.088 | `reports/vbmatrix-vm/vaio-product-capture2.json` | Gating VM |
