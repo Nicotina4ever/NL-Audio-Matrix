@@ -1117,3 +1117,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 
 | VM VAIO bridge | PASS parziale | VM | router `vaio-full-bridge.json` | build 20261222-1637 | 1001/1040 Hz, RMS 0.0877, amp 0.019; ring 7176 frame | `reports/vbmatrix-vm/vaio-vm-capture.json` | Gating/VM timing da migliorare |
 | Release VAIO/UI | PASS | Host | installer standard + portable | 20261222-1637-nogit (41a8ce4) | 36 file, SHA256 36/36; preset VAIO incluso; Matrix/Mixer selftest OK | `RELEASE/BUILD_INFO.json` | VM timing |
+
+| VM VAIO latenza | FAIL parziale | VM | registry latency 1536 + reboot | build 41a8ce4 | Ring 7176, amp 0.0022, RMS 0.041 | `reports/vbmatrix-vm/vaio-vm-capture-latency.json` | Buffer/ring VM diverso dall'host |

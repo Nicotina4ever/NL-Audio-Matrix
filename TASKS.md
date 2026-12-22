@@ -355,3 +355,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VM VAIO bridge (2026-12-22)**: test router `vaio-full-bridge.json` in VM: VAIO ring 8 canali/7176 frame, `vaioIn`/`vaioOut` online, cattura CABLE Output a 1001/1040 Hz con RMS 0.0877 ma ampiezza 0.019 (gating/parziale in VM). Host resta PASS (amp 0.1236).
 - **Release VAIO/UI (2026-12-22)**: 36 file, SHA256 36/36, preset `vaio_allinone_matrix.json` incluso, Matrix/Mixer selftest OK, build `20261222-1637-nogit` commit `41a8ce4`.
 - **Da fare**: VM VAIO più stabile, companion automatici, release finale.
+
+- **VM VAIO latenza (2026-12-22)**: impostati in VM `VBMatrixVAIO=4096`, `_SR=48000`, `_Latency`/`_Latency1..8=1536` e riavvio; il ring resta 7176 frame e la cattura peggiora (amp 0.0022, RMS 0.041). La differenza host (ring 1536, amp 0.123) vs VM (ring 7176) non dipende solo dal registro; VM da approfondire.
