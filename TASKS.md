@@ -330,3 +330,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **FIFO push VASIO (2026-12-22)**: coda di 8 blocchi per client, riempie tutti i buffer condivisi liberi; callback ASIO ≈94,5/s (prima ~64-80/s), RMS host 0.177909. Cattura CABLE ancora ~0.007 anche senza converter: residuo nello scambio/cattura esterno.
 - **Da fare**: cattura esterna VASIO, installazione già verificata, VAIO in attesa.
+
+- **Coerenza VASIO (2026-12-22)**: a 20 Hz la cattura CABLE ha 0 discontinuità ma ampiezza 0.005; `cableRender` scrive 0.1 su entrambi i canali senza drop. Confermato che il residuo è jitter/coerenza dei blocchi VASIO, non livello. Aggiunto l'argomento frequenza al probe.
+- **Da fare**: chiudere la coerenza VASIO o documentarla come limite; VAIO in attesa.

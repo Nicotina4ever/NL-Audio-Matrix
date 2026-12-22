@@ -56,6 +56,7 @@ struct ProbeCallback final : juce::AudioIODeviceCallback
     std::atomic<int> callbacks { 0 };
     std::atomic<double> inputRms { 0.0 };
     std::atomic<double> loopRms { 0.0 };
+    double toneHz = 500.0;
     double phase = 0.0;
 
     void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
@@ -84,7 +85,7 @@ struct ProbeCallback final : juce::AudioIODeviceCallback
             for (int i = 0; i < numSamples; ++i)
             {
                 outputChannelData[0][i] = (float) (0.1 * std::sin (phase));
-                phase += 2.0 * 3.14159265358979323846 * 500.0 / 48000.0;
+                phase += 2.0 * 3.14159265358979323846 * toneHz / 48000.0;
             }
         }
         if (numInputChannels > 1 && inputChannelData[1] != nullptr && numSamples > 0)
@@ -138,6 +139,7 @@ int main (int argc, char** argv)
     if (device->isOpen())
     {
         ProbeCallback callback;
+        if (argc > 5) callback.toneHz = juce::String (argv[5]).getDoubleValue();
         device->start (&callback);
         const int runSeconds = argc > 4 ? juce::jmax (1, juce::String (argv[4]).getIntValue()) : 2;
         juce::Thread::sleep (runSeconds * 1000);
