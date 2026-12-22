@@ -1100,3 +1100,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | FIFO push VASIO | PASS | Host | VasioHost push FIFO + probe | app build locale | callbacks=189/2 s (≈94,5/s), inputRms=0.177909; CABLE ~0.007 | `reports/vbmatrix-engine/tests/pushfifo/` | Cattura esterna VASIO da approfondire |
 
 | Coerenza VASIO 20 Hz | FAIL noto | Host | probe 20 Hz + VasioHost + CABLE | app build locale | Cattura 286560 frame, 0 discontinuità; ampiezza 20 Hz 0.0052855; cableRender 0.1 entrambi, dropped=0, writes=4482 | `reports/vbmatrix-engine/tests/lowfreq/` | Jitter/coerenza blocchi VASIO |
+
+| Release finale a HEAD | PASS | Host | installer standard + portable | 20261222-1050-4dab9a5 (09cba95) | 35 file, SHA256 35/35, driver-free; Matrix selftest OK; Mixer selftest PASS | `RELEASE/BUILD_INFO.json` | Coerenza VASIO, VAIO |

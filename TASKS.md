@@ -333,3 +333,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Coerenza VASIO (2026-12-22)**: a 20 Hz la cattura CABLE ha 0 discontinuità ma ampiezza 0.005; `cableRender` scrive 0.1 su entrambi i canali senza drop. Confermato che il residuo è jitter/coerenza dei blocchi VASIO, non livello. Aggiunto l'argomento frequenza al probe.
 - **Da fare**: chiudere la coerenza VASIO o documentarla come limite; VAIO in attesa.
+
+- **Release finale a HEAD (2026-12-22)**: build `20261222-1050-4dab9a5`, commit `09cba95`, 35 file, SHA256 35/35, driverSha256 vuoto; Matrix selftest OK, Mixer selftest PASS.
+- **Limiti noti**: coerenza spettrale VASIO, VAIO bloccato.
