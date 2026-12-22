@@ -1104,3 +1104,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Pro/Lite (2026-12-22)**: `uiMode` in `preferences.json` (`ui.mode`), voce Strumenti, guard su Mixer/Studio; snapshot Lite verificato (Routing+Dispositivi, nessun Mixer) e selftest UI exit 0.
 
 - **Rimozione helper VB-Matrix (2026-12-22)**: niente più motore VB-Matrix headless gestito da script; rimangono solo i driver VB-Audio installati ufficialmente e il server VASIO in NL Matrix. Menu ridotto al setup driver; UI selftest exit 0.
+
+- **VAIO (2026-12-22)**: pair In→Out silenzioso senza motore; driver PortCls/WaveRT che legge il flag `VBMatrixVAIO_LoopBack` dal registro. Decompilato `FUN_14001f3f0`; test del flag da fare in VM.

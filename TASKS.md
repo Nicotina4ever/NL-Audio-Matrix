@@ -264,3 +264,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Rimozione helper VB-Matrix (2026-12-22)**: eliminati `vbmatrix-engine.ps1`, `vbmatrix-quick-setup.ps1`, `vbmatrix-engine-template.xml` e le voci menu 8002-8005; resta solo `Installa driver VB-Audio (VB-Matrix e VB-Cable)...` che esegue il setup ufficiale dei driver. Build scripts e LEGGIMI aggiornati; NL Matrix ospita VASIO direttamente. `--selftest` UI exit 0.
 - **Da fare**: modularità canali, VAIO/WASAPI, rimozione driver NL dal prodotto, test VM, release.
+
+- **VAIO (2026-12-22)**: il driver è PortCls/WaveRT e legge `VBMatrixVAIO_LoopBack`/`_SR`/`_VolCtl`/`_LatencyN` da `HKLM\SOFTWARE\VB-Audio\MultiCable`. Senza motore, il pair In 1 → Out 1 è silenzioso (FAIL). Da testare in VM con `VBMatrixVAIO_LoopBack=1` + riavvio driver: se il pair funziona, VAIO è usabile via WASAPI senza processo VB-Matrix.
+- **Da fare**: test loopback VAIO in VM, modularità canali, rimozione driver NL, release.

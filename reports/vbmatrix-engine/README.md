@@ -75,3 +75,11 @@ Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodri
   - ritorno host → VASIO → NL → VASIO → host: `loopRms=0.0712169` (tono host 0.1, atteso 0.070711);
   - telemetria router: `vi1` RMS -22.96 dB, `vo2` RMS -22.96 dB.
 - Config di test: `reports/vbmatrix-engine/tests/router-vasio-bridge.json`; log `reports/vbmatrix-engine/tests/router-bridge3.telemetry.log`.
+
+### VAIO: trasporto e loopback (2026-12-22)
+
+- `vbmatrixvaio64_win10.sys` (SHA-256 `1FD650A0C23317D1055AB14AA074D66F5013393926F220B3B3844D0307AC310C`) è un miniport PortCls/WaveRT; non espone un IOCTL privato evidente.
+- Test `NLMatrixEndpointCheck --verify-pair --render "VBMatrix In 1..." --capture "VBMatrix Out 1..."` senza motore VB-Matrix: **FAIL**, cattura silenziosa (181920 frame, ampiezza 0). Gli endpoint VAIO In (render) e Out (capture) non sono collegati internamente di default.
+- L'inizializzazione del driver legge da `HKLM\SOFTWARE\VB-Audio\MultiCable`: `VBMatrixVAIO` (capacità), `VBMatrixVAIO_SR` (sample rate), `VBMatrixVAIO_VolCtl`, `VBMatrixVAIO_LoopBack`, `VBMatrixVAIO_Latency1..8`. Il flag `VBMatrixVAIO_LoopBack` abilita un percorso interno (flag 4 passato a `FUN_140004538`).
+- Sul host `VBMatrixVAIO_LoopBack` non è presente. Ipotesi da verificare in VM: impostandolo a 1 (e riavviando il driver) il pair In→Out potrebbe funzionare via WASAPI senza motore. Da testare in VM, non sul host.
+- Decompilato: `analysis/decomp-vaio-registry-14001f3f0.c`.

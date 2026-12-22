@@ -1046,3 +1046,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
 |---|---|---|---|---|---|---|---|
 | Rimozione helper VB-Matrix | PASS | Host | driver VB-Audio + VASIOHost NL | app build locale | Script/template/menu 8002-8005 rimossi; resta il setup driver; build UI OK; `--selftest` exit 0 | `tools/vbmatrix/README.md`, `tools/release/LEGGIMI-RELEASE.md` | Modularità canali, VAIO/WASAPI, driver NL |
+
+## VAIO diretto senza motore (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| VAIO In 1 → Out 1 senza motore | FAIL | Host | endpoint WASAPI VAIO | RELEASE 1e75325 | 181920 frame catturati, ampiezza 0 su entrambi i canali; `status=FAIL` | `NLMatrixEndpointCheck --verify-pair` | Testare `VBMatrixVAIO_LoopBack=1` in VM con riavvio driver |
+| Analisi driver VAIO | PASS | Host | `vbmatrixvaio64_win10.sys` | REA/Ghidra | Miniport PortCls/WaveRT; valori registro `VBMatrixVAIO*` e flag loopback individuati | `reports/vbmatrix-engine/analysis/decomp-vaio-registry-14001f3f0.c` | Semantica esatta del flag da confermare |
