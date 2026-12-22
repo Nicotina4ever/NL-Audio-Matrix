@@ -252,3 +252,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **VASIO nel router NL Matrix (2026-12-22)**: aggiunto trasporto `vasio` al router (`vasio-in`/`vasio-out`, `VasioHost` pull/push nel `RouterCallback`). Verifica bidirezionale con host ASIO esterno su `VB-Matrix VASIO-8`: andata RMS 0.177909 (0.25 tone), ritorno RMS 0.0712169 (0.1 tone), telemetria vi1/vo2 -22.96 dB. Config `reports/vbmatrix-engine/tests/router-vasio-bridge.json`.
 - **Da fare**: UI (tipi vasio, selettore Pro/Lite, sample rate unificato, buffer personalizzato, modularità canali), integrazione VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.
+
+- **UI VASIO (2026-12-22)**: aggiunti i tipi `vasio-in`/`vasio-out` alla GUI Matrix (combo, visibilità campi, nomi canali VASIO 1..8, salvataggio `channels` dal selettore endpoint) e conservazione del blocco `vasio` nei profili (load/save). Verifiche: build UI OK, `--selftest` exit 0, snapshot con profilo VASIO (4 nodi, 2 rotte, motore 48000/512).
+- **Da fare**: selettore Pro/Lite con memoria, sample rate unificato, buffer personalizzato, modularità canali, VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.

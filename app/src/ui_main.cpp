@@ -544,6 +544,7 @@ namespace
             case 4: return "process";
             case 5: return "bus";
             case 6: return "driver";
+            case 7: return "vasio-in";
             default: return "asio-in";
         }
     }
@@ -555,6 +556,7 @@ namespace
         if (key == "process") return 4;
         if (key == "bus") return 5;
         if (key == "driver") return 6;
+        if (key == "vasio-in") return 7;
         return 1;
     }
 
@@ -564,6 +566,7 @@ namespace
         {
             case 2: return "render";
             case 3: return "driver";
+            case 4: return "vasio-out";
             default: return "asio-out";
         }
     }
@@ -572,6 +575,7 @@ namespace
     {
         if (key == "render") return 2;
         if (key == "driver") return 3;
+        if (key == "vasio-out") return 4;
         return 1;
     }
 
@@ -8913,6 +8917,7 @@ namespace
             sourceItems.add (L10n::tr ("Cattura processo (per app)"));
             sourceItems.add (L10n::tr ("Bus interno"));
             sourceItems.add (L10n::tr ("Endpoint virtuale NL (driver)"));
+            sourceItems.add (L10n::tr ("Canali VASIO (driver VB-Matrix)"));
             sourceType.clear (juce::dontSendNotification);
             sourceType.addItemList (sourceItems, 1);
             sourceType.setSelectedId (sourceTypeId > 0 ? sourceTypeId : 1,
@@ -8923,6 +8928,7 @@ namespace
             destinationItems.add (L10n::tr ("Uscita ASIO"));
             destinationItems.add (L10n::tr ("Endpoint render Windows"));
             destinationItems.add (L10n::tr ("Endpoint virtuale NL (driver)"));
+            destinationItems.add (L10n::tr ("Canali VASIO (driver VB-Matrix)"));
             destinationType.clear (juce::dontSendNotification);
             destinationType.addItemList (destinationItems, 1);
             destinationType.setSelectedId (destinationTypeId > 0 ? destinationTypeId : 1,
@@ -9007,7 +9013,7 @@ namespace
             sourceProcessTree.setVisible (type == "process");
             sourceEnabled.setVisible (true);
             sourceBus.setVisible (type == "bus");
-            sourceDriverEndpoint.setVisible (type == "driver");
+            sourceDriverEndpoint.setVisible (type == "driver" || type == "vasio-in");
             resized();
         }
 
@@ -9017,8 +9023,8 @@ namespace
             destinationEndpoint.setVisible (type == "render");
             destinationChannels.setVisible (type == "asio-out");
             destinationDevice.setVisible (type == "asio-out");
-            destinationPickChannels.setVisible (type != "driver");
-            destinationDriverEndpoint.setVisible (type == "driver");
+            destinationPickChannels.setVisible (type != "driver" && type != "vasio-out");
+            destinationDriverEndpoint.setVisible (type == "driver" || type == "vasio-out");
             destinationDriverTarget.setVisible (type == "driver");
             resized();
         }
@@ -9322,6 +9328,12 @@ namespace
                 const juce::String prefix = forSource ? "NL Return " : "NL Mic ";
                 names.add (prefix + juce::String (juce::jmax (1, pair)) + " L");
                 names.add (prefix + juce::String (juce::jmax (1, pair)) + " R");
+                return names;
+            }
+            if (type == "vasio-in" || type == "vasio-out")
+            {
+                for (int i = 1; i <= 8; ++i)
+                    names.add ((forSource ? "VASIO In " : "VASIO Out ") + juce::String (i));
                 return names;
             }
 
@@ -9700,6 +9712,8 @@ namespace
             s.includeProcessTree = sourceProcessTree.getToggleState();
             s.driverEndpoint = juce::jmax (0, sourceDriverEndpoint.getSelectedId() - 1);
             s.channels = parseChannels (sourceChannels.getText());
+            if (s.type == "vasio-in")
+                s.channels = { juce::jmax (0, s.driverEndpoint) };
             s.enabled = sourceEnabled.getToggleState();
             s.gainDb = sourceGain.getText().getFloatValue();
             s.pan = juce::jlimit (-1.0f, 1.0f, sourcePan.getText().getFloatValue());
@@ -9795,6 +9809,8 @@ namespace
             d.driverEndpoint = juce::jmax (0, destinationDriverEndpoint.getSelectedId() - 1);
             d.driverTargetMs = juce::jlimit (0, 500, destinationDriverTarget.getText().getIntValue());
             d.channels = parseChannels (destinationChannels.getText());
+            if (d.type == "vasio-out")
+                d.channels = { juce::jmax (0, d.driverEndpoint) };
             d.gainDb = destinationGain.getText().getFloatValue();
             d.deviceId = destinationDevice.getSelectedId() <= 1
                              ? juce::String() : "asio:" + destinationDevice.getText();
@@ -10461,6 +10477,26 @@ namespace
             // Engine v2 buffering policy.  The router compares this object as
             // part of its topology key, so a change requires a restart.
             root->setProperty ("engine", engineSettings.toVar());
+            if (! vasioConfig.isVoid())
+                root->setProperty ("vasio", vasioConfig);
+            else
+            {
+                const bool hasVasio = std::any_of (sources.begin(), sources.end(), [] (const Source& s)
+                                           { return s.type.startsWith ("vasio"); })
+                                   || std::any_of (destinations.begin(), destinations.end(), [] (const Destination& d)
+                                           { return d.type.startsWith ("vasio"); });
+                if (hasVasio)
+                {
+                    auto vasioObj = juce::var (new juce::DynamicObject());
+                    auto* v = vasioObj.getDynamicObject();
+                    v->setProperty ("inputs", 8);
+                    v->setProperty ("outputs", 8);
+                    v->setProperty ("sampleRate", preferredSampleRate > 0.0 ? preferredSampleRate : 48000.0);
+                    v->setProperty ("bufferSize", preferredBuffer > 0 ? preferredBuffer : 512);
+                    v->setProperty ("clients", 4);
+                    root->setProperty ("vasio", vasioObj);
+                }
+            }
             juce::Array<juce::var> deviceArray;
             auto addDevice = [&deviceArray, this] (const juce::String& driver, bool master)
             {
@@ -10636,6 +10672,7 @@ namespace
             // take it over so a later save does not silently reset it to
             // Balanced.  Profiles without an engine section keep the current
             // GUI/preferences settings.
+            vasioConfig = root->getProperty ("vasio");
             const auto engineSection = root->getProperty ("engine");
             if (! engineSection.isVoid())
             {
@@ -12049,6 +12086,8 @@ namespace
         // devices[].rateAuto of the master ASIO device (true = Auto).
         bool preferredRateAuto = true;
         EngineUiSettings engineSettings;
+        // Preserved top-level VASIO host configuration (channels/rate/buffer).
+        juce::var vasioConfig;
 
         // Engine v2 buffering/health telemetry from METERS (empty/false when
         // the running router is an older build).

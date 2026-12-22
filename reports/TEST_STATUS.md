@@ -1021,3 +1021,9 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
 |---|---|---|---|---|---|---|---|
 | VASIO transport nel router | PASS | Host | `VasioHost` in-process + `VB-Matrix VASIO-8` + host ASIO esterno | app build locale | Andata `inputRms=0.177909`; ritorno `loopRms=0.0712169`; `vi1`/`vo2` RMS -22.96 dB; 8/8 a 48000/512 | `reports/vbmatrix-engine/tests/router-vasio-bridge.json`, `router-bridge3.telemetry.log` | UI, VAIO/WASAPI, 64/128 canali, VM |
+
+## UI VASIO (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| Tipi VASIO nella GUI Matrix | PASS | Host | `vasio-in`/`vasio-out`, blocco `vasio` | app build locale | Build UI OK; `--selftest` exit 0; snapshot con 4 nodi VASIO/test e 2 rotte, motore 48000/512 | `reports/vbmatrix-engine/tests/ui-vasio-snapshot.png` | Selettore Pro/Lite, rate unificato, buffer custom, modularità canali |
