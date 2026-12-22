@@ -1034,3 +1034,9 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | VASIO a 44100/256 | PASS | Host | `VasioHost` + `VB-Matrix VASIO-8` + probe ASIO | app build locale | `buffers: 256`, `current rate=44100`, `opened=1 rate=44100 buffer=256`, callbacks=381, inputRms=0.178872 | `reports/vbmatrix-engine/tests/vasio-host-44100.log` | Verifica GUI dei due nuovi controlli da fare |
 | UI rate Auto/buffer fallback | PASS | Host | Preferenze Matrix | app build locale | Rate Auto non rifiutato; buffer non supportato = nota di fallback; selftest UI exit 0 | `app/src/preferences_panel.h`, `ui_main.cpp` | Selettore Pro/Lite, modularità canali |
+
+## Pro/Lite (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| Selettore interfaccia Pro/Lite | PASS | Host | UI Matrix | app build locale | Preferenza `ui.mode` persistita; Lite nasconde Studio/Mixer/Diagnostica e forza Mixer/Studio chiusi; snapshot Lite con solo Routing+Dispositivi; `--selftest` exit 0 | `reports/vbmatrix-engine/tests/ui-lite-snapshot2.png` | Modularità canali |

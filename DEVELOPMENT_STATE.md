@@ -1100,3 +1100,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **UI VASIO (2026-12-22)**: tipi `vasio-in`/`vasio-out` in `ui_main.cpp`, `vasio` preservato nei profili; selftest UI exit 0; snapshot `reports/vbmatrix-engine/tests/ui-vasio-snapshot.png` con 4 nodi e motore 48000/512.
 
 - **Sample rate/buffer UI (2026-12-22)**: rate Auto accettato con fallback, buffer non supportato segnalato ma non bloccato; Preferenze con rate unificato e buffer personalizzato. Test VASIO 44100/256 PASS (`opened=1`, 381 callback, RMS 0.178872); selftest UI exit 0.
+
+- **Pro/Lite (2026-12-22)**: `uiMode` in `preferences.json` (`ui.mode`), voce Strumenti, guard su Mixer/Studio; snapshot Lite verificato (Routing+Dispositivi, nessun Mixer) e selftest UI exit 0.

@@ -258,3 +258,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Sample rate/buffer UI (2026-12-22)**: in `applyDeviceFormatChange` il rate Auto non viene più rifiutato (fallback gestito dal router) e un buffer non supportato è una richiesta con nota, non un rifiuto; in Preferenze aggiunti **Sample rate unificato** (master su tutti i device ASIO) e **Buffer personalizzato** (16..8192). Verifica: `VasioHost` a 44100/256 + probe `VB-Matrix VASIO-8`: `opened=1 rate=44100 buffer=256`, 381 callback, RMS 0.178872; selftest UI exit 0.
 - **Da fare**: selettore Pro/Lite con memoria, modularità canali, VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.
+
+- **Pro/Lite (2026-12-22)**: aggiunta la modalità interfaccia Pro/Lite in Strumenti, persistita in `preferences.json` (`ui.mode`) con memoria dell'ultimo uso. Lite nasconde Studio/Mixer/Diagnostica e forza la chiusura del pannello Mixer e della finestra Studio; Pro mostra tutto. Verifiche: build UI OK, `--selftest` exit 0, snapshot Lite (solo Routing+Dispositivi, niente pannello Mixer).
+- **Da fare**: modularità canali, VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.
