@@ -1137,3 +1137,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VAIO auto-coppia release VM | PASS parziale | VM | release router + 6s settle | 7a65e07 | 998/1041 Hz, amp 0.0035/0.0095, RMS 0.090/0.088 | `reports/vbmatrix-vm/vaio-product-capture2.json` | Gating VM |
 
 | VAIO fallback automatico | PASS | Host | `vaio-fallback-out-test.json` (canale 9 non valido) | build locale | 1000/1040 Hz, amp 0.249, RMS 0.1765; log fallback | `reports/vbmatrix-engine/tests/vaio-fallback-out-test.json` | — |
+
+| Release VAIO prodotto | PASS | Host | release router + `vaio-product-test.json` | f1f579b | 999.75/1039.75 Hz, amp 0.12445/0.12442, RMS 0.12448 | `reports/vbmatrix-engine/tests/vaio-product-test.json` | — |
+| Release VAIO fallback | PASS | Host | release router + `vaio-fallback-out-test.json` | f1f579b | 1000/1040 Hz, amp 0.2489/0.2488, RMS 0.1765 | `reports/vbmatrix-engine/tests/vaio-fallback-out-test.json` | — |

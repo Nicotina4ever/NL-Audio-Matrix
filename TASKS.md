@@ -374,3 +374,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **Verifica finale auto-coppia (2026-12-22)**: release 7a65e07, test host `vaio-product-test.json` con 5 s di settle: 999.75/1039.75 Hz, ampiezza 0.1238/0.1239, RMS 0.1245. VM con 6 s di settle: 998/1041 Hz, amp 0.0035/0.0095, RMS 0.090/0.088 (gating VM confermato). Release 36 file SHA 36/36, Matrix/Mixer selftest OK.
 
 - **Fallback automatico VAIO (2026-12-22)**: implementato fallback a CABLE Input per `vaio-in`/`vaio-out` quando il canale VAIO non è disponibile; campo `fallbackEndpoint` preservato in UI/preset; test fallback out PASS (1000/1040 Hz, amp 0.249, RMS 0.1765).
+
+- **Verifica release fallback (2026-12-22)**: release `f1f579b`, 36 file SHA 36/36, Matrix/Mixer selftest OK. Host prodotto: 999.75/1039.75 Hz, amp 0.12445/0.12442, RMS 0.12448. Fallback (canale VAIO 9): 1000/1040 Hz, amp 0.2489/0.2488, RMS 0.1765, log `VAIO channel 9 unavailable: fallback to CABLE Input`.
