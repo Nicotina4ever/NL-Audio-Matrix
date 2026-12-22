@@ -318,3 +318,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Release finale driver-free (2026-12-22)**: build `20261222-1050-4dab9a5`, commit `58f291f`, 35 file, `SHA256SUMS` 35/35, `driverSha256` vuoto, nessun file driver. Selftest Matrix OK, selftest Mixer PASS (12/12).
 - **Limiti noti**: rate matching del pull VASIO, VAIO bloccato, installazione reale su macchina pulita da provare.
+
+- **Installazione standard in VM (2026-12-22)**: installer driver-free eseguito elevato in VM con `--mode install /no-driver /silent /dir=C:\NLMatrixTest`: **EXITCODE=0**. Installati UI, router, setup, uninstaller, verify, licenze (nessuna cartella driver). `NLMatrixUI.exe --selftest` dall'installazione: **exit 0**. Disinstallazione `--mode uninstall /no-driver /silent`: cartella rimossa, nessuna voce ARP residua, nessun processo. VM arrestata.
+- **Da fare**: rate matching pull VASIO, VAIO in attesa, release note finali.

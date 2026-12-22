@@ -1090,3 +1090,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 ## Release finale (2026-12-22)
 
 | Release driver-free finale | PASS | Host | installer standard + portable | 20261222-1050-4dab9a5 (58f291f) | 35 file, SHA256 35/35, driverSha256 vuoto, nessun driver; Matrix selftest OK; Mixer selftest PASS | `RELEASE/`, `reports/vbmatrix-engine/tests/mixer-final-selftest.json` | Rate pull VASIO, VAIO, installazione reale |
+
+| Installazione standard in VM | PASS | VM, elevato | installer driver-free | 20261222-1050-4dab9a5 | install `/no-driver /silent` exit 0; app selftest exit 0; uninstall rimosso cartella/ARP/processi | `reports/vbmatrix-vm/install2.txt`, `app-selftest.txt`, `check-uninstall.txt` | Rate pull VASIO, VAIO |

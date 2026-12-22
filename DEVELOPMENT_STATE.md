@@ -1138,3 +1138,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **SRC pull VASIO (2026-12-22)**: pullBlock + MatrixRing + converter nel router; asioIn1 0.1 RMS. Coerenza tono residua; stima rate adattiva annullata.
 
 - **Contatori VASIO (2026-12-22)**: driver ~80 blocchi/s vs grafo ~94/s; stima adattiva instabile e annullata; converter nominale.
+
+- **Installazione standard VM (2026-12-22)**: install silenzioso driver-free exit 0, app selftest exit 0, uninstall pulito (cartella/ARP/processi rimossi).

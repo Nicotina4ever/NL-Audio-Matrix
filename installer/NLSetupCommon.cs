@@ -1836,7 +1836,9 @@ internal static class NlAppFiles
         CleanDirectory(appDir, log);
 
         CopyDirectory(System.IO.Path.Combine(payloadRoot, "app"), appDir, false, log);
-        CopyDirectory(System.IO.Path.Combine(payloadRoot, "driver"), System.IO.Path.Combine(appDir, "driver"), false, log);
+        var driverSource = System.IO.Path.Combine(payloadRoot, "driver");
+        if (Directory.Exists(driverSource))
+            CopyDirectory(driverSource, System.IO.Path.Combine(appDir, "driver"), false, log);
         CopyDirectory(System.IO.Path.Combine(payloadRoot, "licenses"), System.IO.Path.Combine(appDir, "LICENSES"), false, log);
         foreach (var name in new[] { "BUILD_INFO.json", "VERSION.txt", "SHA256SUMS.txt", "LEGGIMI-SICUREZZA.txt" })
         {
