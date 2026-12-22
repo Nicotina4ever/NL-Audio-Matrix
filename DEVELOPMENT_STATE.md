@@ -1102,3 +1102,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Sample rate/buffer UI (2026-12-22)**: rate Auto accettato con fallback, buffer non supportato segnalato ma non bloccato; Preferenze con rate unificato e buffer personalizzato. Test VASIO 44100/256 PASS (`opened=1`, 381 callback, RMS 0.178872); selftest UI exit 0.
 
 - **Pro/Lite (2026-12-22)**: `uiMode` in `preferences.json` (`ui.mode`), voce Strumenti, guard su Mixer/Studio; snapshot Lite verificato (Routing+Dispositivi, nessun Mixer) e selftest UI exit 0.
+
+- **Rimozione helper VB-Matrix (2026-12-22)**: niente più motore VB-Matrix headless gestito da script; rimangono solo i driver VB-Audio installati ufficialmente e il server VASIO in NL Matrix. Menu ridotto al setup driver; UI selftest exit 0.

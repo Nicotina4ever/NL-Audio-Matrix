@@ -8814,10 +8814,6 @@ namespace
                                                  : L10n::tr ("Modalità Pro", "Pro mode"));
                     break;
                 case 8001: runVBMatrixScript ("vbmatrix-setup.ps1", {}); break;
-                case 8002: runVBMatrixScript ("vbmatrix-engine.ps1", "start"); break;
-                case 8003: runVBMatrixScript ("vbmatrix-engine.ps1", "stop"); break;
-                case 8004: runVBMatrixScript ("vbmatrix-engine.ps1", "restart"); break;
-                case 8005: runVBMatrixScript ("vbmatrix-engine.ps1", "status"); break;
                 case 4003: saveLayoutInteractive(); break;
                 case 4004: loadLayoutInteractive(); break;
                 case 4005: setMixerVisible (false); break;
@@ -12233,11 +12229,7 @@ namespace
                 menu.addItem (6002, L10n::tr ("Preferenze..."));
                 menu.addItem (6003, L10n::tr ("Modalità interfaccia Pro/Lite", "Pro/Lite interface mode"));
                 menu.addSeparator();
-                menu.addItem (8001, L10n::tr ("Installa / configura VB-Matrix e VB-Cable...", "Install / configure VB-Matrix and VB-Cable..."));
-                menu.addItem (8002, L10n::tr ("Avvia motore VB-Matrix", "Start VB-Matrix engine"));
-                menu.addItem (8003, L10n::tr ("Arresta motore VB-Matrix", "Stop VB-Matrix engine"));
-                menu.addItem (8004, L10n::tr ("Riavvia motore VB-Matrix", "Restart VB-Matrix engine"));
-                menu.addItem (8005, L10n::tr ("Stato motore VB-Matrix", "VB-Matrix engine status"));
+                menu.addItem (8001, L10n::tr ("Installa driver VB-Audio (VB-Matrix e VB-Cable)...", "Install VB-Audio drivers (VB-Matrix and VB-Cable)..."));
             }
             else if (topLevelMenuIndex == 4)
             {

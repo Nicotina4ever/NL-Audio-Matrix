@@ -31,11 +31,11 @@ In alternativa usa direttamente le versioni portable: `AVVIA-MATRIX.bat` e `AVVI
 4. In Matrix carica `rearoute_4ch_matrix.json`; in Mixer carica `rearoute_4ch_mixer.json`; avvia il motore.
 5. Se usi Apollo/Focusrite direttamente in REAPER, ReaRoute non serve: instrada Matrix verso la scheda e registra gli ingressi hardware come sempre.
 
-## Motore VB-Matrix / VB-Cable (opzionale)
-1. In NL Matrix: **Strumenti → Installa / configura VB-Matrix e VB-Cable...**. Lo script scarica i setup ufficiali VB-Audio, verifica la firma, li esegue separatamente (servono amministratore e riavvio) e imposta il quick setup al primo accesso.
-2. Dopo il riavvio, il quick setup avvia una volta il motore VB-Matrix in background: sulla Matrix standard 1.0.2.6 x64 l'avvio è **headless** (finestra nascosta e dialogo About/Registration saltato in memoria, nessuna finestra visibile; il processo VB-Matrix resta in background perché contiene il motore). Da NL Matrix: **Strumenti → Avvia / Arresta / Riavvia / Stato motore VB-Matrix**. **Avvia NL Matrix come utente normale (non Amministratore)**: con processo elevato il driver ASIO VASIO-8 non si apre.
-3. La Matrix standard (4 VAIO) espone **VASIO-8**, driver ASIO virtuale a 8 canali: il motore lo collega alle **4 VAIO** (VBMatrix In/Out 1..4). NL Matrix apre `VB-Matrix VASIO-8` (8 ingressi/8 uscite, 48 kHz/512) e le app Windows usano le 4 coppie VAIO; i preset `vbmatrix_vasio8_matrix.json` e `vbmatrix_vasio8_mixer.json` instradano 1:1 gli 8 canali. **Non serve Coconut**. Se servono più di 8 canali, la Matrix standard ha anche VASIO-64A/B e VASIO-128.
-4. VB-Cable e VB-Matrix sono prodotti VB-Audio (www.vb-audio.com), donationware: non vengono ridistribuiti in questo pacchetto; lo script scarica ed esegue i setup ufficiali separatamente.
+## Driver VB-Audio (VASIO/VAIO e VB-Cable, opzionale)
+1. Installa i driver ufficiali VB-Audio: **VB-Matrix** per VASIO/VAIO, **VB-Cable** per il Mixer. Da NL Matrix: **Strumenti → Installa driver VB-Audio (VB-Matrix e VB-Cable)...**, oppure i setup dal sito vb-audio.com.
+2. NL Matrix usa direttamente i driver VASIO/VAIO: **non serve avviare VB-Matrix, la sua GUI o un motore esterno**. Il server VASIO è dentro NL Matrix.
+3. I preset `vbmatrix_vasio8_*` instradano 8 canali VASIO; le 4 coppie VAIO restano endpoint Windows normali. **Avvia NL Matrix come utente normale (non Amministratore)**: con processo elevato il driver ASIO VASIO non si apre.
+4. VB-Audio è donationware: i setup ufficiali vengono eseguiti separatamente e non sono ridistribuiti in questo pacchetto.
 
 ## Cosa c'è dentro
 - `Matrix/` — NL Audio Matrix portable (UI + Router + Presets).

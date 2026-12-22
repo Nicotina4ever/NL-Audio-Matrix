@@ -108,15 +108,7 @@ try {
         Write-Output ('DRYRUN: installazione necessaria=' + $didInstall)
         exit 0
     }
-    $quick = Join-Path $PSScriptRoot 'vbmatrix-quick-setup.ps1'
-    if (-not (Test-Path -LiteralPath $quick)) { throw ('Quick setup non trovato: ' + $quick) }
-    $runOnce = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce'
-    if (-not (Test-Path $runOnce)) { New-Item -Path $runOnce -Force | Out-Null }
-    $cmd = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $quick + '"'
-    Set-ItemProperty -Path $runOnce -Name 'NLMatrixVBQuickSetup' -Value $cmd
-    Write-Log ('RunOnce scheduled: ' + $cmd)
     $message = 'Installazione VB-Audio completata.' + [Environment]::NewLine +
-               'Al prossimo accesso Windows, NL Matrix avviera automaticamente il motore VB-Matrix in background (solo una volta).' + [Environment]::NewLine +
                'Riavvia il PC per completare l installazione dei driver.'
     if ($NoRebootPrompt) {
         [void](Show-Box $message 'Information' 'OK')
@@ -127,7 +119,7 @@ try {
         Write-Log 'reboot requested'
         Start-Process -FilePath 'shutdown.exe' -ArgumentList '/r /t 15 /c "NL Matrix: riavvio per completare VB-Audio"' -WindowStyle Hidden
     } else {
-        [void](Show-Box 'Riavvia manualmente il PC quando vuoi. Al prossimo accesso parte il quick setup NL Matrix.' 'Information' 'OK')
+        [void](Show-Box 'Riavvia manualmente il PC quando vuoi.' 'Information' 'OK')
     }
     exit 0
 } catch {

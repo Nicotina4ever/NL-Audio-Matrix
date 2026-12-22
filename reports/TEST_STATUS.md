@@ -1040,3 +1040,9 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
 |---|---|---|---|---|---|---|---|
 | Selettore interfaccia Pro/Lite | PASS | Host | UI Matrix | app build locale | Preferenza `ui.mode` persistita; Lite nasconde Studio/Mixer/Diagnostica e forza Mixer/Studio chiusi; snapshot Lite con solo Routing+Dispositivi; `--selftest` exit 0 | `reports/vbmatrix-engine/tests/ui-lite-snapshot2.png` | Modularità canali |
+
+## NL Matrix come host VASIO senza helper VB-Matrix (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| Rimozione helper VB-Matrix | PASS | Host | driver VB-Audio + VASIOHost NL | app build locale | Script/template/menu 8002-8005 rimossi; resta il setup driver; build UI OK; `--selftest` exit 0 | `tools/vbmatrix/README.md`, `tools/release/LEGGIMI-RELEASE.md` | Modularità canali, VAIO/WASAPI, driver NL |

@@ -261,3 +261,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Pro/Lite (2026-12-22)**: aggiunta la modalità interfaccia Pro/Lite in Strumenti, persistita in `preferences.json` (`ui.mode`) con memoria dell'ultimo uso. Lite nasconde Studio/Mixer/Diagnostica e forza la chiusura del pannello Mixer e della finestra Studio; Pro mostra tutto. Verifiche: build UI OK, `--selftest` exit 0, snapshot Lite (solo Routing+Dispositivi, niente pannello Mixer).
 - **Da fare**: modularità canali, VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.
+
+- **Rimozione helper VB-Matrix (2026-12-22)**: eliminati `vbmatrix-engine.ps1`, `vbmatrix-quick-setup.ps1`, `vbmatrix-engine-template.xml` e le voci menu 8002-8005; resta solo `Installa driver VB-Audio (VB-Matrix e VB-Cable)...` che esegue il setup ufficiale dei driver. Build scripts e LEGGIMI aggiornati; NL Matrix ospita VASIO direttamente. `--selftest` UI exit 0.
+- **Da fare**: modularità canali, VAIO/WASAPI, rimozione driver NL dal prodotto, test VM, release.

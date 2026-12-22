@@ -18,10 +18,9 @@ foreach($variant in $variants){
     Copy-Item -LiteralPath (Join-Path $workspace $variant.source) -Destination (Join-Path $target $variant.binary) -Force
     Copy-Item -LiteralPath (Join-Path $workspace 'app\build\NLMatrixRouter_artefacts\Release\NLMatrixRouter.exe') -Destination (Join-Path $target 'NLMatrixRouter.exe') -Force
     Copy-Item -LiteralPath (Join-Path $workspace 'app\build\NLMatrixEndpointCheck.exe') -Destination (Join-Path $target 'NLMatrixEndpointCheck.exe') -Force
-    foreach($scriptName in @('vbmatrix-engine.ps1','vbmatrix-setup.ps1','vbmatrix-quick-setup.ps1')){
+    foreach($scriptName in @('vbmatrix-setup.ps1')){
         Copy-Item -LiteralPath (Join-Path $workspace ('tools\vbmatrix\'+$scriptName)) -Destination (Join-Path $target $scriptName) -Force
     }
-    Copy-Item -LiteralPath (Join-Path $workspace 'tools\vbmatrix\vbmatrix-engine-template.xml') -Destination (Join-Path $target 'vbmatrix-engine-template.xml') -Force
     $presetDir=Join-Path $target 'Presets'
     New-Item -ItemType Directory -Path $presetDir -Force|Out-Null
     foreach($preset in $variant.presets){

@@ -47,10 +47,9 @@ New-Item -ItemType Directory -Force -Path $app, $driver, $licenses, $portable | 
 
 Copy-Item $ui (Join-Path $app 'NLMatrixUI.exe') -Force
 Copy-Item $router (Join-Path $app 'NLMatrixRouter.exe') -Force
-foreach ($scriptName in @('vbmatrix-engine.ps1','vbmatrix-setup.ps1','vbmatrix-quick-setup.ps1')) {
+foreach ($scriptName in @('vbmatrix-setup.ps1')) {
     Copy-Item (Join-Path $root "tools\vbmatrix\$scriptName") (Join-Path $app $scriptName) -Force
 }
-Copy-Item (Join-Path $root 'tools\vbmatrix\vbmatrix-engine-template.xml') (Join-Path $app 'vbmatrix-engine-template.xml') -Force
 Copy-Item (Join-Path $root 'installer\licenses\*') $licenses -Force
 foreach ($name in @('NLMatrixAudio.sys','ComponentizedAudioSample.inf','sysvad.cat','NLMatrixTest.cer','devcon.exe')) {
     Copy-Item (Join-Path $root "driver\package\$name") (Join-Path $driver $name) -Force
@@ -165,10 +164,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
 # Portable user-mode package: no driver, certificate, devcon, installer or test tools.
 Copy-Item $ui (Join-Path $portable 'NLMatrixUI.exe') -Force
 Copy-Item $router (Join-Path $portable 'NLMatrixRouter.exe') -Force
-foreach ($scriptName in @('vbmatrix-engine.ps1','vbmatrix-setup.ps1','vbmatrix-quick-setup.ps1')) {
+foreach ($scriptName in @('vbmatrix-setup.ps1')) {
     Copy-Item (Join-Path $root "tools\vbmatrix\$scriptName") (Join-Path $portable $scriptName) -Force
 }
-Copy-Item (Join-Path $root 'tools\vbmatrix\vbmatrix-engine-template.xml') (Join-Path $portable 'vbmatrix-engine-template.xml') -Force
 Copy-Item $licenses (Join-Path $portable 'LICENSES') -Recurse -Force
 Copy-Item (Join-Path $stagingRoot 'BUILD_INFO.json') (Join-Path $portable 'BUILD_INFO.json') -Force
 Copy-Item (Join-Path $stagingRoot 'VERSION.txt') (Join-Path $portable 'VERSION.txt') -Force
