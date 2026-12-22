@@ -176,12 +176,14 @@ void VasioHost::pushToHost (const float* const* engineToHost, int channels, int 
     for (int c = 0; c < active.clients; ++c)
     {
         auto* slot = mapping + kSlotBase + c * kSlotBytes;
-        for (int buffer = 0; buffer < kBuffers; ++buffer)
+        // One block per call, in the driver's write order: filling every free
+        // buffer with the same block would repeat audio and destroy the tone.
+        const int writeIndex = clampedIndex (slot, kSlotInIndex);
+        auto& inFlag = asAtomic (slot, kSlotInFlags + writeIndex * 4);
+        if (inFlag.load (std::memory_order_acquire) == 0)
         {
-            auto& inFlag = asAtomic (slot, kSlotInFlags + buffer * 4);
-            if (inFlag.load (std::memory_order_acquire) != 0) continue;
             auto* dst = mapping + headerBytes + c * clientBlockBytes
-                         + buffer * kMaxBlockFrames * 4;
+                         + writeIndex * kMaxBlockFrames * 4;
             for (int ch = 0; ch < active.inputs && ch < channels; ++ch)
                 if (engineToHost[ch] != nullptr)
                     std::memcpy (dst + ch * kChannelStride, engineToHost[ch],

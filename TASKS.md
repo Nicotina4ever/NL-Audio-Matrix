@@ -276,3 +276,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **All-in-one VASIO + VB-Cable (2026-12-22)**: nuovo preset `app/profiles/nl_allinone_matrix.json` (VASIO 8/8 ↔ CABLE Input/Output, clock indipendente). Test host: probe ASIO su VASIO-8 con `inputRms=0.0711668`; telemetria `asioIn1` 0.1 → `cableRender` 0.1 e `cableCapture` 0.09997 → `asioOut1` 0.1. Il pair VB-Cable diretto trasporta audio (ampiezza 0.098). Aperto: `--observe-capture` su CABLE Output durante il render del router misura ampiezza molto bassa (0.0006) mentre il loopback di CABLE Input è pieno; da investigare. Nessun processo VB-Matrix e nessun driver NL.
 - **Da fare**: VAIO/trasporto, rimozione driver NL, release.
+
+- **Coda VASIO corretta (2026-12-22)**: un blocco per chiamata all'indice del driver (niente ripetizioni); probe 187 callback/2 s e inputRms 0.177909; cattura CABLE Output 500 Hz 0.0363 (prima 0.0006). Da investigare il divario di ampiezza nella cattura esterna.
+- **Da fare**: VAIO/trasporto, rimozione driver NL, release.

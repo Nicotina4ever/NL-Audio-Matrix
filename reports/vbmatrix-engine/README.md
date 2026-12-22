@@ -85,3 +85,5 @@ Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodri
 - Decompilato: `analysis/decomp-vaio-registry-14001f3f0.c`.
 
 - **Test VM `VBMatrixVAIO_LoopBack=1` (2026-12-22)**: impostato il valore in `HKLM\SOFTWARE\VB-Audio\MultiCable`, VM riavviata, `NLMatrixEndpointCheck --verify-pair` In 1 → Out 1: **FAIL** (182400 frame, ampiezza 0). Il solo flag non abilita il percorso In→Out; serve analizzare `FUN_140004538` e il trasporto kernel del driver. Registro VM ripristinato (chiave eliminata), VM arrestata.
+
+- **Correzione coda VASIO (2026-12-22)**: `pushToHost` ora scrive un solo blocco per chiamata, all'indice di scrittura del driver, invece di riempire tutti i buffer liberi con lo stesso blocco (che ripeteva l'audio). Verifica: probe `callbacks=187` in 2 s (≈93,5/s, atteso 93,75 a 48k/512), `inputRms=0.177909` con il generatore 0.25; cattura CABLE Output del tono VASIO migliorata da 0.0006 a 0.0363 (500 Hz). Resta un divario di ampiezza nella cattura esterna da investigare.

@@ -1112,3 +1112,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Modularità canali VASIO (2026-12-22)**: `vasioActiveChannels` (2/4/6/8) in preferences, menu dedicato, combo endpoint e channel picker limitati; selftest UI exit 0.
 
 - **All-in-one VASIO + VB-Cable (2026-12-22)**: preset `nl_allinone_matrix.json`; catena VASIO↔router↔CABLE Input verificata (probe inputRms 0.0712, nodi 0.1), pair CABLE diretto con audio (0.098). Aperto il divario della cattura CABLE Output via `--observe-capture`.
+
+- **Coda VASIO (2026-12-22)**: `pushToHost` a un blocco per chiamata sull'indice del driver; probe 187 callback/2 s, inputRms 0.177909; cattura esterna CABLE Output 0.0363 (prima 0.0006).
