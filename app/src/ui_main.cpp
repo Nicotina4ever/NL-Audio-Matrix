@@ -7620,7 +7620,10 @@ namespace
         {
             resultText.clear();
             juce::String validationError;
-            if (! availableRates.empty())
+            // Manual rate is a contract; Auto accepts the driver's rate and the
+            // router reports the fallback.  A buffer size is always a request,
+            // never a hard contract: the driver may round it.
+            if (! rateAuto && ! availableRates.empty())
             {
                 bool rateOk = false;
                 for (auto r : availableRates)
@@ -7630,15 +7633,15 @@ namespace
                                                 "Sample rate not supported by the driver: ")
                                       + juce::String (rate, 0) + " Hz";
             }
-            if (validationError.isEmpty() && ! availableBuffers.empty() && buffer > 0)
+            juce::String formatNote;
+            if (! availableBuffers.empty() && buffer > 0)
             {
                 bool bufferOk = false;
                 for (auto b : availableBuffers)
                     if (b == buffer) bufferOk = true;
                 if (! bufferOk)
-                    validationError = L10n::tr ("Buffer non supportato dal driver: ",
-                                                "Buffer size not supported by the driver: ")
-                                      + juce::String (buffer);
+                    formatNote = L10n::tr ("Buffer richiesto non disponibile: il driver userà il valore supportato più vicino.",
+                                           "Requested buffer unavailable: the driver will use the nearest supported size.");
             }
             if (validationError.isNotEmpty())
             {
@@ -7675,6 +7678,8 @@ namespace
                          + juce::String (rate, 0) + " Hz / " + juce::String (buffer)
                          + " — " + (rateAuto ? L10n::tr ("rate Auto", "rate Auto")
                                              : L10n::tr ("rate Manuale", "rate Manual"));
+            if (formatNote.isNotEmpty())
+                resultText << " — " << formatNote;
             if (lastFormatReport.isNotEmpty())
                 resultText << " — " << lastFormatReport;
             else if (wasRunning)

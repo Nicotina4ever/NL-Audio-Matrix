@@ -1,6 +1,7 @@
 #include "vasio_host.h"
 
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <iostream>
 #include <thread>
@@ -13,6 +14,8 @@ int main()
     VasioHost::Config config;
     config.inputs = 8; config.outputs = 8; config.sampleRate = 48000.0;
     config.bufferSize = 512; config.clients = 4;
+    if (const char* rate = std::getenv ("VASIO_RATE")) config.sampleRate = std::atof (rate);
+    if (const char* buffer = std::getenv ("VASIO_BUFFER")) config.bufferSize = std::atoi (buffer);
     if (! host.start (config, error))
     {
         std::cerr << "start failed: " << error << std::endl;

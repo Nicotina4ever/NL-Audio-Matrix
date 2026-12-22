@@ -275,6 +275,19 @@ public:
             if (buffer.getSelectedId() <= 0 && buffer.getNumItems() > 0)
                 buffer.setSelectedItemIndex (0, juce::dontSendNotification);
         }
+        addAndMakeVisible (unifyRate);
+        L10n::bindButtonText (unifyRate, "Sample rate unificato (master su tutti i dispositivi)");
+        unifyRate.setTooltip (L10n::tr ("Applica il sample rate del master a tutti i dispositivi ASIO del profilo.",
+                                       "Apply the master sample rate to every ASIO device in the profile."));
+        addAndMakeVisible (customBufferLabel);
+        L10n::bindLabelText (customBufferLabel, "Buffer personalizzato");
+        addAndMakeVisible (customBuffer);
+        customBuffer.setInputRestrictions (4, "0123456789");
+        customBuffer.setJustification (juce::Justification::centred);
+        customBuffer.setTooltip (L10n::tr ("Buffer ASIO in campioni (16..8192). Vuoto = usa il valore del menu. "
+                                          "Se il driver non lo supporta usa il valore più vicino e lo segnala.",
+                                          "ASIO buffer in samples (16..8192). Empty = use the menu value. "
+                                          "If the driver does not support it, the nearest value is used and reported."));
 
         configureField (ringMinLabel, ringMinEditor, "Ring minimo (ms)",
                         "Fill target iniziale del ring del device, 5..500 ms.", engine.ringTargetMinMs);
@@ -347,9 +360,19 @@ public:
             if (! advanced.getToggleState())
                 b = latency.getSelectedId() == 1 ? 64
                     : latency.getSelectedId() == 3 ? 1024 : 256;
+            const auto custom = customBuffer.getText().trim();
+            if (advanced.getToggleState() && custom.isNotEmpty())
+                b = juce::jlimit (16, 8192, custom.getIntValue());
             const double r = advanced.getToggleState() && rate.getSelectedId() > 0
                                  ? (double) rate.getSelectedId() : initialRate;
-            if (onApply) onApply (r, b, initialRateAuto, readEngineSettings(), readExtraFormats());
+            auto extras = readExtraFormats();
+            if (unifyRate.getToggleState())
+                for (auto& extra : extras)
+                {
+                    extra.sampleRate = r;
+                    extra.rateAuto = false;
+                }
+            if (onApply) onApply (r, b, initialRateAuto, readEngineSettings(), std::move (extras));
         };
         addAndMakeVisible (cancel);
         L10n::bindButtonText (cancel, "Annulla");
@@ -402,6 +425,13 @@ public:
             row = area.removeFromTop (30);
             bufferLabel.setBounds (row.removeFromLeft (190));
             buffer.setBounds (row);
+            area.removeFromTop (6);
+            row = area.removeFromTop (28);
+            unifyRate.setBounds (row);
+            area.removeFromTop (6);
+            row = area.removeFromTop (30);
+            customBufferLabel.setBounds (row.removeFromLeft (190));
+            customBuffer.setBounds (row);
         }
 
         if (isEngineAdvanced())
@@ -633,6 +663,9 @@ private:
         h += 30 + 6;            // language
         if (advanced.getToggleState())
             h += 2 * (6 + 30);  // sample rate + ASIO buffer
+        h += 6 + 28;            // unify rate
+        if (advanced.getToggleState())
+            h += 6 + 30;        // custom buffer
         if (isEngineAdvanced())
             h += 8 + 3 * fieldHeight + 2 * fieldGap;
         h += 8 + 58;            // note
@@ -659,6 +692,8 @@ private:
         rate.setVisible (adv);
         bufferLabel.setVisible (adv);
         buffer.setVisible (adv);
+        customBufferLabel.setVisible (adv);
+        customBuffer.setVisible (adv);
         latency.setEnabled (! adv);
 
         const bool engineAdv = isEngineAdvanced();
@@ -686,7 +721,10 @@ private:
     juce::Label formatsTitle, formatsEmpty, capabilityNote;
     juce::Label ringMinLabel, ringMaxLabel, driverMinLabel, driverMaxLabel, chunkLabel, servoLabel;
     juce::ToggleButton advanced;
+    juce::ToggleButton unifyRate;
     juce::ComboBox latency, engineMode, rate, buffer, language;
+    juce::Label customBufferLabel;
+    juce::TextEditor customBuffer;
     juce::TextEditor ringMinEditor, ringMaxEditor, driverMinEditor, driverMaxEditor,
                      chunkEditor, servoEditor;
     juce::TextButton apply, cancel, close;

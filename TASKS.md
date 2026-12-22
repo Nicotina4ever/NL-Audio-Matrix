@@ -255,3 +255,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **UI VASIO (2026-12-22)**: aggiunti i tipi `vasio-in`/`vasio-out` alla GUI Matrix (combo, visibilità campi, nomi canali VASIO 1..8, salvataggio `channels` dal selettore endpoint) e conservazione del blocco `vasio` nei profili (load/save). Verifiche: build UI OK, `--selftest` exit 0, snapshot con profilo VASIO (4 nodi, 2 rotte, motore 48000/512).
 - **Da fare**: selettore Pro/Lite con memoria, sample rate unificato, buffer personalizzato, modularità canali, VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.
+
+- **Sample rate/buffer UI (2026-12-22)**: in `applyDeviceFormatChange` il rate Auto non viene più rifiutato (fallback gestito dal router) e un buffer non supportato è una richiesta con nota, non un rifiuto; in Preferenze aggiunti **Sample rate unificato** (master su tutti i device ASIO) e **Buffer personalizzato** (16..8192). Verifica: `VasioHost` a 44100/256 + probe `VB-Matrix VASIO-8`: `opened=1 rate=44100 buffer=256`, 381 callback, RMS 0.178872; selftest UI exit 0.
+- **Da fare**: selettore Pro/Lite con memoria, modularità canali, VAIO/WASAPI, rimozione driver NL/helper VB-Matrix, test VM, release.

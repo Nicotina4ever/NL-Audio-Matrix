@@ -1027,3 +1027,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
 |---|---|---|---|---|---|---|---|
 | Tipi VASIO nella GUI Matrix | PASS | Host | `vasio-in`/`vasio-out`, blocco `vasio` | app build locale | Build UI OK; `--selftest` exit 0; snapshot con 4 nodi VASIO/test e 2 rotte, motore 48000/512 | `reports/vbmatrix-engine/tests/ui-vasio-snapshot.png` | Selettore Pro/Lite, rate unificato, buffer custom, modularità canali |
+
+## Sample rate unificato / buffer personalizzato (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| VASIO a 44100/256 | PASS | Host | `VasioHost` + `VB-Matrix VASIO-8` + probe ASIO | app build locale | `buffers: 256`, `current rate=44100`, `opened=1 rate=44100 buffer=256`, callbacks=381, inputRms=0.178872 | `reports/vbmatrix-engine/tests/vasio-host-44100.log` | Verifica GUI dei due nuovi controlli da fare |
+| UI rate Auto/buffer fallback | PASS | Host | Preferenze Matrix | app build locale | Rate Auto non rifiutato; buffer non supportato = nota di fallback; selftest UI exit 0 | `app/src/preferences_panel.h`, `ui_main.cpp` | Selettore Pro/Lite, modularità canali |

@@ -1098,3 +1098,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **VASIO nel router (2026-12-22)**: `router_main.cpp` accetta `vasio` e i tipi `vasio-in`/`vasio-out`; `VasioHost` viene avviato dal router e servito dal callback del grafo (pull/push). Verifica bidirezionale con `NLMatrixAsioProbe` su `VB-Matrix VASIO-8`: andata 0.177909, ritorno 0.0712169, telemetria vi1/vo2 -22.96 dB.
 
 - **UI VASIO (2026-12-22)**: tipi `vasio-in`/`vasio-out` in `ui_main.cpp`, `vasio` preservato nei profili; selftest UI exit 0; snapshot `reports/vbmatrix-engine/tests/ui-vasio-snapshot.png` con 4 nodi e motore 48000/512.
+
+- **Sample rate/buffer UI (2026-12-22)**: rate Auto accettato con fallback, buffer non supportato segnalato ma non bloccato; Preferenze con rate unificato e buffer personalizzato. Test VASIO 44100/256 PASS (`opened=1`, 381 callback, RMS 0.178872); selftest UI exit 0.

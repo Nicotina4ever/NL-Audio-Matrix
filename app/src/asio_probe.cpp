@@ -126,7 +126,9 @@ int main (int argc, char** argv)
     juce::BigInteger inMask, outMask;
     inMask.setRange (0, device->getInputChannelNames().size(), true);
     outMask.setRange (0, device->getOutputChannelNames().size(), true);
-    const auto error = device->open (inMask, outMask, 48000.0, 512);
+    const double requestedRate = argc > 2 ? juce::String (argv[2]).getDoubleValue() : 48000.0;
+    const int requestedBuffer = argc > 3 ? juce::String (argv[3]).getIntValue() : 512;
+    const auto error = device->open (inMask, outMask, requestedRate, requestedBuffer);
     std::cout << "open error: " << (error.isEmpty() ? juce::String ("(none)") : error) << std::endl;
     dumpVasioGlobals();
     std::cout << "opened=" << device->isOpen() << " rate=" << device->getCurrentSampleRate()
