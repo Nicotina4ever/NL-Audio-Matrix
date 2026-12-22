@@ -1002,3 +1002,10 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | VASIO-8 bridge VM (utente normale) | PASS | VM Windows, Matrix standard 1.0.2.6 | VASIO-8 + 4 VAIO, token medio | RELEASE 98da0cb | Forward 4/4 coppie VBMatrix Out 1..4 PASS (RMS 0.0707093, amp 0.0999981; coppia 3 0.06998/0.09851); reverse ASIO in1..in4 RMS ≈ -23.03 dB; engineHealthy=true, 48k/512 | `reports/vbmatrix-vm/vm-test-output-medium.log`; `vm-main.png` | — |
 | VASIO-8 bridge VM (elevato) | FAIL atteso | VM | processo Amministratore | — | `Device didn't start correctly`; registrazione COM corretta, motore attivo, VASIO8 online | `reports/vbmatrix-vm/vm-test-output.log` | Avviare NL Matrix come utente normale (non Amministratore) |
+
+## Motore VB-Matrix headless (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| Avvio headless VB-Matrix | PASS | Host | Matrix standard 1.0.2.6 x64, VASIO-8 + 4 VAIO | helper 2026-12-22 | `-h` + patch runtime 5 NOP a `0x1400a49dd`; `MainWindowHandle=0`, nessun About; 4/4 catture PASS; reverse ASIO in1..in4 RMS ≈ -23 dB; start/stop exit 0 | `reports/vbmatrix-engine/README.md`, `reports/vbmatrix-host-vasio/run5/` | Patch solo per hash standard 1.0.2.6; uso locale, non distribuire binari VB-Audio modificati |
+| Analisi REA/Ghidra engine | PASS | Host | `VBAudioMatrix_x64.exe` | REA 7.2/Ghidra 12.2 | WinMain, parser flag, finestra, About trigger, engine start decompilati; patch statica fa uscire l'exe (integrita'), runtime ok | `reports/vbmatrix-engine/analysis/` | Estrazione motore standalone non tentata (accoppiato all'app) |

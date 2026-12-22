@@ -143,6 +143,18 @@ public class NLMatrixVBWin {
         }, IntPtr.Zero);
         return found;
     }
+    [DllImport("kernel32.dll", SetLastError=true)] static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern bool WriteProcessMemory(IntPtr h, IntPtr addr, byte[] buf, UIntPtr size, out UIntPtr written);
+    [DllImport("kernel32.dll", SetLastError=true)] static extern bool VirtualProtectEx(IntPtr h, IntPtr addr, UIntPtr size, uint newProtect, out uint oldProtect);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    public static bool PatchNoAbout(uint pid, long address) {
+        IntPtr h = OpenProcess(0x1F0FFF, false, (int)pid);
+        if (h == IntPtr.Zero) return false;
+        uint old; if (!VirtualProtectEx(h, (IntPtr)address, (UIntPtr)5, 0x40, out old)) { CloseHandle(h); return false; }
+        byte[] nops = { 0x90, 0x90, 0x90, 0x90, 0x90 }; UIntPtr w;
+        bool ok = WriteProcessMemory(h, (IntPtr)address, nops, (UIntPtr)5, out w);
+        CloseHandle(h); return ok;
+    }
 }
 "@
 } catch {}
@@ -278,8 +290,32 @@ function Start-Engine {
     }
     $slotCount = New-EngineConfig $exe $isCoconut
     Backup-UserState
-    $p = Start-Process -FilePath $exe -ArgumentList ('-l"' + $script:ConfigPath + '"') -PassThru
-    Start-Sleep -Seconds 6
+    $exeHash = ''
+    try { $exeHash = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash } catch {}
+    $canHeadless = ($exeHash -eq '07CFC0432840E86315AEA01D57ADC77207047A46C8B3BA17C8A45EB30B5CCD84')
+    $argLine = if ($canHeadless) { '-h -l"' + $script:ConfigPath + '"' } else { '-l"' + $script:ConfigPath + '"' }
+    $p = Start-Process -FilePath $exe -ArgumentList $argLine -PassThru
+    $headless = $false
+    if ($canHeadless) {
+        for ($i = 0; $i -lt 12 -and -not $headless; $i++) {
+            Start-Sleep -Milliseconds 150
+            try {
+                $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
+                if ($proc) {
+                    $base = [int64]$proc.MainModule.BaseAddress
+                    $target = $base + 0xA49DD
+                    if ([NLMatrixVBWin]::PatchNoAbout([uint32]$p.Id, $target)) {
+                        $headless = $true
+                        Write-Log ('headless patch ok base=0x' + $base.ToString('X') + ' target=0x' + $target.ToString('X'))
+                    }
+                }
+            } catch {}
+        }
+        if (-not $headless) { Write-Log 'headless patch not applied; fallback About click' }
+    } else {
+        Write-Log 'exe non standard 1.0.2.6: fallback About click'
+    }
+    Start-Sleep -Milliseconds 700
     $proc = Get-Process -Id $p.Id -ErrorAction SilentlyContinue
     if (-not $proc) { throw 'VB-Audio Matrix si e chiuso durante l avvio del motore.' }
     $deadline = (Get-Date).AddSeconds(25)
@@ -294,13 +330,12 @@ function Start-Engine {
             if (-not $quietSince) { $quietSince = Get-Date }
             if (((Get-Date) - $quietSince).TotalSeconds -ge 2) { break }
         }
-        Start-Sleep -Milliseconds 700
+        Start-Sleep -Milliseconds 250
     }
     try { [NLMatrixVBWin]::HideMain([uint32]$p.Id) } catch {}
-    Start-Sleep -Seconds 2
+    Start-Sleep -Milliseconds 500
     try { [NLMatrixVBWin]::HideMain([uint32]$p.Id) } catch {}
-    Start-Sleep -Seconds 1
-    Write-Log ('engine started pid=' + $p.Id + ' exe=' + $exe + ' VASIO8 config=' + $script:ConfigPath)
+    Write-Log ('engine started pid=' + $p.Id + ' exe=' + $exe + ' VASIO8 config=' + $script:ConfigPath + ' headless=' + $headless)
     return 0
 }
 function Stop-Engine {
