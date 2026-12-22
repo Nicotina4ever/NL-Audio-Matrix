@@ -550,7 +550,7 @@ namespace
 
     struct SourceDef
     {
-        juce::String id, name, type, endpoint, busId, process, processTitle, deviceId;
+        juce::String id, name, type, endpoint, fallbackEndpoint, busId, process, processTitle, deviceId;
         int pid = 0;
         int driverEndpoint = 0;
         bool includeProcessTree = true;
@@ -584,7 +584,7 @@ namespace
 
     struct DestinationDef
     {
-        juce::String id, name, type, endpoint, deviceId;
+        juce::String id, name, type, endpoint, fallbackEndpoint, deviceId;
         int driverEndpoint = 0;
         int driverTargetMs = 0; // 0 = use the global engine tuning target
         bool enabled = true;
@@ -875,6 +875,7 @@ namespace
                 s.name = stringProp (item, "name");
                 s.type = stringProp (item, "type").toLowerCase();
                 s.endpoint = stringProp (item, "endpoint");
+                s.fallbackEndpoint = stringProp (item, "fallbackEndpoint");
                 s.busId = stringProp (item, "bus");
                 s.process = stringProp (item, "process");
                 s.processTitle = stringProp (item, "processTitle");
@@ -893,7 +894,7 @@ namespace
                 s.channels = channelProp (item);
                 s.vaioChannel = (int) prop (item, "vaioChannel").toString().getIntValue();
                 if (s.vaioChannel <= 0) s.vaioChannel = s.driverEndpoint + 1;
-                s.vaioChannel = juce::jlimit (1, 8, s.vaioChannel);
+                s.vaioChannel = juce::jmax (1, s.vaioChannel);
                 const auto testLevel = prop (item, "level");
                 if (! testLevel.isVoid())
                     s.testLevel = juce::jlimit (0.0, 1.0, testLevel.toString().getDoubleValue());
@@ -963,6 +964,7 @@ namespace
                 d.name = stringProp (item, "name");
                 d.type = stringProp (item, "type").toLowerCase();
                 d.endpoint = stringProp (item, "endpoint");
+                d.fallbackEndpoint = stringProp (item, "fallbackEndpoint");
                 d.driverEndpoint = (int) prop (item, "driverEndpoint").toString().getIntValue();
                 d.driverTargetMs = juce::jlimit (0, 500, (int) prop (item, "driverTargetMs").toString().getIntValue());
                 d.deviceId = stringProp (item, "deviceId");
@@ -973,7 +975,7 @@ namespace
                 d.channels = channelProp (item);
                 d.vaioChannel = (int) prop (item, "vaioChannel").toString().getIntValue();
                 if (d.vaioChannel <= 0) d.vaioChannel = d.driverEndpoint + 1;
-                d.vaioChannel = juce::jlimit (1, 8, d.vaioChannel);
+                d.vaioChannel = juce::jmax (1, d.vaioChannel);
                 if (auto* exclude = prop (item, "mixMinus").getArray())
                     for (const auto& value : *exclude)
                         d.mixMinusSources.push_back (value.toString());
@@ -1105,6 +1107,7 @@ namespace
                         {
                             source.type = "capture";
                             source.endpoint = "VBMatrix Out " + juce::String (s.vaioChannel) + " (VB-Audio Matrix VAIO)";
+                            source.fallbackEndpoint = s.fallbackEndpoint;
                             source.channels = { 0, 1 };
                         }
                 }
@@ -1116,6 +1119,7 @@ namespace
                         {
                             destination.type = "render";
                             destination.endpoint = "VBMatrix In " + juce::String (d.vaioChannel) + " (VB-Audio Matrix VAIO)";
+                            destination.fallbackEndpoint = d.fallbackEndpoint;
                             destination.channels = { 0, 1 };
                         }
                 }
@@ -3213,6 +3217,55 @@ namespace
         wt->scanForDevices();
         const auto winIns = wt->getDeviceNames (true);
         const auto winOuts = wt->getDeviceNames (false);
+        // VAIO fallback: if the VAIO driver is unavailable (or a channel cannot
+        // be opened), the expanded vaio-in/vaio-out audio nodes fall back to
+        // the configured fallback endpoint, by default VB-Cable's CABLE Input.
+        {
+            std::map<int, bool> vaioReady;
+            auto checkChannel = [&] (int channel)
+            {
+                if (vaioReady.count (channel) != 0) return vaioReady[channel];
+                const auto needs = vaioCompanionNeeds (config, channel);
+                auto opened = VaioChannelManager::get (channel, needs.first, needs.second);
+                const bool ok = opened != nullptr && opened->isOpen();
+                vaioReady[channel] = ok;
+                if (! ok)
+                    std::cerr << "VAIO channel " << channel << " unavailable: fallback to CABLE Input\n";
+                return ok;
+            };
+            for (auto& s : config.sources)
+                if (s.type == "vaio-in" && s.id.startsWith ("__vaio_enable_"))
+                    checkChannel (s.vaioChannel);
+            for (auto& d : config.destinations)
+                if (d.type == "vaio-out" && d.id.startsWith ("__vaio_enable_"))
+                    checkChannel (d.vaioChannel);
+            const auto defaultFallback = juce::String ("CABLE Input (VB-Audio Virtual Cable)");
+            for (auto& s : config.sources)
+            {
+                if (s.type != "capture" || ! s.endpoint.containsIgnoreCase ("VBMatrix Out ")) continue;
+                const int channel = s.endpoint.fromFirstOccurrenceOf ("VBMatrix Out ", false, false).getIntValue();
+                const bool available = vaioReady.count (channel) != 0 ? vaioReady[channel] : false;
+                if (! available || chooseName (winIns, s.endpoint, {}).isEmpty())
+                {
+                    s.type = "loopback";
+                    s.endpoint = s.fallbackEndpoint.isNotEmpty() ? s.fallbackEndpoint : defaultFallback;
+                    s.channels = { 0, 1 };
+                    std::cout << "VAIO fallback source " << s.id << " -> " << s.endpoint << "\n";
+                }
+            }
+            for (auto& d : config.destinations)
+            {
+                if (d.type != "render" || ! d.endpoint.containsIgnoreCase ("VBMatrix In ")) continue;
+                const int channel = d.endpoint.fromFirstOccurrenceOf ("VBMatrix In ", false, false).getIntValue();
+                const bool available = vaioReady.count (channel) != 0 ? vaioReady[channel] : false;
+                if (! available || chooseName (winOuts, d.endpoint, {}).isEmpty())
+                {
+                    d.endpoint = d.fallbackEndpoint.isNotEmpty() ? d.fallbackEndpoint : defaultFallback;
+                    d.channels = { 0, 1 };
+                    std::cout << "VAIO fallback destination " << d.id << " -> " << d.endpoint << "\n";
+                }
+            }
+        }
 
         // Open every additional ASIO driver used by the project.  The master
         // driver below still owns the graph clock; extra devices exchange

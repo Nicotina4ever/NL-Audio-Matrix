@@ -19,7 +19,8 @@
         0,
         1
       ],
-      "enabled": true
+      "enabled": true,
+      "fallbackEndpoint": "CABLE Input (VB-Audio Virtual Cable)"
     },
     {
       "id": "cableCapture",
@@ -43,7 +44,8 @@
         0,
         1
       ],
-      "enabled": true
+      "enabled": true,
+      "fallbackEndpoint": "CABLE Input (VB-Audio Virtual Cable)"
     },
     {
       "id": "cableRender",

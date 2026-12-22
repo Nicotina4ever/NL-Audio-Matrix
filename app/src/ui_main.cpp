@@ -500,7 +500,7 @@ namespace
 
     struct Source
     {
-        juce::String id, name, type, deviceId, endpoint, process, processTitle, bus;
+        juce::String id, name, type, deviceId, endpoint, fallbackEndpoint, process, processTitle, bus;
         int pid = 0;
         int driverEndpoint = 0;
         bool includeProcessTree = true;
@@ -518,7 +518,7 @@ namespace
 
     struct Destination
     {
-        juce::String id, name, type, endpoint, deviceId;
+        juce::String id, name, type, endpoint, fallbackEndpoint, deviceId;
         int driverEndpoint = 0;
         bool enabled = true;
         bool muted = false;
@@ -10690,6 +10690,7 @@ namespace
                 o->setProperty ("type", s.type);
                 if (s.deviceId.isNotEmpty()) o->setProperty ("deviceId", s.deviceId);
                 if (s.endpoint.isNotEmpty()) o->setProperty ("endpoint", s.endpoint);
+                if (s.fallbackEndpoint.isNotEmpty()) o->setProperty ("fallbackEndpoint", s.fallbackEndpoint);
                 if (s.process.isNotEmpty()) o->setProperty ("process", s.process);
                 if (s.processTitle.isNotEmpty()) o->setProperty ("processTitle", s.processTitle);
                 o->setProperty ("includeProcessTree", s.includeProcessTree);
@@ -10723,6 +10724,7 @@ namespace
                 o->setProperty ("type", d.type);
                 if (d.deviceId.isNotEmpty()) o->setProperty ("deviceId", d.deviceId);
                 if (d.endpoint.isNotEmpty()) o->setProperty ("endpoint", d.endpoint);
+                if (d.fallbackEndpoint.isNotEmpty()) o->setProperty ("fallbackEndpoint", d.fallbackEndpoint);
                 o->setProperty ("driverEndpoint", d.driverEndpoint);
                 if (d.driverTargetMs > 0)
                     o->setProperty ("driverTargetMs", d.driverTargetMs);
@@ -10887,6 +10889,7 @@ namespace
                     s.type = o->getProperty ("type").toString();
                     s.deviceId = o->getProperty ("deviceId").toString();
                     s.endpoint = o->getProperty ("endpoint").toString();
+                    s.fallbackEndpoint = o->getProperty ("fallbackEndpoint").toString();
                     s.process = o->getProperty ("process").toString();
                     s.processTitle = o->getProperty ("processTitle").toString();
                     const auto tree = o->getProperty ("includeProcessTree");
@@ -10943,6 +10946,7 @@ namespace
                     d.type = o->getProperty ("type").toString();
                     d.deviceId = o->getProperty ("deviceId").toString();
                     d.endpoint = o->getProperty ("endpoint").toString();
+                    d.fallbackEndpoint = o->getProperty ("fallbackEndpoint").toString();
                     d.driverEndpoint = (int) o->getProperty ("driverEndpoint");
                     d.driverTargetMs = juce::jlimit (0, 500, (int) o->getProperty ("driverTargetMs"));
                     const auto destGain = o->getProperty ("gainDb");
