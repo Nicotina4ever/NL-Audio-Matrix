@@ -1119,3 +1119,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Release VAIO/UI | PASS | Host | installer standard + portable | 20261222-1637-nogit (41a8ce4) | 36 file, SHA256 36/36; preset VAIO incluso; Matrix/Mixer selftest OK | `RELEASE/BUILD_INFO.json` | VM timing |
 
 | VM VAIO latenza | FAIL parziale | VM | registry latency 1536 + reboot | build 41a8ce4 | Ring 7176, amp 0.0022, RMS 0.041 | `reports/vbmatrix-vm/vaio-vm-capture-latency.json` | Buffer/ring VM diverso dall'host |
+
+| VM VAIO capture diretta | FAIL | VM | `vaio-out` + capture esterna VBMatrix Out 1 | build 41a8ce4 | RMS 0.406, tono 0.0009; solo coppia In/Out funziona | `reports/vbmatrix-vm/vaio-direct-capture.json` | Usare preset coppia VAIO |
