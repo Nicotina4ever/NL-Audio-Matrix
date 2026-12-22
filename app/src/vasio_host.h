@@ -32,6 +32,8 @@ public:
     bool start (const Config& config, std::string& error);
     void stop();
     bool isRunning() const { return mapping != nullptr; }
+    std::uint64_t getPulledBlocks() const { return pulledBlocks.load(); }
+    std::uint64_t getEmptyPulls() const { return emptyPulls.load(); }
 
     // Called from the router graph thread (or a paced test thread).
     // engineToHost: audio the ASIO host captures; hostToEngine: audio the
@@ -42,6 +44,7 @@ public:
                        int frames);
     // Split halves for a router that pulls at the start of its graph block and
     // pushes at the end.  channels is the number of entries in the array.
+    bool pullBlock (float* const* hostToEngine, int channels, int frames);
     void pullFromHost (float* const* hostToEngine, int channels, int frames);
     void pushToHost (const float* const* engineToHost, int channels, int frames);
 
@@ -55,5 +58,6 @@ private:
     Config active;
     int clientBlockBytes = 0;
     std::array<int, 16> pullIndices {};
+    std::atomic<std::uint64_t> pulledBlocks { 0 }, emptyPulls { 0 };
     int headerBytes = 0;
 };

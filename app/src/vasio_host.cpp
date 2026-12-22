@@ -139,11 +139,12 @@ void VasioHost::processBlock (const float* const* engineToHost,
     pushToHost (engineToHost, channels, frames);
 }
 
-void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int frames)
+bool VasioHost::pullBlock (float* const* hostToEngine, int channels, int frames)
 {
-    if (mapping == nullptr || hostToEngine == nullptr || frames <= 0) return;
+    if (mapping == nullptr || hostToEngine == nullptr || frames <= 0) return false;
     frames = std::min (frames, active.bufferSize);
     const int inputRegion = active.inputs * kChannelStride;
+    bool pulled = false;
     for (int c = 0; c < active.clients; ++c)
     {
         auto* slot = mapping + kSlotBase + c * kSlotBytes;
@@ -153,11 +154,9 @@ void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int fram
             asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
             asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
         }
-        // Consume exactly one block, in production order, tracked by our own
-        // index: the driver sets a flag and then advances its index, so reading
-        // only its current index can miss the block just produced.
-        bool pulled = false;
-        for (int attempt = 0; attempt < kBuffers; ++attempt)
+        // Consume one block in production order, tracked by our own index: the
+        // driver sets a flag and then advances its index.
+        for (int attempt = 0; attempt < kBuffers && ! pulled; ++attempt)
         {
             const int index = (pullIndices[(size_t) c] + attempt) % kBuffers;
             auto& outFlag = asAtomic (slot, kSlotOutFlags + index * 4);
@@ -171,13 +170,18 @@ void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int fram
             outFlag.store (0, std::memory_order_release);
             pullIndices[(size_t) c] = (index + 1) % kBuffers;
             pulled = true;
-            break;
         }
-        if (! pulled)
-            for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
-                if (hostToEngine[ch] != nullptr)
-                    std::memset (hostToEngine[ch], 0, (size_t) frames * sizeof (float));
     }
+    if (pulled) ++pulledBlocks; else ++emptyPulls;
+    return pulled;
+}
+
+void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int frames)
+{
+    if (! pullBlock (hostToEngine, channels, frames))
+        for (int ch = 0; ch < channels; ++ch)
+            if (hostToEngine != nullptr && hostToEngine[ch] != nullptr)
+                std::memset (hostToEngine[ch], 0, (size_t) frames * sizeof (float));
 }
 
 void VasioHost::pushToHost (const float* const* engineToHost, int channels, int frames)

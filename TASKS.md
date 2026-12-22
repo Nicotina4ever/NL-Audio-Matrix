@@ -309,3 +309,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Tentativo FIFO pull VASIO (2026-12-22)**: sperimentata una FIFO ordinata; non consegnava audio e causava crash per stato non inizializzato. Dopo la correzione l'audio restava assente: annullato e ripristinato a `ea52eaa`. Serve SRC/clock VASIO.
 - **Da fare**: SRC/clock sul pull VASIO, installazione reale su macchina pulita, VAIO in attesa, release finale.
+
+- **SRC pull VASIO (2026-12-22)**: `pullBlock` + ring + `MatrixRateConverter` nel router; `asioIn1` RMS 0.1 ripristinato, contatori telemetria. Coerenza tono CABLE ~0.0136; stima adattiva del rate annullata (peggiore).
+- **Da fare**: clock VASIO/misura rate affidabile, installazione reale, VAIO in attesa, release finale.

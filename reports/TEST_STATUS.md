@@ -1082,3 +1082,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Diagnosi pull VASIO | FAIL noto | Host | VASIO pull 8ch + probe 6 s | app build locale | Callback VASIO ~77/s vs 93,75/s del grafo; tono non coerente alla cattura, anche a 44100; push RMS 0.177909 | `reports/vbmatrix-engine/tests/allinone-long3/`, `allinone-44100/` | Serve adattatore di rate/clock
 
 | FIFO pull VASIO (tentativo) | REVERTED | Host | VasioHost FIFO | app build locale | Con FIFO: `asioIn1` silenzioso; crash per stato non inizializzato, poi ancora silenzio. Ripristinato `ea52eaa`; host+probe di nuovo `inputRms=0.176338` | `app/src/vasio_host.cpp` | Serve SRC/clock VASIO |
+
+| SRC pull VASIO | PASS (parziale) | Host | VasioHost pullBlock + MatrixRing + converter | app build locale | asioIn1 RMS 0.1; pulled 410 / empty 871 su ~9 s; CABLE 500 Hz amp ~0.0136 | `reports/vbmatrix-engine/tests/allinone-src/` | Rate reale VASIO < rate grafo; clock/misura da fare |

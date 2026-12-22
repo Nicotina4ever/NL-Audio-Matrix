@@ -1903,9 +1903,13 @@ namespace
                 if (vasioHost != nullptr)
                 {
                     const auto& vc = vasioHost->getConfig();
-                    vasioFromHost.assign ((size_t) vc.outputs, std::vector<float> ((size_t) maxBlock, 0.0f));
+                    vasioPullRing = std::make_unique<nlmatrix::MatrixRing> ((int) vc.outputs, 65536);
+                    vasioPullConverter.reset ((int) vc.outputs);
+                    vasioPullScratch.assign ((size_t) vc.outputs, std::vector<float> ((size_t) maxBlock, 0.0f));
+                    vasioPulled.assign ((size_t) vc.outputs, std::vector<float> ((size_t) maxBlock, 0.0f));
+                    vasioPullScratchPtrs.assign ((size_t) vc.outputs, nullptr);
+                    vasioPulledPtrs.assign ((size_t) vc.outputs, nullptr);
                     vasioToHost.assign ((size_t) vc.inputs, std::vector<float> ((size_t) maxBlock, 0.0f));
-                    vasioFromHostPtrs.assign ((size_t) vc.outputs, nullptr);
                     vasioToHostPtrs.assign ((size_t) vc.inputs, nullptr);
                 }
             }
@@ -1936,9 +1940,23 @@ namespace
                 return;
             if (vasioHost != nullptr)
             {
-                for (size_t i = 0; i < vasioFromHostPtrs.size(); ++i)
-                    vasioFromHostPtrs[i] = vasioFromHost[i].data();
-                vasioHost->pullFromHost (vasioFromHostPtrs.data(), (int) vasioFromHostPtrs.size(), n);
+                const auto& vc = vasioHost->getConfig();
+                const int vasioFrames = juce::jlimit (1, maxBlock, vc.bufferSize);
+                for (size_t i = 0; i < vasioPullScratchPtrs.size(); ++i)
+                    vasioPullScratchPtrs[i] = vasioPullScratch[i].data();
+                // Drain the driver's bursts into a ring, then let the adaptive
+                // converter read at the graph rate: VASIO and the graph do not
+                // share a clock, so a direct block exchange would starve.
+                for (int burst = 0; burst < 6; ++burst)
+                    if (! vasioHost->pullBlock (vasioPullScratchPtrs.data(), (int) vasioPullScratchPtrs.size(), vasioFrames))
+                        break;
+                    else
+                        vasioPullRing->write (vasioPullScratchPtrs.data(), (int) vasioPullScratchPtrs.size(), vasioFrames);
+                for (size_t i = 0; i < vasioPulledPtrs.size(); ++i)
+                    vasioPulledPtrs[i] = vasioPulled[i].data();
+                const double vasioRate = vc.sampleRate > 0.0 ? vc.sampleRate : callbackRate;
+                const int vasioTarget = juce::jmax (256, (int) std::lround (vasioRate * (double) gEngineTuning.ringTargetMinMs / 1000.0));
+                vasioPullConverter.read (*vasioPullRing, vasioPulledPtrs.data(), (int) vasioPulledPtrs.size(), n, vasioRate, callbackRate, vasioTarget);
                 for (auto& channel : vasioToHost)
                     std::fill (channel.begin(), channel.begin() + n, 0.0f);
             }
@@ -2107,9 +2125,9 @@ namespace
                     for (int ch = 0; ch < s->channels; ++ch)
                     {
                         const int vch = ch < (int) s->def.channels.size() ? s->def.channels[(size_t) ch] : ch;
-                        if (vch >= 0 && vch < (int) vasioFromHost.size())
-                            std::copy (vasioFromHost[(size_t) vch].begin(),
-                                       vasioFromHost[(size_t) vch].begin() + n,
+                        if (vch >= 0 && vch < (int) vasioPulled.size())
+                            std::copy (vasioPulled[(size_t) vch].begin(),
+                                       vasioPulled[(size_t) vch].begin() + n,
                                        s->buf[(size_t) ch].begin());
                     }
                 }
@@ -2433,8 +2451,10 @@ namespace
         std::vector<int> busOrder;
         std::atomic<const GraphSnapshot*>& graph;
         VasioHost* vasioHost = nullptr;
-        std::vector<std::vector<float>> vasioFromHost, vasioToHost;
-        std::vector<float*> vasioFromHostPtrs, vasioToHostPtrs;
+        std::unique_ptr<nlmatrix::MatrixRing> vasioPullRing;
+        nlmatrix::MatrixRateConverter vasioPullConverter;
+        std::vector<std::vector<float>> vasioPullScratch, vasioPulled, vasioToHost;
+        std::vector<float*> vasioPullScratchPtrs, vasioPulledPtrs, vasioToHostPtrs;
         int maxBlock = 2048;
         double callbackRate = 48000.0;
         std::vector<float> silence;
@@ -4590,6 +4610,11 @@ namespace
                 auto* object = root.getDynamicObject();
                 object->setProperty ("type", "meters");
                 object->setProperty ("callbacks", (juce::int64) callback.callbacks.load());
+                if (vasioHost != nullptr)
+                {
+                    object->setProperty ("vasioPulledBlocks", (juce::int64) vasioHost->getPulledBlocks());
+                    object->setProperty ("vasioEmptyPulls", (juce::int64) vasioHost->getEmptyPulls());
+                }
                 object->setProperty ("framesProcessed", (juce::int64) callback.framesProcessed.load());
                 object->setProperty ("lastCallbackAgeMs", healthAgeMs);
                 object->setProperty ("engineHealthy",
