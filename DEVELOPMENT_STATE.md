@@ -1092,3 +1092,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - Headless engine: REA/Ghidra ha individuato il dialogo About chiamato a `0x1400a49dd` e l'avvio motore `FUN_140093670` subito dopo; l'helper avvia l'exe originale con `-h` e salta in memoria la chiamata (5 NOP). Verificato host: nessuna finestra, 4/4 catture PASS, reverse ASIO -23 dB, start/stop exit 0, config ripristinata. Patch statica sul file non usata (l'exe esce). Report: `reports/vbmatrix-engine/README.md`.
 - Script setup/quick-setup: `-DryRun` PASS (VB-Cable + Matrix standard rilevati, nessuna installazione/riavvio); quick-setup `-Quiet` PASS (exit 0, marker, engine start/stop, config utente ripristinata).
 - GUI Mixer `--ui-selftest` PASS (12/12 check; snapshot `mixer-960.png`); preset VASIO8 Mixer export CLI PASS (8/8/8).
+
+- **VASIO ABI + VasioHost (2026-12-22)**: ricostruita la shared memory del driver VASIO (header, slot client, triple buffer) e implementato il lato server in NL Matrix. Test host con `NLMatrixAsioProbe`: `VB-Matrix VASIO-8` apre 8 in/8 out a 48000/512, 387 callback in 2 s, `inputRms=0.176338` con tono 0.25. Nessun processo VB-Matrix.

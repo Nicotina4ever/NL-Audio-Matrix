@@ -1009,3 +1009,9 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 |---|---|---|---|---|---|---|---|
 | Avvio headless VB-Matrix | PASS | Host | Matrix standard 1.0.2.6 x64, VASIO-8 + 4 VAIO | helper 2026-12-22 | `-h` + patch runtime 5 NOP a `0x1400a49dd`; `MainWindowHandle=0`, nessun About; 4/4 catture PASS; reverse ASIO in1..in4 RMS ≈ -23 dB; start/stop exit 0 | `reports/vbmatrix-engine/README.md`, `reports/vbmatrix-host-vasio/run5/` | Patch solo per hash standard 1.0.2.6; uso locale, non distribuire binari VB-Audio modificati |
 | Analisi REA/Ghidra engine | PASS | Host | `VBAudioMatrix_x64.exe` | REA 7.2/Ghidra 12.2 | WinMain, parser flag, finestra, About trigger, engine start decompilati; patch statica fa uscire l'exe (integrita'), runtime ok | `reports/vbmatrix-engine/analysis/` | Estrazione motore standalone non tentata (accoppiato all'app) |
+
+## VASIOHost nativo (2026-12-22)
+
+| Funzionalita' | Stato | Ambiente | Backend/dispositivi | Build | Risultato misurabile | Log/evidenza | Problemi aperti |
+|---|---|---|---|---|---|---|---|
+| VASIO server ricostruito | PASS (prototipo) | Host | `VB-Matrix VASIO-8` + `VasioHost` | app build locale | `open error: none`, 8 in/8 out, 48000/512, callbacks=387/2 s, inputRms=0.176338 | `reports/vbmatrix-engine/tests/vasio-host-final.log`, decompilati in `reports/vbmatrix-engine/analysis/` | Integrazione nel router/UI, multi-canale/64/128, VM |

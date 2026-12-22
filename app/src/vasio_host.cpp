@@ -1,0 +1,179 @@
+#include "vasio_host.h"
+
+#ifndef NOMINMAX
+ #define NOMINMAX
+#endif
+#include <windows.h>
+
+#include <algorithm>
+#include <cstring>
+#include <vector>
+
+namespace
+{
+constexpr const char* kMappingName = "VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}";
+constexpr std::uint32_t kMagic = 0xFE25D632u;
+constexpr int kHeaderBytes = 0x280;
+constexpr int kBuffers = 3;
+constexpr int kMaxBlockFrames = 2048;
+constexpr int kSlotBytes = 0x98;
+constexpr int kSlotBase = 0x20;
+constexpr int kSlotOwner = 0x44;
+constexpr int kSlotLock = 0x48;
+constexpr int kSlotOutIndex = 0x58;
+constexpr int kSlotInIndex = 0x5c;
+constexpr int kSlotInFlags = 0x68;
+constexpr int kSlotOutFlags = 0x74;
+constexpr int kChannelStride = kBuffers * kMaxBlockFrames * 4; // 0x6000
+
+std::atomic<int>& asAtomic (unsigned char* base, int offset)
+{
+    return *reinterpret_cast<std::atomic<int>*> (base + offset);
+}
+
+int clampedIndex (unsigned char* slot, int offset)
+{
+    return std::clamp (asAtomic (slot, offset).load (std::memory_order_acquire), 0, kBuffers - 1);
+}
+} // namespace
+
+VasioHost::VasioHost() = default;
+
+VasioHost::~VasioHost() { stop(); }
+
+bool VasioHost::start (const Config& config, std::string& error)
+{
+    stop();
+    error.clear();
+    if (config.inputs <= 0 || config.outputs <= 0 || config.clients <= 0
+        || config.bufferSize <= 0 || config.bufferSize > kMaxBlockFrames
+        || config.sampleRate < 8000.0 || config.sampleRate > 384000.0)
+    {
+        error = "invalid VASIO host configuration";
+        return false;
+    }
+    active = config;
+    const int inputRegion = active.inputs * kChannelStride;
+    const int outputRegion = active.outputs * kChannelStride;
+    clientBlockBytes = inputRegion + outputRegion;
+    headerBytes = kHeaderBytes;
+    const int totalBytes = headerBytes + active.clients * clientBlockBytes;
+
+    fileMapping = CreateFileMappingA (INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
+                                      (DWORD) totalBytes, kMappingName);
+    if (fileMapping == nullptr)
+    {
+        error = "CreateFileMapping failed: " + std::to_string (GetLastError());
+        return false;
+    }
+    if (GetLastError() == ERROR_ALREADY_EXISTS)
+    {
+        CloseHandle ((HANDLE) fileMapping);
+        fileMapping = nullptr;
+        error = "VASIO shared memory already owned by another process";
+        return false;
+    }
+    mapping = static_cast<unsigned char*> (MapViewOfFile ((HANDLE) fileMapping, FILE_MAP_ALL_ACCESS,
+                                                        0, 0, (SIZE_T) totalBytes));
+    if (mapping == nullptr)
+    {
+        error = "MapViewOfFile failed: " + std::to_string (GetLastError());
+        CloseHandle ((HANDLE) fileMapping);
+        fileMapping = nullptr;
+        return false;
+    }
+    std::memset (mapping, 0, (size_t) totalBytes);
+    auto* h32 = reinterpret_cast<std::int32_t*> (mapping);
+    h32[0] = (std::int32_t) kMagic;
+    auto* h16 = reinterpret_cast<std::uint16_t*> (mapping + 4);
+    h16[0] = (std::uint16_t) active.inputs;
+    h16[1] = (std::uint16_t) active.outputs;
+    h32[3] = kBuffers;          // +0x0c buffers per channel
+    h32[4] = inputRegion;      // +0x10 engine -> ASIO host region
+    h32[5] = outputRegion;     // +0x14 ASIO host -> engine region
+    h32[6] = (std::int32_t) active.sampleRate; // +0x18
+    h32[7] = active.bufferSize;               // +0x1c
+    return true;
+}
+
+void VasioHost::stop()
+{
+    if (mapping != nullptr)
+    {
+        *reinterpret_cast<std::int32_t*> (mapping) = 0;
+        UnmapViewOfFile (mapping);
+        mapping = nullptr;
+    }
+    if (fileMapping != nullptr)
+    {
+        CloseHandle ((HANDLE) fileMapping);
+        fileMapping = nullptr;
+    }
+}
+
+int VasioHost::getConnectedClients() const
+{
+    if (mapping == nullptr) return 0;
+    int count = 0;
+    for (int c = 0; c < active.clients; ++c)
+    {
+        auto* slot = mapping + kSlotBase + c * kSlotBytes;
+        // The driver's audio thread validates these three values against its
+        // own negotiated format before it processes a block; publish ours.
+        asAtomic (slot, 0x64).store (0, std::memory_order_release);
+        for (int i = 0; i < kBuffers; ++i)
+        {
+            asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
+            asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
+        }
+        if (asAtomic (slot, 0x60).load (std::memory_order_acquire) != 0) ++count;
+    }
+    return count;
+}
+
+void VasioHost::processBlock (const float* const* engineToHost,
+                              float* const* hostToEngine,
+                              int channels,
+                              int frames)
+{
+    if (mapping == nullptr || frames <= 0) return;
+    frames = std::min (frames, active.bufferSize);
+    const int inputRegion = active.inputs * kChannelStride;
+    for (int c = 0; c < active.clients; ++c)
+    {
+        auto* slot = mapping + kSlotBase + c * kSlotBytes;
+        // Prime every free input buffer so the driver's triple-buffer pipeline
+        // has data as soon as it starts; in steady state only one is free per
+        // block, so this is a ring rather than a duplicate.
+        if (engineToHost != nullptr)
+        {
+            for (int buffer = 0; buffer < kBuffers; ++buffer)
+            {
+                auto& inFlag = asAtomic (slot, kSlotInFlags + buffer * 4);
+                if (inFlag.load (std::memory_order_acquire) != 0) continue;
+                auto* dst = mapping + headerBytes + c * clientBlockBytes
+                             + buffer * kMaxBlockFrames * 4;
+                for (int ch = 0; ch < active.inputs && ch < channels; ++ch)
+                    if (engineToHost[ch] != nullptr)
+                        std::memcpy (dst + ch * kChannelStride, engineToHost[ch],
+                                     (size_t) frames * sizeof (float));
+                inFlag.store (1, std::memory_order_release);
+            }
+        }
+        if (hostToEngine != nullptr)
+        {
+            for (int buffer = 0; buffer < kBuffers; ++buffer)
+            {
+                auto& outFlag = asAtomic (slot, kSlotOutFlags + buffer * 4);
+                if (outFlag.load (std::memory_order_acquire) != 1) continue;
+                auto* src = mapping + headerBytes + c * clientBlockBytes + inputRegion
+                             + buffer * kMaxBlockFrames * 4;
+                for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
+                    if (hostToEngine[ch] != nullptr)
+                        std::memcpy (hostToEngine[ch], src + ch * kChannelStride,
+                                     (size_t) frames * sizeof (float));
+                outFlag.store (0, std::memory_order_release);
+            }
+        }
+    }
+}

@@ -39,3 +39,28 @@ Capire se il motore di VB-Audio Matrix è estraibile come binario separato e ott
 ## Nota licenza
 
 La patch runtime salta il dialogo About/Registration di VB-Audio e usa l'exe originale solo in locale, senza ridistribuirlo. Per distribuire NL Matrix con VB-Matrix integrato o con il dialogo rimosso serve l'autorizzazione di VB-Audio: la licenza donationware non consente di incorporare/ridistribuire il software come parte di un altro prodotto senza permesso. La soluzione qui è per uso personale dell'utente sul proprio PC; non è stata copiata codice VB-Audio in NL Matrix.
+
+## Ricostruzione ABI VASIO (2026-12-22)
+
+Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodriver64.dll`, SHA-256 `AC2A8EF0A08025E93AEB45EECC7E4070E53D434032C673DEA8711468F771B50E`).
+
+### Shared memory
+
+- Nome: `VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}` (file mapping creato dal motore, aperto dal driver VASIO con `FILE_MAP_ALL_ACCESS`).
+- Header 0x280 byte:
+  - `+0x00` magic `0xFE25D632`;
+  - `+0x04` uint16 canali input, `+0x06` uint16 canali output (8/8 per VASIO-8);
+  - `+0x0c` numero buffer per canale (3);
+  - `+0x10` byte regione engine→host (`canali * 3 * 2048 * 4`), `+0x14` regione host→engine;
+  - `+0x18` sample rate, `+0x1c` buffer size;
+  - `+0x20` tabella client, slot da `0x98` byte;
+  - `+0x280` inizio audio: per client `[engine→host][host→engine]`, per canale 3 buffer da 2048 campioni float (stride canale `0x6000`, buffer `0x2000`).
+- Slot client: `+0x44` owner, `+0x48` lock, `+0x58` indice output, `+0x5c` indice input, `+0x60` timestamp, `+0x64` stato, `+0x68..0x73` flag input[3], `+0x74..0x7f` flag output[3], `+0x80..0x88` sample rate[3], `+0x8c..0x94` buffer[3].
+- Il driver valida rate/buffer/stato dello slot contro il proprio stato negoziato, consuma i buffer input con flag=1 e produce buffer output con flag=1; il server deve pubblicare il formato e rifornire i flag.
+
+### Implementazione NL Matrix
+
+- `app/src/vasio_host.h/.cpp`: `VasioHost` crea la mappatura, scrive l'header (rate/buffer scelti da NL Matrix), pubblica il formato negli slot e scambia audio a 8 canali (o N) tramite i triple buffer.
+- `app/src/vasio_host_test.cpp`: generatore 1 kHz a 0.25 su tutti gli 8 canali; `app/src/asio_probe.cpp`: host ASIO di diagnostica che apre `VB-Matrix VASIO-8` e misura il callback.
+- Verifica host: `open error: (none)`, `opened=1`, `8 in / 8 out`, `48000/512`, `callbacks=387` in 2 s, `inputRms=0.176338` (atteso 0.25/√2 = 0.176777): il driver VB-Matrix VASIO-8 ha ricevuto audio reale dal server NL Matrix senza processo VB-Matrix.
+- Evidenza log: `reports/vbmatrix-engine/tests/vasio-host-final.log`; decompilati in `reports/vbmatrix-engine/analysis/`.

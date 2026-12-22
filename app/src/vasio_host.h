@@ -1,0 +1,52 @@
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+#include <string>
+
+// Server side of the VB-Audio VASIO shared-memory interface, reconstructed
+// from the shipped driver with REA/Ghidra.  The VASIO COM driver opens the
+// named file mapping below; this class creates it and exchanges audio through
+// the driver's triple-buffered per-client regions, so NL Matrix can use the
+// VB-Matrix drivers without the VB-Matrix engine process.
+class VasioHost
+{
+public:
+    struct Config
+    {
+        int inputs = 8;
+        int outputs = 8;
+        double sampleRate = 48000.0;
+        int bufferSize = 512;
+        int clients = 4;
+    };
+
+    VasioHost();
+    ~VasioHost();
+
+    VasioHost (const VasioHost&) = delete;
+    VasioHost& operator= (const VasioHost&) = delete;
+
+    bool start (const Config& config, std::string& error);
+    void stop();
+    bool isRunning() const { return mapping != nullptr; }
+
+    // Called from the router graph thread (or a paced test thread).
+    // engineToHost: audio the ASIO host captures; hostToEngine: audio the
+    // ASIO host renders.  Both are float, frames <= bufferSize.
+    void processBlock (const float* const* engineToHost,
+                       float* const* hostToEngine,
+                       int channels,
+                       int frames);
+
+    const Config& getConfig() const { return active; }
+    int getConnectedClients() const;
+
+private:
+    struct Slot;
+    unsigned char* mapping = nullptr;
+    void* fileMapping = nullptr;
+    Config active;
+    int clientBlockBytes = 0;
+    int headerBytes = 0;
+};
