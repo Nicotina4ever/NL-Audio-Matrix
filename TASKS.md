@@ -343,3 +343,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Release VASIO coerente (2026-12-22)**: build `20261222-1050-4dab9a5`, commit `7f7be8f` (clean), 35 file, SHA256 35/35, Matrix selftest OK, Mixer selftest PASS. Preset `nl_allinone_matrix.json` aggiornato a VASIO In 1/2 → CABLE Input.
 - **VAIO**: analisi kernel: `VBMatrixVAIO_LoopBack` alloca terzo buffer e flag 4, nessun copy path verso capture senza motore/PortCls. Resta bloccato.
+
+- **VAIO test loopback WASAPI (2026-12-22)**: router con loopback su `VBMatrix In 1` + render `VBMatrix In 1` -> CABLE: `vaioLoop` RMS 0, cattura silenziosa. Conferma che senza motore/stream PortCls VAIO non è utilizzabile; VM ripulita e spenta.

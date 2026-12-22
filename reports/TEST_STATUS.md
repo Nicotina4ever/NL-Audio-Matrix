@@ -1107,3 +1107,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | VAIO analisi kernel LoopBack | BLOCCATO | REA/Ghidra | `vbmatrixvaio64_win10.sys` | REA | LoopBack alloca terzo buffer per canale e flag 4; nessun copy path verso capture senza motore/PortCls; VM silenziosa | `reports/vbmatrix-engine/analysis/` | Motore/stream PortCls o VB-Audio |
 
 | Release finale VASIO coerente | PASS | Host | installer standard + portable | 20261222-1050-4dab9a5 (7f7be8f, clean) | 35 file, SHA256 35/35, Matrix selftest OK, Mixer selftest PASS; preset all-in-one stereo | `RELEASE/BUILD_INFO.json` | VAIO |
+
+| VAIO loopback WASAPI | FAIL | VM | router + loopback `VBMatrix In 1` | app build locale | `vaioLoop` RMS 0; CABLE capture silenziosa | `reports/vbmatrix-vm/vaio-loop-capture.json` | Serve motore/PortCls |
