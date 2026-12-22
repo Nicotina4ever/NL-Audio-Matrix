@@ -1096,3 +1096,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Router clock/capture recovery | PASS | Host | NLMatrixRouter | app build locale | clock-recovery: skipped=0, elapsed 634.702 vs 634.667 ms; capture-recovery: 9/9 PASS | stdout test | Rate pull VASIO, VAIO |
 
 | Sync impostazioni VASIO | PASS | Host | UI Matrix audio bar | app build locale | `vasio.sampleRate`/`bufferSize` aggiornati all'apply; `--selftest` exit 0 | `app/src/ui_main.cpp` | Rate pull VASIO, VAIO |
+
+| FIFO push VASIO | PASS | Host | VasioHost push FIFO + probe | app build locale | callbacks=189/2 s (≈94,5/s), inputRms=0.177909; CABLE ~0.007 | `reports/vbmatrix-engine/tests/pushfifo/` | Cattura esterna VASIO da approfondire |

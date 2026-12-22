@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 // Server side of the VB-Audio VASIO shared-memory interface, reconstructed
 // from the shipped driver with REA/Ghidra.  The VASIO COM driver opens the
@@ -60,6 +61,9 @@ private:
     Config active;
     int clientBlockBytes = 0;
     std::array<int, 16> pullIndices {};
+    static constexpr int kPushFifoBlocks = 8;
     std::atomic<std::uint64_t> pulledBlocks { 0 }, emptyPulls { 0 }, pushedBlocks { 0 }, pushSkips { 0 };
+    std::vector<std::vector<float>> pushFifo;
+    std::vector<int> pushFifoRead, pushFifoWrite, pushFifoCount;
     int headerBytes = 0;
 };

@@ -52,6 +52,11 @@ bool VasioHost::start (const Config& config, std::string& error)
         return false;
     }
     active = config;
+    pushFifo.assign ((size_t) active.clients * kPushFifoBlocks * (size_t) active.inputs,
+                     std::vector<float> ((size_t) active.bufferSize, 0.0f));
+    pushFifoRead.assign ((size_t) active.clients, 0);
+    pushFifoWrite.assign ((size_t) active.clients, 0);
+    pushFifoCount.assign ((size_t) active.clients, 0);
     const int inputRegion = active.inputs * kChannelStride;
     const int outputRegion = active.outputs * kChannelStride;
     clientBlockBytes = inputRegion + outputRegion;
@@ -191,21 +196,48 @@ void VasioHost::pushToHost (const float* const* engineToHost, int channels, int 
     for (int c = 0; c < active.clients; ++c)
     {
         auto* slot = mapping + kSlotBase + c * kSlotBytes;
-        // One block per call, in the driver's write order: filling every free
-        // buffer with the same block would repeat audio and destroy the tone.
-        const int writeIndex = clampedIndex (slot, kSlotInIndex);
-        auto& inFlag = asAtomic (slot, kSlotInFlags + writeIndex * 4);
-        if (inFlag.load (std::memory_order_acquire) == 0)
+        // Keep a queue of graph blocks and mirror them into every free shared
+        // buffer: the driver polls, and a shallow queue makes it sleep and run
+        // below the graph rate.  The queue absorbs the jitter without repeats.
+        if (pushFifoCount[(size_t) c] < kPushFifoBlocks)
         {
-            ++pushedBlocks;
-            auto* dst = mapping + headerBytes + c * clientBlockBytes
-                         + writeIndex * kMaxBlockFrames * 4;
+            const int write = pushFifoWrite[(size_t) c];
             for (int ch = 0; ch < active.inputs && ch < channels; ++ch)
+            {
+                auto& target = pushFifo[(((size_t) c * kPushFifoBlocks + (size_t) write)
+                                         * (size_t) active.inputs) + (size_t) ch];
                 if (engineToHost[ch] != nullptr)
-                    std::memcpy (dst + ch * kChannelStride, engineToHost[ch],
+                    std::memcpy (target.data(), engineToHost[ch],
                                  (size_t) frames * sizeof (float));
-            inFlag.store (1, std::memory_order_release);
+                else
+                    std::memset (target.data(), 0, (size_t) frames * sizeof (float));
+            }
+            pushFifoWrite[(size_t) c] = (write + 1) % kPushFifoBlocks;
+            ++pushFifoCount[(size_t) c];
         }
-        else ++pushSkips;
+        else
+        {
+            ++pushSkips;
+        }
+        for (int buffer = 0; buffer < kBuffers; ++buffer)
+        {
+            auto& inFlag = asAtomic (slot, kSlotInFlags + buffer * 4);
+            if (inFlag.load (std::memory_order_acquire) != 0) continue;
+            if (pushFifoCount[(size_t) c] == 0) break;
+            const int read = pushFifoRead[(size_t) c];
+            auto* dst = mapping + headerBytes + c * clientBlockBytes
+                         + buffer * kMaxBlockFrames * 4;
+            for (int ch = 0; ch < active.inputs; ++ch)
+            {
+                const auto& source = pushFifo[(((size_t) c * kPushFifoBlocks + (size_t) read)
+                                               * (size_t) active.inputs) + (size_t) ch];
+                std::memcpy (dst + ch * kChannelStride, source.data(),
+                             (size_t) frames * sizeof (float));
+            }
+            inFlag.store (1, std::memory_order_release);
+            pushFifoRead[(size_t) c] = (read + 1) % kPushFifoBlocks;
+            --pushFifoCount[(size_t) c];
+            ++pushedBlocks;
+        }
     }
 }

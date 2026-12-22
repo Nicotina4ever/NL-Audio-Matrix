@@ -327,3 +327,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Sincronizzazione impostazioni VASIO (2026-12-22)**: quando applichi rate/buffer dalla scheda audio, il blocco `vasio` del profilo viene aggiornato (`sampleRate`, `bufferSize`) così il router non usa valori vecchi. Build UI OK, `--selftest` exit 0.
 - **Da fare**: rate matching pull VASIO, VAIO in attesa.
+
+- **FIFO push VASIO (2026-12-22)**: coda di 8 blocchi per client, riempie tutti i buffer condivisi liberi; callback ASIO ≈94,5/s (prima ~64-80/s), RMS host 0.177909. Cattura CABLE ancora ~0.007 anche senza converter: residuo nello scambio/cattura esterno.
+- **Da fare**: cattura esterna VASIO, installazione già verificata, VAIO in attesa.
