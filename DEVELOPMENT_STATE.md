@@ -1130,3 +1130,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **UI variante VASIO (2026-12-22)**: selezione 8/64A/64B/128 e canali fino a 128, persistita; mappingName aggiornato nel profilo. Selftest UI exit 0 e snapshot 64A OK.
 
 - **Coda pull VASIO (2026-12-22)**: un blocco per chiamata; residuo di coerenza nella cattura esterna del tono VASIO (~0.01 vs 0.25 diretto), RMS VASIO corretto.
+
+- **Diagnosi pull VASIO (2026-12-22)**: disallineamento di periodo tra callback VASIO (~77/s) e grafo (93,75/s); il pull ordinato con silenzio in underrun rende la cattura del tono VASIO nulla. Necessario SRC o clock guidato da VASIO.

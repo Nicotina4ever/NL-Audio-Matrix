@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <string>
@@ -53,5 +54,6 @@ private:
     void* fileMapping = nullptr;
     Config active;
     int clientBlockBytes = 0;
+    std::array<int, 16> pullIndices {};
     int headerBytes = 0;
 };

@@ -303,3 +303,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Coda pull VASIO (2026-12-22)**: pull a un blocco per chiamata (specchio del push); probe con durata configurabile. La cattura CABLE Output del tono VASIO resta ~0.01 (test diretto 0.25): residuo di coerenza/timing da approfondire.
 - **Da fare**: coerenza pull VASIO, installazione reale su macchina pulita, VAIO in attesa, release finale.
+
+- **Diagnosi pull VASIO (2026-12-22)**: pull ordinato + silenzio in underrun; cattura CABLE del tono VASIO nulla, anche a 44100. Callback VASIO ~77/s vs grafo 93,75/s: serve SRC/adattamento o clock VASIO. Push pulito (RMS 0.177909).
+- **Da fare**: adattatore di rate/clock sul lato pull VASIO, installazione reale su macchina pulita, VAIO in attesa, release finale.

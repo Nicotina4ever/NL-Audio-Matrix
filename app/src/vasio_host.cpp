@@ -153,21 +153,30 @@ void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int fram
             asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
             asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
         }
-        // One block per call, in the driver's read order, mirrored from the
-        // input side: consuming every ready buffer into the same destination
-        // would overwrite all but the last and chop the signal.
-        const int readIndex = clampedIndex(slot, kSlotOutIndex);
-        auto& outFlag = asAtomic (slot, kSlotOutFlags + readIndex * 4);
-        if (outFlag.load (std::memory_order_acquire) == 1)
+        // Consume exactly one block, in production order, tracked by our own
+        // index: the driver sets a flag and then advances its index, so reading
+        // only its current index can miss the block just produced.
+        bool pulled = false;
+        for (int attempt = 0; attempt < kBuffers; ++attempt)
         {
+            const int index = (pullIndices[(size_t) c] + attempt) % kBuffers;
+            auto& outFlag = asAtomic (slot, kSlotOutFlags + index * 4);
+            if (outFlag.load (std::memory_order_acquire) != 1) continue;
             auto* src = mapping + headerBytes + c * clientBlockBytes + inputRegion
-                         + readIndex * kMaxBlockFrames * 4;
+                         + index * kMaxBlockFrames * 4;
             for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
                 if (hostToEngine[ch] != nullptr)
                     std::memcpy (hostToEngine[ch], src + ch * kChannelStride,
                                  (size_t) frames * sizeof (float));
             outFlag.store (0, std::memory_order_release);
+            pullIndices[(size_t) c] = (index + 1) % kBuffers;
+            pulled = true;
+            break;
         }
+        if (! pulled)
+            for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
+                if (hostToEngine[ch] != nullptr)
+                    std::memset (hostToEngine[ch], 0, (size_t) frames * sizeof (float));
     }
 }
 
