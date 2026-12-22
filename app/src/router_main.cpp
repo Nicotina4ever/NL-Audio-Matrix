@@ -610,6 +610,7 @@ namespace
         double sampleRate = 48000.0;
         int bufferSize = 512;
         int clients = 4;
+        juce::String mappingName { "VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}" };
     };
 
     struct Config
@@ -772,6 +773,8 @@ namespace
             config.vasio.outputs = juce::jlimit (1, 128, (int) prop (vasioVar, "outputs").toString().getIntValue());
             config.vasio.bufferSize = juce::jlimit (16, 2048, (int) prop (vasioVar, "bufferSize").toString().getIntValue());
             config.vasio.clients = juce::jlimit (1, 16, (int) prop (vasioVar, "clients").toString().getIntValue());
+            const auto mappingName = prop (vasioVar, "mappingName").toString().trim();
+            if (mappingName.isNotEmpty()) config.vasio.mappingName = mappingName;
             const auto rate = prop (vasioVar, "sampleRate").toString().getDoubleValue();
             if (rate >= 8000.0 && rate <= 384000.0) config.vasio.sampleRate = rate;
         }
@@ -4265,6 +4268,7 @@ namespace
             vasioConfig.sampleRate = config.vasio.sampleRate;
             vasioConfig.bufferSize = config.vasio.bufferSize;
             vasioConfig.clients = config.vasio.clients;
+            vasioConfig.mappingName = config.vasio.mappingName.toStdString();
             std::string vasioError;
             if (! vasioHost->start (vasioConfig, vasioError))
             {

@@ -294,3 +294,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Installer standard senza driver (2026-12-22)**: `NLMatrixInstaller.cs` ora accetta un payload senza driver (validazione file driver solo se la cartella esiste, `payloadHasDriver`, modalità standard forzata, decisione diagnostica dedicata). Verifica VM elevata `--mode diagnose` con l'installer nuovo (hash guest 8744b4...): `Package driver:` vuoto, `Setup decision: standard mode (no driver payload) -> install application`; nessuna installazione eseguita. La VM aveva residui del vecchio driver NL, quindi il report resta NOT READY (exit 9) — su macchina pulita atteso READY.
 - **Da fare**: test installazione reale su macchina pulita, VAIO in attesa.
+
+- **Router multi-variante VASIO (2026-12-22)**: il blocco `vasio` del profilo accetta `mappingName`; verificati VASIO-64A (64/64, 48000/512, callbacks 187, inputRms 0.176078) e VASIO-128 (128/128, 48000/512, callbacks 188, inputRms 0.176338) con il router NL Matrix come server. Config: `reports/vbmatrix-engine/tests/router-vasio64a.json`, `router-vasio128.json`.
+- **Da fare**: UI per scegliere la variante VASIO, installazione reale su macchina pulita, VAIO in attesa.

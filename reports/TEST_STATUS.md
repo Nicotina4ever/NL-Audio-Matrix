@@ -1071,3 +1071,6 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Note/guida release senza driver | PASS | Host | installer standard | 20261222-1050-4dab9a5 | Nessun riferimento a test signing/Secure Boot/NL Mic nel testo NoDriver; RELEASE 35 file 35/35 | `RELEASE/Documentazione/` | Installazione reale con elevazione |
 
 | Installer standard senza driver (diagnose) | PASS | VM, elevato | payload app-only | 20261222-1050-4dab9a5 | Payload accettato; `Package driver` vuoto; decisione `standard mode (no driver payload) -> install application`; nessuna modifica al sistema | `reports/vbmatrix-vm/diagnose4.txt` | VM con residui NL legacy: NOT READY; test install su macchina pulita da fare |
+
+| Router VASIO-64A | PASS | Host | `VBVASIOClientV2{3C3ABA66-...}`, 64 canali | app build locale | 64/64, 48000/512, callbacks=187, inputRms=0.176078 | `reports/vbmatrix-engine/tests/router-vasio64a.json` | UI variante |
+| Router VASIO-128 | PASS | Host | `VBVASIOClientV2{1727F366-...45c5...}`, 128 canali | app build locale | 128/128, 48000/512, callbacks=188, inputRms=0.176338 | `reports/vbmatrix-engine/tests/router-vasio128.json` | UI variante |
