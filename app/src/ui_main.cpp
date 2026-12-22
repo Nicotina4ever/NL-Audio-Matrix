@@ -4565,6 +4565,7 @@ namespace
             addAndMakeVisible (metersPanel);
 
             loadPreferences();
+            applyUiMode();
             refreshDevices();
             refreshAudioBar();
             refreshAll();
@@ -7386,6 +7387,20 @@ namespace
             return dir.getChildFile ("preferences.json");
         }
 
+        void applyUiMode()
+        {
+            const bool lite = uiMode == "lite";
+            sectionStudio.setVisible (! lite);
+            sectionMixer.setVisible (! lite);
+            sectionDiagnostics.setVisible (! lite);
+            if (lite)
+            {
+                if (mixerVisible) setMixerVisible (false);
+                if (studioWindow != nullptr) studioWindow->setVisible (false);
+            }
+            resized();
+        }
+
         void loadPreferences()
         {
             const auto file = preferencesFile();
@@ -7427,6 +7442,7 @@ namespace
                 // G2: collapsible-panel state (missing in older files -> expanded).
                 if (auto* ui = o->getProperty ("ui").getDynamicObject())
                 {
+                    if (ui->hasProperty ("mode")) uiMode = ui->getProperty ("mode").toString();
                     leftPanelCollapsed = (bool) ui->getProperty ("leftPanelCollapsed");
                     sourcesCollapsed = (bool) ui->getProperty ("sourcesCollapsed");
                     destinationsCollapsed = (bool) ui->getProperty ("destinationsCollapsed");
@@ -7487,6 +7503,7 @@ namespace
                 ui->setProperty ("sourcesCollapsed", sourcesCollapsed);
                 ui->setProperty ("destinationsCollapsed", destinationsCollapsed);
                 ui->setProperty ("busesCollapsed", busesCollapsed);
+                ui->setProperty ("mode", uiMode);
                 ui->setProperty ("devicesPanelVisible", devicesPanelVisible);
                 ui->setProperty ("engineAutostart", engineAutostart);
                 ui->setProperty ("exitOnClose", exitOnClose);
@@ -8260,6 +8277,7 @@ namespace
 
         void setMixerVisible (bool visible)
         {
+            if (uiMode == "lite") visible = false;
             configureMixer();
             mixerVisible = visible;
             mixerPanel.setVisible (visible);
@@ -8401,6 +8419,7 @@ namespace
 
         void openStudio()
         {
+            if (uiMode == "lite") return;
             if (studioWindow != nullptr)
             {
                 studioWindow->toFront (true);
@@ -8787,6 +8806,13 @@ namespace
                 case 3004: openDeviceBrowser(); break;
                 case 6001: openDiagnostics(); break;
                 case 6002: openPreferences(); break;
+                case 6003:
+                    uiMode = uiMode == "lite" ? "pro" : "lite";
+                    savePreferences();
+                    applyUiMode();
+                    setStatus (uiMode == "lite" ? L10n::tr ("Modalità Lite", "Lite mode")
+                                                 : L10n::tr ("Modalità Pro", "Pro mode"));
+                    break;
                 case 8001: runVBMatrixScript ("vbmatrix-setup.ps1", {}); break;
                 case 8002: runVBMatrixScript ("vbmatrix-engine.ps1", "start"); break;
                 case 8003: runVBMatrixScript ("vbmatrix-engine.ps1", "stop"); break;
@@ -12030,6 +12056,7 @@ namespace
         StudioWindow* studioWindow = nullptr;
         StudioComponent* studioContent = nullptr;
         bool devicesPanelVisible = false;
+        juce::String uiMode { "pro" }; // "pro" or "lite"; persisted in preferences.json
         bool engineAutostart = true;
         bool exitOnClose = false;
         bool engineQuitting = false;
@@ -12204,6 +12231,7 @@ namespace
             {
                 menu.addItem (6001, L10n::tr ("Diagnostica / telemetria..."));
                 menu.addItem (6002, L10n::tr ("Preferenze..."));
+                menu.addItem (6003, L10n::tr ("Modalità interfaccia Pro/Lite", "Pro/Lite interface mode"));
                 menu.addSeparator();
                 menu.addItem (8001, L10n::tr ("Installa / configura VB-Matrix e VB-Cable...", "Install / configure VB-Matrix and VB-Cable..."));
                 menu.addItem (8002, L10n::tr ("Avvia motore VB-Matrix", "Start VB-Matrix engine"));
