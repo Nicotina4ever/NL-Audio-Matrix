@@ -545,6 +545,7 @@ namespace
             case 5: return "bus";
             case 6: return "driver";
             case 7: return "vasio-in";
+            case 8: return "vaio-in";
             default: return "asio-in";
         }
     }
@@ -557,6 +558,7 @@ namespace
         if (key == "bus") return 5;
         if (key == "driver") return 6;
         if (key == "vasio-in") return 7;
+        if (key == "vaio-in") return 8;
         return 1;
     }
 
@@ -567,6 +569,7 @@ namespace
             case 2: return "render";
             case 3: return "driver";
             case 4: return "vasio-out";
+            case 5: return "vaio-out";
             default: return "asio-out";
         }
     }
@@ -576,6 +579,7 @@ namespace
         if (key == "render") return 2;
         if (key == "driver") return 3;
         if (key == "vasio-out") return 4;
+        if (key == "vaio-out") return 5;
         return 1;
     }
 
@@ -7453,18 +7457,22 @@ namespace
         {
             const bool sourceVasio = sourceTypeKey (sourceType.getSelectedId()) == "vasio-in";
             const bool destinationVasio = destinationTypeKey (destinationType.getSelectedId()) == "vasio-out";
+            const bool sourceVaio = sourceTypeKey (sourceType.getSelectedId()) == "vaio-in";
+            const bool destinationVaio = destinationTypeKey (destinationType.getSelectedId()) == "vaio-out";
             const int sourceSelection = sourceDriverEndpoint.getSelectedId();
             const int destinationSelection = destinationDriverEndpoint.getSelectedId();
             sourceDriverEndpoint.clear (juce::dontSendNotification);
             destinationDriverEndpoint.clear (juce::dontSendNotification);
-            const int sourceCount = sourceVasio ? vasioActiveChannels : NLMATRIX_MAX_ENDPOINTS;
-            const int destinationCount = destinationVasio ? vasioActiveChannels : NLMATRIX_MAX_ENDPOINTS;
+            const int sourceCount = sourceVasio ? vasioActiveChannels : (sourceVaio ? 8 : NLMATRIX_MAX_ENDPOINTS);
+            const int destinationCount = destinationVasio ? vasioActiveChannels : (destinationVaio ? 8 : NLMATRIX_MAX_ENDPOINTS);
             for (int n = 1; n <= sourceCount; ++n)
                 sourceDriverEndpoint.addItem (sourceVasio ? (L10n::tr ("Canale VASIO ", "VASIO channel ") + juce::String (n))
-                                                          : (L10n::tr ("Ingresso virtuale NL ", "NL virtual input ") + juce::String (n)), n);
+                                                          : (sourceVaio ? ("VBMatrix In " + juce::String (n))
+                                                                        : (L10n::tr ("Ingresso virtuale NL ", "NL virtual input ") + juce::String (n))), n);
             for (int n = 1; n <= destinationCount; ++n)
                 destinationDriverEndpoint.addItem (destinationVasio ? (L10n::tr ("Canale VASIO ", "VASIO channel ") + juce::String (n))
-                                                                    : (L10n::tr ("Uscita virtuale NL ", "NL virtual output ") + juce::String (n)), n);
+                                                                    : (destinationVaio ? ("VBMatrix Out " + juce::String (n))
+                                                                                        : (L10n::tr ("Uscita virtuale NL ", "NL virtual output ") + juce::String (n))), n);
             sourceDriverEndpoint.setSelectedId (juce::jlimit (1, sourceCount, sourceSelection > 0 ? sourceSelection : 1), juce::dontSendNotification);
             destinationDriverEndpoint.setSelectedId (juce::jlimit (1, destinationCount, destinationSelection > 0 ? destinationSelection : 1), juce::dontSendNotification);
         }
@@ -9038,6 +9046,7 @@ namespace
             sourceItems.add (L10n::tr ("Bus interno"));
             sourceItems.add (L10n::tr ("Endpoint virtuale NL (driver)"));
             sourceItems.add (L10n::tr ("Canali VASIO (driver VB-Matrix)"));
+            sourceItems.add (L10n::tr ("Canali VAIO (driver VB-Matrix)"));
             sourceType.clear (juce::dontSendNotification);
             sourceType.addItemList (sourceItems, 1);
             sourceType.setSelectedId (sourceTypeId > 0 ? sourceTypeId : 1,
@@ -9049,6 +9058,7 @@ namespace
             destinationItems.add (L10n::tr ("Endpoint render Windows"));
             destinationItems.add (L10n::tr ("Endpoint virtuale NL (driver)"));
             destinationItems.add (L10n::tr ("Canali VASIO (driver VB-Matrix)"));
+            destinationItems.add (L10n::tr ("Canali VAIO (driver VB-Matrix)"));
             destinationType.clear (juce::dontSendNotification);
             destinationType.addItemList (destinationItems, 1);
             destinationType.setSelectedId (destinationTypeId > 0 ? destinationTypeId : 1,
@@ -9127,13 +9137,13 @@ namespace
             sourceEndpoint.setVisible (type == "loopback" || type == "capture");
             sourceChannels.setVisible (type == "asio-in");
             sourceDevice.setVisible (type == "asio-in");
-            sourcePickChannels.setVisible (type != "bus");
+            sourcePickChannels.setVisible (type != "bus" && type != "vaio-in");
             sourceProcess.setVisible (type == "process");
             sourcePickProcess.setVisible (type == "process");
             sourceProcessTree.setVisible (type == "process");
             sourceEnabled.setVisible (true);
             sourceBus.setVisible (type == "bus");
-            sourceDriverEndpoint.setVisible (type == "driver" || type == "vasio-in");
+            sourceDriverEndpoint.setVisible (type == "driver" || type == "vasio-in" || type == "vaio-in");
             refreshDriverEndpointItems();
             resized();
         }
@@ -9144,8 +9154,8 @@ namespace
             destinationEndpoint.setVisible (type == "render");
             destinationChannels.setVisible (type == "asio-out");
             destinationDevice.setVisible (type == "asio-out");
-            destinationPickChannels.setVisible (type != "driver" && type != "vasio-out");
-            destinationDriverEndpoint.setVisible (type == "driver" || type == "vasio-out");
+            destinationPickChannels.setVisible (type != "driver" && type != "vasio-out" && type != "vaio-out");
+            destinationDriverEndpoint.setVisible (type == "driver" || type == "vasio-out" || type == "vaio-out");
             destinationDriverTarget.setVisible (type == "driver");
             refreshDriverEndpointItems();
             resized();
@@ -9836,6 +9846,8 @@ namespace
             s.channels = parseChannels (sourceChannels.getText());
             if (s.type == "vasio-in")
                 s.channels = { juce::jmax (0, s.driverEndpoint) };
+            else if (s.type == "vaio-in")
+                s.channels = { 0, 1 };
             s.enabled = sourceEnabled.getToggleState();
             s.gainDb = sourceGain.getText().getFloatValue();
             s.pan = juce::jlimit (-1.0f, 1.0f, sourcePan.getText().getFloatValue());
@@ -9933,6 +9945,8 @@ namespace
             d.channels = parseChannels (destinationChannels.getText());
             if (d.type == "vasio-out")
                 d.channels = { juce::jmax (0, d.driverEndpoint) };
+            else if (d.type == "vaio-out")
+                d.channels = { 0, 1 };
             d.gainDb = destinationGain.getText().getFloatValue();
             d.deviceId = destinationDevice.getSelectedId() <= 1
                              ? juce::String() : "asio:" + destinationDevice.getText();

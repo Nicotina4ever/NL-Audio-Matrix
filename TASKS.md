@@ -348,3 +348,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **VAIO bridge IOCTL (2026-12-22)**: scoperti IOCTL `0x222010`/`0x222054`/`0x222058` e path KS wave; `--vaio-bridge` su `NLMatrixEndpointCheck`: PASS_WITH_STARTUP_TRANSIENTS (amp 0.1, crosstalk <-140 dB). Router: tipi `vaio-in`/`vaio-out`, bridge completo 1000/1040 Hz amp 0.1236/0.1238 RMS 0.1244. Il solo `vaio-out` non basta: serve la coppia In/Out.
 - **Da fare**: UI VAIO, companion automatici, VM test, release.
+
+- **UI/preset VAIO (2026-12-22)**: tipi `vaio-in`/`vaio-out` in UI (canale 1..8), preset `vaio_allinone_matrix.json` con companion espliciti; smoke test router OK. I companion automatici non sono attivi: vanno inclusi come nodi `render`/`capture` (il preset lo fa).
+- **Da fare**: test VM VAIO, release finale.

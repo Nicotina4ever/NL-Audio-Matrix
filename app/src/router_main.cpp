@@ -1302,6 +1302,86 @@ namespace
     };
 
     //==============================================================================
+
+    // Keeps the VAIO render/capture streams alive for a channel. The driver
+    // only processes the ring buffers while both endpoints have an active
+    // client; NL Matrix writes silence to VBMatrix In and discards the
+    // VBMatrix Out capture. The bridge itself exchanges the ring data.
+    struct VaioCompanion
+    {
+        struct Render final : public juce::AudioIODeviceCallback
+        {
+            void audioDeviceIOCallbackWithContext (const float* const*, int, float* const* out, int outs, int frames,
+                                                   const juce::AudioIODeviceCallbackContext&) override
+            {
+                for (int ch = 0; ch < outs; ++ch)
+                    if (out[ch] != nullptr) std::fill (out[ch], out[ch] + frames, 0.0f);
+            }
+            void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+            void audioDeviceStopped() override {}
+        };
+        struct Capture final : public juce::AudioIODeviceCallback
+        {
+            void audioDeviceIOCallbackWithContext (const float* const*, int, float* const*, int, int,
+                                                   const juce::AudioIODeviceCallbackContext&) override {}
+            void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
+            void audioDeviceStopped() override {}
+        };
+        std::unique_ptr<juce::AudioIODevice> renderDevice, captureDevice;
+        Render renderCallback;
+        Capture captureCallback;
+        ~VaioCompanion()
+        {
+            if (renderDevice != nullptr) { renderDevice->stop(); renderDevice->close(); }
+            if (captureDevice != nullptr) { captureDevice->stop(); captureDevice->close(); }
+        }
+    };
+
+    class VaioCompanionManager
+    {
+    public:
+        static void acquire (int channel)
+        {
+            static std::map<int, std::unique_ptr<VaioCompanion>> companions;
+            if (channel < 1 || channel > 8) return;
+            if (companions.count (channel) != 0) return;
+            auto companion = std::make_unique<VaioCompanion>();
+            auto type = wasapiType();
+            if (type == nullptr) return;
+            type->scanForDevices();
+            const auto outs = type->getDeviceNames (false);
+            const auto ins = type->getDeviceNames (true);
+            juce::String renderName, captureName;
+            const auto inNeedle = "VBMatrix In " + juce::String (channel) + " (";
+            const auto outNeedle = "VBMatrix Out " + juce::String (channel) + " (";
+            for (const auto& name : outs) if (name.containsIgnoreCase (inNeedle)) { renderName = name; break; }
+            for (const auto& name : ins) if (name.containsIgnoreCase (outNeedle)) { captureName = name; break; }
+            if (renderName.isNotEmpty())
+            {
+                companion->renderDevice.reset (type->createDevice (renderName, {}));
+                if (companion->renderDevice != nullptr)
+                {
+                    juce::BigInteger outMask;
+                    outMask.setRange (0, companion->renderDevice->getOutputChannelNames().size(), true);
+                    companion->renderDevice->open (juce::BigInteger {}, outMask, 48000.0, 512);
+                    companion->renderDevice->start (&companion->renderCallback);
+                }
+            }
+            if (captureName.isNotEmpty())
+            {
+                companion->captureDevice.reset (type->createDevice ({}, captureName));
+                if (companion->captureDevice != nullptr)
+                {
+                    juce::BigInteger inMask;
+                    inMask.setRange (0, companion->captureDevice->getInputChannelNames().size(), true);
+                    companion->captureDevice->open (inMask, juce::BigInteger {}, 48000.0, 512);
+                    companion->captureDevice->start (&companion->captureCallback);
+                }
+            }
+            companions[channel] = std::move (companion);
+        }
+    };
+
     struct SourceRuntime
     {
         ~SourceRuntime()
@@ -3077,6 +3157,7 @@ namespace
             }
             else if (def.type == "vaio-in")
             {
+                VaioCompanionManager::acquire (def.vaioChannel);
                 rt->vaio = std::make_unique<VaioBridge>();
                 if (rt->vaio->openInput (def.vaioChannel))
                 {
@@ -3473,6 +3554,7 @@ namespace
             }
             else if (def.type == "vaio-out")
             {
+                VaioCompanionManager::acquire (def.vaioChannel);
                 rt->vaio = std::make_unique<VaioBridge>();
                 if (rt->vaio->openOutput (def.vaioChannel))
                 {
