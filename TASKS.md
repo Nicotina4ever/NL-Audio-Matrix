@@ -270,3 +270,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **VAIO VM (2026-12-22)**: `VBMatrixVAIO_LoopBack=1` + riavvio VM non abilita In→Out (pair FAIL, ampiezza 0). Serve analisi più profonda del driver (FUN_140004538) o del trasporto kernel. Registro ripristinato, VM spenta.
 - **Da fare**: approfondire VAIO, modularità canali, rimozione driver NL, release.
+
+- **Modularità canali VASIO (2026-12-22)**: menu Strumenti → Canali VASIO attivi (2/4/6/8), persistito in `preferences.json` (`ui.vasioActiveChannels`); il selettore endpoint VASIO e il channel picker mostrano solo i canali attivi (driver NL resta a 8). Build UI OK, `--selftest` exit 0.
+- **Da fare**: VAIO trasporto, rimozione driver NL, release e documenti.

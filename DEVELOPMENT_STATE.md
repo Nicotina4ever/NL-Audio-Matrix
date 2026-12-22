@@ -1108,3 +1108,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **VAIO (2026-12-22)**: pair In→Out silenzioso senza motore; driver PortCls/WaveRT che legge il flag `VBMatrixVAIO_LoopBack` dal registro. Decompilato `FUN_14001f3f0`; test del flag da fare in VM.
 
 - **VAIO VM (2026-12-22)**: il flag `VBMatrixVAIO_LoopBack=1` da solo non collega In→Out (pair FAIL, 0 ampiezza). Necessaria analisi del percorso kernel; VM ripristinata e spenta.
+
+- **Modularità canali VASIO (2026-12-22)**: `vasioActiveChannels` (2/4/6/8) in preferences, menu dedicato, combo endpoint e channel picker limitati; selftest UI exit 0.

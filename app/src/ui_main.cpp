@@ -5212,6 +5212,8 @@ namespace
             }
         }
 
+        int getVasioActiveChannels() const { return vasioActiveChannels; }
+
         void runSelfTest()
         {
             // Whole-run snapshot of the real preferences: the self-test must be
@@ -7401,6 +7403,34 @@ namespace
             resized();
         }
 
+        void setVasioActiveChannels (int channels)
+        {
+            vasioActiveChannels = juce::jlimit (2, 8, channels);
+            savePreferences();
+            refreshDriverEndpointItems();
+            setStatus (L10n::tr ("Canali VASIO attivi: ", "Active VASIO channels: ") + juce::String (vasioActiveChannels));
+        }
+
+        void refreshDriverEndpointItems()
+        {
+            const bool sourceVasio = sourceTypeKey (sourceType.getSelectedId()) == "vasio-in";
+            const bool destinationVasio = destinationTypeKey (destinationType.getSelectedId()) == "vasio-out";
+            const int sourceSelection = sourceDriverEndpoint.getSelectedId();
+            const int destinationSelection = destinationDriverEndpoint.getSelectedId();
+            sourceDriverEndpoint.clear (juce::dontSendNotification);
+            destinationDriverEndpoint.clear (juce::dontSendNotification);
+            const int sourceCount = sourceVasio ? vasioActiveChannels : NLMATRIX_MAX_ENDPOINTS;
+            const int destinationCount = destinationVasio ? vasioActiveChannels : NLMATRIX_MAX_ENDPOINTS;
+            for (int n = 1; n <= sourceCount; ++n)
+                sourceDriverEndpoint.addItem (sourceVasio ? (L10n::tr ("Canale VASIO ", "VASIO channel ") + juce::String (n))
+                                                          : (L10n::tr ("Ingresso virtuale NL ", "NL virtual input ") + juce::String (n)), n);
+            for (int n = 1; n <= destinationCount; ++n)
+                destinationDriverEndpoint.addItem (destinationVasio ? (L10n::tr ("Canale VASIO ", "VASIO channel ") + juce::String (n))
+                                                                    : (L10n::tr ("Uscita virtuale NL ", "NL virtual output ") + juce::String (n)), n);
+            sourceDriverEndpoint.setSelectedId (juce::jlimit (1, sourceCount, sourceSelection > 0 ? sourceSelection : 1), juce::dontSendNotification);
+            destinationDriverEndpoint.setSelectedId (juce::jlimit (1, destinationCount, destinationSelection > 0 ? destinationSelection : 1), juce::dontSendNotification);
+        }
+
         void loadPreferences()
         {
             const auto file = preferencesFile();
@@ -7443,6 +7473,7 @@ namespace
                 if (auto* ui = o->getProperty ("ui").getDynamicObject())
                 {
                     if (ui->hasProperty ("mode")) uiMode = ui->getProperty ("mode").toString();
+                    if (ui->hasProperty ("vasioActiveChannels")) vasioActiveChannels = juce::jlimit (2, 8, (int) ui->getProperty ("vasioActiveChannels"));
                     leftPanelCollapsed = (bool) ui->getProperty ("leftPanelCollapsed");
                     sourcesCollapsed = (bool) ui->getProperty ("sourcesCollapsed");
                     destinationsCollapsed = (bool) ui->getProperty ("destinationsCollapsed");
@@ -7504,6 +7535,7 @@ namespace
                 ui->setProperty ("destinationsCollapsed", destinationsCollapsed);
                 ui->setProperty ("busesCollapsed", busesCollapsed);
                 ui->setProperty ("mode", uiMode);
+                ui->setProperty ("vasioActiveChannels", vasioActiveChannels);
                 ui->setProperty ("devicesPanelVisible", devicesPanelVisible);
                 ui->setProperty ("engineAutostart", engineAutostart);
                 ui->setProperty ("exitOnClose", exitOnClose);
@@ -8813,6 +8845,10 @@ namespace
                     setStatus (uiMode == "lite" ? L10n::tr ("Modalità Lite", "Lite mode")
                                                  : L10n::tr ("Modalità Pro", "Pro mode"));
                     break;
+                case 6101: setVasioActiveChannels (2); break;
+                case 6102: setVasioActiveChannels (4); break;
+                case 6103: setVasioActiveChannels (6); break;
+                case 6104: setVasioActiveChannels (8); break;
                 case 8001: runVBMatrixScript ("vbmatrix-setup.ps1", {}); break;
                 case 4003: saveLayoutInteractive(); break;
                 case 4004: loadLayoutInteractive(); break;
@@ -9041,6 +9077,7 @@ namespace
             sourceEnabled.setVisible (true);
             sourceBus.setVisible (type == "bus");
             sourceDriverEndpoint.setVisible (type == "driver" || type == "vasio-in");
+            refreshDriverEndpointItems();
             resized();
         }
 
@@ -9053,6 +9090,7 @@ namespace
             destinationPickChannels.setVisible (type != "driver" && type != "vasio-out");
             destinationDriverEndpoint.setVisible (type == "driver" || type == "vasio-out");
             destinationDriverTarget.setVisible (type == "driver");
+            refreshDriverEndpointItems();
             resized();
         }
 
@@ -9359,7 +9397,7 @@ namespace
             }
             if (type == "vasio-in" || type == "vasio-out")
             {
-                for (int i = 1; i <= 8; ++i)
+                for (int i = 1; i <= vasioActiveChannels; ++i)
                     names.add ((forSource ? "VASIO In " : "VASIO Out ") + juce::String (i));
                 return names;
             }
@@ -12053,6 +12091,7 @@ namespace
         StudioComponent* studioContent = nullptr;
         bool devicesPanelVisible = false;
         juce::String uiMode { "pro" }; // "pro" or "lite"; persisted in preferences.json
+        int vasioActiveChannels = 8; // route/UI modularity for VASIO channels
         bool engineAutostart = true;
         bool exitOnClose = false;
         bool engineQuitting = false;
@@ -12228,6 +12267,14 @@ namespace
                 menu.addItem (6001, L10n::tr ("Diagnostica / telemetria..."));
                 menu.addItem (6002, L10n::tr ("Preferenze..."));
                 menu.addItem (6003, L10n::tr ("Modalità interfaccia Pro/Lite", "Pro/Lite interface mode"));
+                {
+                    juce::PopupMenu vasioMenu;
+                    for (int channels : { 2, 4, 6, 8 })
+                        vasioMenu.addItem (6100 + channels / 2,
+                                           L10n::tr ("Canali VASIO attivi: ", "Active VASIO channels: ") + juce::String (channels),
+                                           true, getMainComponent() != nullptr && getMainComponent()->getVasioActiveChannels() == channels);
+                    menu.addSubMenu (L10n::tr ("Canali VASIO attivi", "Active VASIO channels"), vasioMenu);
+                }
                 menu.addSeparator();
                 menu.addItem (8001, L10n::tr ("Installa driver VB-Audio (VB-Matrix e VB-Cable)...", "Install VB-Audio drivers (VB-Matrix and VB-Cable)..."));
             }
