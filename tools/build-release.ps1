@@ -319,6 +319,58 @@ UAD Console and Windows defaults are not modified by NL Audio Matrix.
 SHA256SUMS.txt lists every asset in this folder; BUILD_INFO.json carries the
 Build ID, commit and component hashes. No signing private key is included.
 "@
+if ($NoDriver) {
+  $installerFileName = "NL-Audio-Matrix-$version-Setup.exe"
+  $notes = @"
+# NL Audio Matrix $version - pre-release (standard installer)
+
+Build ID: $buildId
+Commit:   $commit
+Built UTC: $builtUtc
+
+## Packages
+
+1. NL-Audio-Matrix-$version-portable.zip - user-mode only, standard Windows.
+   No kernel driver, certificate, devcon or installer inside.
+
+2. $installerFileName - standard NL Audio Matrix installer:
+   application + engine, with a Windows setup wizard for install, upgrade,
+   repair and uninstall. No kernel driver, certificate or virtual endpoint is
+   included in this package, and setup does not change test signing, Secure
+   Boot or HVCI.
+   - One file: installs the application; keeps user profiles on upgrade and
+     uninstall.
+   - Wizard in Italian and English.
+   - Read-only diagnostics and application verification are available from
+     the command line.
+
+## VB-Audio drivers (optional, installed separately)
+
+VASIO/VAIO and VB-Cable are VB-Audio products. Install their official setups
+from www.vb-audio.com (or NL Matrix: Strumenti -> Installa driver VB-Audio).
+NL Matrix hosts the VASIO driver directly: the VB-Matrix application and its
+GUI are not required. Start NL Matrix as a normal user (not Administrator).
+
+## Diagnostics from the command line
+
+  $installerFileName --mode diagnose
+  $installerFileName --mode verify /app-selftest
+
+Both are read-only for the system; verify writes a JSON report under
+%ProgramData%\NL Audio Matrix\reports (or %LOCALAPPDATA% when not writable).
+
+## Status
+
+Pre-release. A21 (return-path loopback frequency accuracy) and A22 (capture path
+stability with concurrent clients) are open defects, so this build is not
+Stable and must not be promoted to Stable until they are closed.
+
+## Integrity
+
+SHA256SUMS.txt lists every asset in this folder; BUILD_INFO.json carries the
+Build ID, commit and component hashes. No signing private key is included.
+"@
+}
 $notes = Repair-Text $notes
 Set-Content -Path (Join-Path $releaseDir 'RELEASE_NOTES.md') -Value $notes -Encoding UTF8
 
@@ -394,6 +446,47 @@ LOG E REPORT
   %TEMP%\NLMatrixSetup-<modalità>.log
   %ProgramData%\NL Audio Matrix\reports\last-diagnose.txt / last-verify.json
 "@
+if ($NoDriver) {
+  $guide = @"
+NL AUDIO MATRIX $version - GUIDA ALL'INSTALLAZIONE
+==================================================
+
+COSA INSTALLA IL SETUP
+  - Applicazione NLMatrixUI.exe e motore NLMatrixRouter.exe
+  - Nessun driver kernel, certificato o endpoint virtuale
+  Un solo file: non serve installare a mano driver o certificati.
+
+DRIVER VB-AUDIO (SEPARATI E OPZIONALI)
+  Per VASIO/VAIO installa il setup ufficiale di VB-Matrix; per gli endpoint
+  virtuali Windows puoi usare VB-Cable o i driver gia presenti. NL Matrix
+  ospita direttamente il driver VASIO: NON serve avviare VB-Matrix o la sua
+  interfaccia. I setup VB-Audio non sono inclusi in questo pacchetto.
+
+REQUISITI
+  - Windows 10/11 x64
+  - Avvia NL Matrix come utente normale (non Amministratore)
+
+PROCEDURA
+  1. Avvia $installerFileName.
+  2. Scegli la lingua in basso (Italiano / English).
+  3. Premi «Diagnostica (sola lettura)» e controlla lo stato.
+  4. Scegli Installa / Aggiorna / Ripara / Disinstalla e premi Avanti.
+  5. Al termine avvia NL Matrix; i profili e i preset restano in
+     %APPDATA%\NL Audio Matrix.
+
+COSA VIENE CONSERVATO
+  - Profili, preset e preferenze in %APPDATA%\NL Audio Matrix
+  - Driver e impostazioni audio di terzi (UAD, Focusrite, VB-Cable, VB-Matrix)
+
+RIMOZIONE
+  Impostazioni -> App -> NL Audio Matrix -> Disinstalla, oppure Setup -> Disinstalla.
+  Rimuove l'applicazione e conserva i profili utente.
+
+LOG E REPORT
+  %TEMP%\NLMatrixSetup-<modalità>.log
+  %ProgramData%\NL Audio Matrix\reports\last-diagnose.txt / last-verify.json
+"@
+}
 $guide = Repair-Text $guide
 Set-Content -Path (Join-Path $releaseDir 'GUIDA-INSTALLAZIONE.txt') -Value $guide -Encoding UTF8
 Copy-Item (Join-Path $root 'installer\LEGGIMI-SICUREZZA.txt') (Join-Path $releaseDir 'LEGGIMI-SICUREZZA.txt') -Force

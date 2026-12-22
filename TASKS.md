@@ -288,3 +288,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Release senza driver NL (2026-12-22)**: aggiunto `-NoDriver` a `tools/build-release.ps1` (payload e BUILD_INFO senza driver, installer `Setup.exe` standard), `assemble-release.ps1` accetta `Setup.exe`, rimossi i preset `nl_endpoints_*` da profili e packaging. RELEASE: 35 file, `SHA256SUMS` 35/35 ok, `driverSha256` vuoto, nessun file NLMatrixAudio/sysvad/devcon. Installer standard non eseguito (richiede elevazione); payload verificato in staging.
 - **Da fare**: test installazione standard, VAIO in attesa, release notes.
+
+- **Note/guida release senza driver (2026-12-22)**: `build-release -NoDriver` genera RELEASE_NOTES e GUIDA-INSTALLAZIONE dedicate (installer standard, nessun test signing/Secure Boot, driver VB-Audio separati). RELEASE rigenerata: 35 file, SHA256 35/35 ok.
+- **Da fare**: test installazione standard con elevazione, VAIO in attesa.

@@ -1120,3 +1120,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **VASIO multi-variante (2026-12-22)**: mapping name configurabile; VASIO-8/64A/64B/128 verificati a 48k/512 con RMS 0.177909. Case-sensitive.
 
 - **Release senza driver NL (2026-12-22)**: `build-release.ps1 -NoDriver` produce installer standard senza payload driver; `assemble-release.ps1` accetta `Setup.exe`; preset `nl_endpoints_*` rimossi. RELEASE 35 file verificati, `driverSha256` vuoto. Test di installazione reale da fare con elevazione.
+
+- **Note/guida release senza driver (2026-12-22)**: testi dedicati al percorso standard; RELEASE rigenerata e verificata (35/35).
