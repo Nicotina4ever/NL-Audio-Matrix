@@ -1,6 +1,6 @@
 # NL Audio Matrix / NL Audio Mixer
 
-**Release corrente:** `0.5.0-alpha 20261221-2030-819b25e` (commit `819b25e`).
+**Release corrente:** `0.6.0` (release ufficiale driver-free, VASIO + VAIO).
 Il pacchetto pronto per l'uso è nella cartella **`RELEASE/`**: installer, versioni
 portable, estensione REAPER, preset e documentazione.
 

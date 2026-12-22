@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(NLMatrix VERSION 0.5.0 LANGUAGES C CXX)
+project(NLMatrix VERSION 0.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,7 +31,7 @@ string(TIMESTAMP NL_BUILD_STAMP "%Y%m%d-%H%M")
 set(NL_BUILD_ID "${NL_BUILD_STAMP}-${NL_GIT_COMMIT}")
 message(STATUS "NL Audio Matrix build id: ${NL_BUILD_ID}")
 add_compile_definitions(
-    NL_BUILD_VERSION="${PROJECT_VERSION}-alpha"
+    NL_BUILD_VERSION="${PROJECT_VERSION}"
     NL_BUILD_ID="${NL_BUILD_ID}")
 
 function(nlmatrix_console_app target)
@@ -118,7 +118,7 @@ juce_add_gui_app(NLMatrixUI
     PRODUCT_NAME "NLMatrixUI"
     COMPANY_NAME "Nicola Lanci"
     BUNDLE_ID "com.nicolalanci.nlaudiomatrix"
-    VERSION "0.5.0"
+    VERSION "0.6.0"
     NEEDS_WEB_BROWSER FALSE
     NEEDS_CURL FALSE
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../assets/nlmatrix_icon_big.png"

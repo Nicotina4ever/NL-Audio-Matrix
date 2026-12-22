@@ -9,7 +9,7 @@
 #endif
 
 #ifndef NL_BUILD_VERSION
- #define NL_BUILD_VERSION "0.5.0-alpha"
+ #define NL_BUILD_VERSION "0.6.0"
 #endif
 
 #ifndef NL_BUILD_ARCH
