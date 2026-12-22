@@ -64,3 +64,14 @@ Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodri
 - `app/src/vasio_host_test.cpp`: generatore 1 kHz a 0.25 su tutti gli 8 canali; `app/src/asio_probe.cpp`: host ASIO di diagnostica che apre `VB-Matrix VASIO-8` e misura il callback.
 - Verifica host: `open error: (none)`, `opened=1`, `8 in / 8 out`, `48000/512`, `callbacks=387` in 2 s, `inputRms=0.176338` (atteso 0.25/√2 = 0.176777): il driver VB-Matrix VASIO-8 ha ricevuto audio reale dal server NL Matrix senza processo VB-Matrix.
 - Evidenza log: `reports/vbmatrix-engine/tests/vasio-host-final.log`; decompilati in `reports/vbmatrix-engine/analysis/`.
+
+### Integrazione nel router NL Matrix (2026-12-22)
+
+- Config: blocco top-level `vasio` (`inputs`, `outputs`, `sampleRate`, `bufferSize`, `clients`).
+- Nuovi tipi: sorgente `vasio-in` (canali `channels[]` = canali ASIO dal host verso NL Matrix) e destinazione `vasio-out` (`channels[]` = canali NL Matrix verso il host).
+- `RouterCallback` chiama `VasioHost::pullFromHost` all'inizio del blocco e `pushToHost` alla fine; il buffer VASIO è quindi un device virtuale del grafo, senza processo VB-Matrix.
+- Test con grafo `independent` (nessun master ASIO) e host ASIO esterno `NLMatrixAsioProbe` collegato a `VB-Matrix VASIO-8`:
+  - andata NL → VASIO → host: `inputRms=0.177909` (tono test 0.25, atteso 0.176777);
+  - ritorno host → VASIO → NL → VASIO → host: `loopRms=0.0712169` (tono host 0.1, atteso 0.070711);
+  - telemetria router: `vi1` RMS -22.96 dB, `vo2` RMS -22.96 dB.
+- Config di test: `reports/vbmatrix-engine/tests/router-vasio-bridge.json`; log `reports/vbmatrix-engine/tests/router-bridge3.telemetry.log`.

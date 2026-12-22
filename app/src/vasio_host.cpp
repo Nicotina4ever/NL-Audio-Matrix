@@ -136,44 +136,57 @@ void VasioHost::processBlock (const float* const* engineToHost,
                               int channels,
                               int frames)
 {
-    if (mapping == nullptr || frames <= 0) return;
+    pullFromHost (hostToEngine, channels, frames);
+    pushToHost (engineToHost, channels, frames);
+}
+
+void VasioHost::pullFromHost (float* const* hostToEngine, int channels, int frames)
+{
+    if (mapping == nullptr || hostToEngine == nullptr || frames <= 0) return;
     frames = std::min (frames, active.bufferSize);
     const int inputRegion = active.inputs * kChannelStride;
     for (int c = 0; c < active.clients; ++c)
     {
         auto* slot = mapping + kSlotBase + c * kSlotBytes;
-        // Prime every free input buffer so the driver's triple-buffer pipeline
-        // has data as soon as it starts; in steady state only one is free per
-        // block, so this is a ring rather than a duplicate.
-        if (engineToHost != nullptr)
+        asAtomic (slot, 0x64).store (0, std::memory_order_release);
+        for (int i = 0; i < kBuffers; ++i)
         {
-            for (int buffer = 0; buffer < kBuffers; ++buffer)
-            {
-                auto& inFlag = asAtomic (slot, kSlotInFlags + buffer * 4);
-                if (inFlag.load (std::memory_order_acquire) != 0) continue;
-                auto* dst = mapping + headerBytes + c * clientBlockBytes
-                             + buffer * kMaxBlockFrames * 4;
-                for (int ch = 0; ch < active.inputs && ch < channels; ++ch)
-                    if (engineToHost[ch] != nullptr)
-                        std::memcpy (dst + ch * kChannelStride, engineToHost[ch],
-                                     (size_t) frames * sizeof (float));
-                inFlag.store (1, std::memory_order_release);
-            }
+            asAtomic (slot, 0x80 + i * 4).store ((int) active.sampleRate, std::memory_order_release);
+            asAtomic (slot, 0x8c + i * 4).store (active.bufferSize, std::memory_order_release);
         }
-        if (hostToEngine != nullptr)
+        for (int buffer = 0; buffer < kBuffers; ++buffer)
         {
-            for (int buffer = 0; buffer < kBuffers; ++buffer)
-            {
-                auto& outFlag = asAtomic (slot, kSlotOutFlags + buffer * 4);
-                if (outFlag.load (std::memory_order_acquire) != 1) continue;
-                auto* src = mapping + headerBytes + c * clientBlockBytes + inputRegion
-                             + buffer * kMaxBlockFrames * 4;
-                for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
-                    if (hostToEngine[ch] != nullptr)
-                        std::memcpy (hostToEngine[ch], src + ch * kChannelStride,
-                                     (size_t) frames * sizeof (float));
-                outFlag.store (0, std::memory_order_release);
-            }
+            auto& outFlag = asAtomic (slot, kSlotOutFlags + buffer * 4);
+            if (outFlag.load (std::memory_order_acquire) != 1) continue;
+            auto* src = mapping + headerBytes + c * clientBlockBytes + inputRegion
+                         + buffer * kMaxBlockFrames * 4;
+            for (int ch = 0; ch < active.outputs && ch < channels; ++ch)
+                if (hostToEngine[ch] != nullptr)
+                    std::memcpy (hostToEngine[ch], src + ch * kChannelStride,
+                                 (size_t) frames * sizeof (float));
+            outFlag.store (0, std::memory_order_release);
+        }
+    }
+}
+
+void VasioHost::pushToHost (const float* const* engineToHost, int channels, int frames)
+{
+    if (mapping == nullptr || engineToHost == nullptr || frames <= 0) return;
+    frames = std::min (frames, active.bufferSize);
+    for (int c = 0; c < active.clients; ++c)
+    {
+        auto* slot = mapping + kSlotBase + c * kSlotBytes;
+        for (int buffer = 0; buffer < kBuffers; ++buffer)
+        {
+            auto& inFlag = asAtomic (slot, kSlotInFlags + buffer * 4);
+            if (inFlag.load (std::memory_order_acquire) != 0) continue;
+            auto* dst = mapping + headerBytes + c * clientBlockBytes
+                         + buffer * kMaxBlockFrames * 4;
+            for (int ch = 0; ch < active.inputs && ch < channels; ++ch)
+                if (engineToHost[ch] != nullptr)
+                    std::memcpy (dst + ch * kChannelStride, engineToHost[ch],
+                                 (size_t) frames * sizeof (float));
+            inFlag.store (1, std::memory_order_release);
         }
     }
 }

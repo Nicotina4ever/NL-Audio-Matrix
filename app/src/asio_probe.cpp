@@ -55,6 +55,8 @@ struct ProbeCallback final : juce::AudioIODeviceCallback
 {
     std::atomic<int> callbacks { 0 };
     std::atomic<double> inputRms { 0.0 };
+    std::atomic<double> loopRms { 0.0 };
+    double phase = 0.0;
 
     void audioDeviceIOCallbackWithContext (const float* const* inputChannelData,
                                            int numInputChannels,
@@ -77,6 +79,24 @@ struct ProbeCallback final : juce::AudioIODeviceCallback
         for (int ch = 0; ch < numOutputChannels; ++ch)
             if (outputChannelData[ch] != nullptr)
                 std::fill (outputChannelData[ch], outputChannelData[ch] + numSamples, 0.0f);
+        if (numOutputChannels > 0 && outputChannelData[0] != nullptr)
+        {
+            for (int i = 0; i < numSamples; ++i)
+            {
+                outputChannelData[0][i] = (float) (0.1 * std::sin (phase));
+                phase += 2.0 * 3.14159265358979323846 * 500.0 / 48000.0;
+            }
+        }
+        if (numInputChannels > 1 && inputChannelData[1] != nullptr && numSamples > 0)
+        {
+            double sum = 0.0;
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const auto value = (double) inputChannelData[1][i];
+                sum += value * value;
+            }
+            loopRms.store (std::sqrt (sum / numSamples));
+        }
     }
     void audioDeviceAboutToStart (juce::AudioIODevice*) override {}
     void audioDeviceStopped() override {}
@@ -120,7 +140,8 @@ int main (int argc, char** argv)
         juce::Thread::sleep (2000);
         device->stop();
         std::cout << "callbacks=" << callback.callbacks.load()
-                  << " inputRms=" << callback.inputRms.load() << std::endl;
+                  << " inputRms=" << callback.inputRms.load()
+                  << " loopRms=" << callback.loopRms.load() << std::endl;
     }
     device->close();
     return 0;

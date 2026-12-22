@@ -1094,3 +1094,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - GUI Mixer `--ui-selftest` PASS (12/12 check; snapshot `mixer-960.png`); preset VASIO8 Mixer export CLI PASS (8/8/8).
 
 - **VASIO ABI + VasioHost (2026-12-22)**: ricostruita la shared memory del driver VASIO (header, slot client, triple buffer) e implementato il lato server in NL Matrix. Test host con `NLMatrixAsioProbe`: `VB-Matrix VASIO-8` apre 8 in/8 out a 48000/512, 387 callback in 2 s, `inputRms=0.176338` con tono 0.25. Nessun processo VB-Matrix.
+
+- **VASIO nel router (2026-12-22)**: `router_main.cpp` accetta `vasio` e i tipi `vasio-in`/`vasio-out`; `VasioHost` viene avviato dal router e servito dal callback del grafo (pull/push). Verifica bidirezionale con `NLMatrixAsioProbe` su `VB-Matrix VASIO-8`: andata 0.177909, ritorno 0.0712169, telemetria vi1/vo2 -22.96 dB.

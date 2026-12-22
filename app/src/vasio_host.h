@@ -38,6 +38,10 @@ public:
                        float* const* hostToEngine,
                        int channels,
                        int frames);
+    // Split halves for a router that pulls at the start of its graph block and
+    // pushes at the end.  channels is the number of entries in the array.
+    void pullFromHost (float* const* hostToEngine, int channels, int frames);
+    void pushToHost (const float* const* engineToHost, int channels, int frames);
 
     const Config& getConfig() const { return active; }
     int getConnectedClients() const;

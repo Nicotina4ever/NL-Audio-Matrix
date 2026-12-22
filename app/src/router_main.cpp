@@ -31,6 +31,7 @@
 #include "wasapi_loopback.h"
 #include "process_loopback.h"
 #include "nl_driver_client.h"
+#include "vasio_host.h"
 #include "matrix_engine.h"
 #include "wasapi_render.h"
 #include "engine_tuning.h"
@@ -601,6 +602,16 @@ namespace
         bool enabled = true;
     };
 
+    struct VasioConfig
+    {
+        bool enabled = false;
+        int inputs = 8;
+        int outputs = 8;
+        double sampleRate = 48000.0;
+        int bufferSize = 512;
+        int clients = 4;
+    };
+
     struct Config
     {
         int version = 2;
@@ -610,6 +621,7 @@ namespace
         double graphSampleRate = 48000.0;
         int graphBuffer = 256;
         nlmatrix::EngineTuning engine;
+        VasioConfig vasio;
         std::vector<DeviceDef> devices;
         std::vector<BusDef> buses;
         std::vector<SourceDef> sources;
@@ -752,6 +764,17 @@ namespace
         }
         if (config.graphClock == "independent") config.asio.clear();
         config.engine = nlmatrix::EngineTuning::fromVar (prop (parsed, "engine"));
+        const auto vasioVar = prop (parsed, "vasio");
+        if (vasioVar.getDynamicObject() != nullptr)
+        {
+            config.vasio.enabled = true;
+            config.vasio.inputs = juce::jlimit (1, 128, (int) prop (vasioVar, "inputs").toString().getIntValue());
+            config.vasio.outputs = juce::jlimit (1, 128, (int) prop (vasioVar, "outputs").toString().getIntValue());
+            config.vasio.bufferSize = juce::jlimit (16, 2048, (int) prop (vasioVar, "bufferSize").toString().getIntValue());
+            config.vasio.clients = juce::jlimit (1, 16, (int) prop (vasioVar, "clients").toString().getIntValue());
+            const auto rate = prop (vasioVar, "sampleRate").toString().getDoubleValue();
+            if (rate >= 8000.0 && rate <= 384000.0) config.vasio.sampleRate = rate;
+        }
         if (auto* deviceArray = prop (parsed, "devices").getArray())
         {
             for (const auto& item : *deviceArray)
@@ -875,6 +898,11 @@ namespace
                     error = "asio-in source needs channels";
                     return false;
                 }
+                if (s.type == "vasio-in" && s.channels.empty())
+                {
+                    error = "vasio-in source needs channels";
+                    return false;
+                }
                 if ((s.type == "loopback" || s.type == "capture") && s.endpoint.isEmpty())
                 {
                     error = "loopback/capture source needs endpoint";
@@ -933,6 +961,11 @@ namespace
                 if (d.type == "asio-out" && d.channels.empty())
                 {
                     error = "asio-out destination needs channels";
+                    return false;
+                }
+                if (d.type == "vasio-out" && d.channels.empty())
+                {
+                    error = "vasio-out destination needs channels";
                     return false;
                 }
                 if (d.type == "render" && d.endpoint.isEmpty())
@@ -1830,9 +1863,11 @@ namespace
     public:
         RouterCallback (std::vector<SourceRuntime*> s, std::vector<DestinationRuntime*> d,
                         std::vector<BusRuntime*> b, std::vector<int> order,
-                        std::atomic<const GraphSnapshot*>& graphRef)
+                        std::atomic<const GraphSnapshot*>& graphRef,
+                        VasioHost* vasioHostIn = nullptr)
             : sources (std::move (s)), destinations (std::move (d)),
-              buses (std::move (b)), busOrder (std::move (order)), graph (graphRef) {}
+              buses (std::move (b)), busOrder (std::move (order)), graph (graphRef),
+              vasioHost (vasioHostIn) {}
 
         void audioDeviceAboutToStart (juce::AudioIODevice* device) override
         {
@@ -1861,8 +1896,16 @@ namespace
                 b->mix.assign ((size_t) b->channels, std::vector<float> ((size_t) maxBlock, 0.0f));
                 for (auto& peak : b->channelPeak) peak.store (0.0f);
             }
-            silence.assign ((size_t) maxBlock, 0.0f);
-        }
+                silence.assign ((size_t) maxBlock, 0.0f);
+                if (vasioHost != nullptr)
+                {
+                    const auto& vc = vasioHost->getConfig();
+                    vasioFromHost.assign ((size_t) vc.outputs, std::vector<float> ((size_t) maxBlock, 0.0f));
+                    vasioToHost.assign ((size_t) vc.inputs, std::vector<float> ((size_t) maxBlock, 0.0f));
+                    vasioFromHostPtrs.assign ((size_t) vc.outputs, nullptr);
+                    vasioToHostPtrs.assign ((size_t) vc.inputs, nullptr);
+                }
+            }
 
         void audioDeviceStopped() override {}
         void audioDeviceError (const juce::String&) override { error.store (true); }
@@ -1888,9 +1931,25 @@ namespace
             const int n = juce::jmin (numSamples, maxBlock);
             if (n <= 0)
                 return;
+            if (vasioHost != nullptr)
+            {
+                for (size_t i = 0; i < vasioFromHostPtrs.size(); ++i)
+                    vasioFromHostPtrs[i] = vasioFromHost[i].data();
+                vasioHost->pullFromHost (vasioFromHostPtrs.data(), (int) vasioFromHostPtrs.size(), n);
+                for (auto& channel : vasioToHost)
+                    std::fill (channel.begin(), channel.begin() + n, 0.0f);
+            }
             const auto* snapshot = graph.load (std::memory_order_acquire);
             if (snapshot == nullptr)
+            {
+                if (vasioHost != nullptr)
+                {
+                    for (size_t i = 0; i < vasioToHostPtrs.size(); ++i)
+                        vasioToHostPtrs[i] = vasioToHost[i].data();
+                    vasioHost->pushToHost (vasioToHostPtrs.data(), (int) vasioToHostPtrs.size(), n);
+                }
                 return;
+            }
             if (! snapshot->active)
             {
                 // Idle graph: keep destination rings fed with silence so their
@@ -1906,6 +1965,12 @@ namespace
                         d->ring->write (d->writePtrs.data(), channelCount, n);
                     if (d->asioOutputRing != nullptr)
                         d->asioOutputRing->write (d->writePtrs.data(), channelCount, n);
+                }
+                if (vasioHost != nullptr)
+                {
+                    for (size_t i = 0; i < vasioToHostPtrs.size(); ++i)
+                        vasioToHostPtrs[i] = vasioToHost[i].data();
+                    vasioHost->pushToHost (vasioToHostPtrs.data(), (int) vasioToHostPtrs.size(), n);
                 }
                 callbacks.fetch_add (1);
                 return;
@@ -2033,6 +2098,17 @@ namespace
                     // graph clock and the adaptive trim absorbs the drift.
                     s->converter.read (*s->asioInputRing, pointers, s->channels, n,
                                        effectiveRate, callbackRate, sourceTarget);
+                }
+                else if (s->def.type == "vasio-in")
+                {
+                    for (int ch = 0; ch < s->channels; ++ch)
+                    {
+                        const int vch = ch < (int) s->def.channels.size() ? s->def.channels[(size_t) ch] : ch;
+                        if (vch >= 0 && vch < (int) vasioFromHost.size())
+                            std::copy (vasioFromHost[(size_t) vch].begin(),
+                                       vasioFromHost[(size_t) vch].begin() + n,
+                                       s->buf[(size_t) ch].begin());
+                    }
                 }
                 else if (s->def.type == "asio-in")
                 {
@@ -2312,6 +2388,16 @@ namespace
                                        d->mix[(size_t) ch].begin() + n, output[physical]);
                     }
                 }
+                else if (d->def.type == "vasio-out")
+                {
+                    for (int ch = 0; ch < d->channels; ++ch)
+                    {
+                        const int vch = ch < (int) d->def.channels.size() ? d->def.channels[(size_t) ch] : ch;
+                        if (vch >= 0 && vch < (int) vasioToHost.size())
+                            std::copy (d->mix[(size_t) ch].begin(), d->mix[(size_t) ch].begin() + n,
+                                       vasioToHost[(size_t) vch].begin());
+                    }
+                }
                 else
                 {
                     auto* pointers = d->writePtrs.data();
@@ -2319,6 +2405,12 @@ namespace
                         pointers[ch] = d->mix[(size_t) ch].data();
                     d->ring->write (pointers, d->channels, n);
                 }
+            }
+            if (vasioHost != nullptr)
+            {
+                for (size_t i = 0; i < vasioToHostPtrs.size(); ++i)
+                    vasioToHostPtrs[i] = vasioToHost[i].data();
+                vasioHost->pushToHost (vasioToHostPtrs.data(), (int) vasioToHostPtrs.size(), n);
             }
 
             callbacks.fetch_add (1);
@@ -2337,6 +2429,9 @@ namespace
         std::vector<BusRuntime*> buses;
         std::vector<int> busOrder;
         std::atomic<const GraphSnapshot*>& graph;
+        VasioHost* vasioHost = nullptr;
+        std::vector<std::vector<float>> vasioFromHost, vasioToHost;
+        std::vector<float*> vasioFromHostPtrs, vasioToHostPtrs;
         int maxBlock = 2048;
         double callbackRate = 48000.0;
         std::vector<float> silence;
@@ -2836,7 +2931,7 @@ namespace
             rt->muted.store (def.muted);
             rt->livePan.store (def.pan);
             rt->livePolarity.store (def.polarity);
-            rt->channels = (def.type == "asio-in" || def.type == "test") ? juce::jmax (1, (int) def.channels.size()) : 2;
+            rt->channels = (def.type == "asio-in" || def.type == "vasio-in" || def.type == "test") ? juce::jmax (1, (int) def.channels.size()) : 2;
             rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
             if (extraAsioIds.count (def.deviceId) != 0)
                 rt->asioInputRing = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
@@ -2858,6 +2953,11 @@ namespace
                 rt->testFrequencies.resize ((size_t) rt->channels);
                 for (int ch = 0; ch < rt->channels; ++ch)
                     rt->testFrequencies[(size_t) ch] = def.baseFrequency + ch * 40.0;
+                rt->sampleRate.store (asioRate, std::memory_order_release);
+                rt->online = true;
+            }
+            else if (def.type == "vasio-in")
+            {
                 rt->sampleRate.store (asioRate, std::memory_order_release);
                 rt->online = true;
             }
@@ -3194,7 +3294,7 @@ namespace
             rt->def = def;
             rt->targetGainDb.store (def.gainDb);
             rt->muted.store (def.muted);
-            rt->channels = (def.type == "asio-out" || def.type == "null") ? juce::jmax (1, (int) def.channels.size()) : 2;
+            rt->channels = (def.type == "asio-out" || def.type == "vasio-out" || def.type == "null") ? juce::jmax (1, (int) def.channels.size()) : 2;
             rt->ring = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
             if (extraAsioIds.count (def.deviceId) != 0)
                 rt->asioOutputRing = std::make_unique<nlmatrix::MatrixRing> (rt->channels, kRingFrames);
@@ -3236,6 +3336,10 @@ namespace
             else if (def.type == "null")
             {
                 rt->channels = juce::jmax (1, (int) def.channels.size());
+                rt->online = true;
+            }
+            else if (def.type == "vasio-out")
+            {
                 rt->online = true;
             }
             else if (def.type == "render")
@@ -4151,8 +4255,29 @@ namespace
         for (auto& b : buses)
             busPtrs.push_back (b.get());
 
+        std::unique_ptr<VasioHost> vasioHost;
+        if (config.vasio.enabled)
+        {
+            vasioHost = std::make_unique<VasioHost>();
+            VasioHost::Config vasioConfig;
+            vasioConfig.inputs = config.vasio.inputs;
+            vasioConfig.outputs = config.vasio.outputs;
+            vasioConfig.sampleRate = config.vasio.sampleRate;
+            vasioConfig.bufferSize = config.vasio.bufferSize;
+            vasioConfig.clients = config.vasio.clients;
+            std::string vasioError;
+            if (! vasioHost->start (vasioConfig, vasioError))
+            {
+                std::cerr << "VASIO host failed: " << vasioError << "\n";
+                return 22;
+            }
+            std::cout << "VASIO host: " << vasioConfig.inputs << " in / " << vasioConfig.outputs
+                      << " out at " << vasioConfig.sampleRate << " Hz / " << vasioConfig.bufferSize
+                      << " samples, " << vasioConfig.clients << " client slot(s)\n";
+        }
+
         RouterCallback callback (sourcePtrs, destinationPtrs, busPtrs,
-                                 retiredGraphs.back()->busOrder, graph);
+                                 retiredGraphs.back()->busOrder, graph, vasioHost.get());
 
         asioDevice->start (&callback);
         if (! asioDevice->isPlaying())
