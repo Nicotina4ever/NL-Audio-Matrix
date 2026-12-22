@@ -7403,12 +7403,50 @@ namespace
             resized();
         }
 
+        int getVasioChannelCapacity() const { return vasioChannels; }
+        juce::String getVasioVariant() const { return vasioVariant; }
+
         void setVasioActiveChannels (int channels)
         {
-            vasioActiveChannels = juce::jlimit (2, 8, channels);
+            vasioActiveChannels = juce::jlimit (2, vasioChannels, channels);
             savePreferences();
             refreshDriverEndpointItems();
             setStatus (L10n::tr ("Canali VASIO attivi: ", "Active VASIO channels: ") + juce::String (vasioActiveChannels));
+        }
+
+        static juce::String vasioMappingName (const juce::String& variant)
+        {
+            if (variant == "64A") return "VBVASIOClientV2{3C3ABA66-472F-4821-AF80-7DFFC42E5B29}";
+            if (variant == "64B") return "VBVASIOClientV2{C5B83477-205F-4f5e-92D6-43F994A54E36}";
+            if (variant == "128") return "VBVASIOClientV2{1727F366-E695-45c5-AEF3-441A3A4C5719}";
+            return "VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}";
+        }
+
+        static int vasioVariantChannels (const juce::String& variant)
+        {
+            return variant == "128" ? 128 : (variant == "64A" || variant == "64B") ? 64 : 8;
+        }
+
+        void setVasioVariant (const juce::String& variant)
+        {
+            vasioVariant = variant;
+            vasioChannels = vasioVariantChannels (variant);
+            vasioActiveChannels = juce::jmin (vasioActiveChannels, vasioChannels);
+            auto* v = vasioConfig.getDynamicObject();
+            if (v == nullptr)
+            {
+                vasioConfig = juce::var (new juce::DynamicObject());
+                v = vasioConfig.getDynamicObject();
+            }
+            v->setProperty ("inputs", vasioChannels);
+            v->setProperty ("outputs", vasioChannels);
+            v->setProperty ("sampleRate", preferredSampleRate > 0.0 ? preferredSampleRate : 48000.0);
+            v->setProperty ("bufferSize", preferredBuffer > 0 ? preferredBuffer : 512);
+            if (! v->hasProperty ("clients")) v->setProperty ("clients", 4);
+            v->setProperty ("mappingName", vasioMappingName (variant));
+            savePreferences();
+            refreshDriverEndpointItems();
+            setStatus ("VASIO: " + variant + " (" + juce::String (vasioChannels) + " canali)");
         }
 
         void refreshDriverEndpointItems()
@@ -7473,7 +7511,10 @@ namespace
                 if (auto* ui = o->getProperty ("ui").getDynamicObject())
                 {
                     if (ui->hasProperty ("mode")) uiMode = ui->getProperty ("mode").toString();
-                    if (ui->hasProperty ("vasioActiveChannels")) vasioActiveChannels = juce::jlimit (2, 8, (int) ui->getProperty ("vasioActiveChannels"));
+                    if (ui->hasProperty ("vasioActiveChannels")) vasioActiveChannels = juce::jlimit (2, 128, (int) ui->getProperty ("vasioActiveChannels"));
+                    if (ui->hasProperty ("vasioVariant")) vasioVariant = ui->getProperty ("vasioVariant").toString();
+                    if (ui->hasProperty ("vasioChannels")) vasioChannels = juce::jlimit (2, 128, (int) ui->getProperty ("vasioChannels"));
+                    vasioActiveChannels = juce::jmin (vasioActiveChannels, vasioChannels);
                     leftPanelCollapsed = (bool) ui->getProperty ("leftPanelCollapsed");
                     sourcesCollapsed = (bool) ui->getProperty ("sourcesCollapsed");
                     destinationsCollapsed = (bool) ui->getProperty ("destinationsCollapsed");
@@ -7536,6 +7577,8 @@ namespace
                 ui->setProperty ("busesCollapsed", busesCollapsed);
                 ui->setProperty ("mode", uiMode);
                 ui->setProperty ("vasioActiveChannels", vasioActiveChannels);
+                ui->setProperty ("vasioVariant", vasioVariant);
+                ui->setProperty ("vasioChannels", vasioChannels);
                 ui->setProperty ("devicesPanelVisible", devicesPanelVisible);
                 ui->setProperty ("engineAutostart", engineAutostart);
                 ui->setProperty ("exitOnClose", exitOnClose);
@@ -8847,8 +8890,15 @@ namespace
                     break;
                 case 6101: setVasioActiveChannels (2); break;
                 case 6102: setVasioActiveChannels (4); break;
-                case 6103: setVasioActiveChannels (6); break;
                 case 6104: setVasioActiveChannels (8); break;
+                case 6108: setVasioActiveChannels (16); break;
+                case 6116: setVasioActiveChannels (32); break;
+                case 6132: setVasioActiveChannels (64); break;
+                case 6164: setVasioActiveChannels (128); break;
+                case 6111: setVasioVariant ("8"); break;
+                case 6112: setVasioVariant ("64A"); break;
+                case 6113: setVasioVariant ("64B"); break;
+                case 6114: setVasioVariant ("128"); break;
                 case 8001: runVBMatrixScript ("vbmatrix-setup.ps1", {}); break;
                 case 4003: saveLayoutInteractive(); break;
                 case 4004: loadLayoutInteractive(); break;
@@ -12092,6 +12142,8 @@ namespace
         bool devicesPanelVisible = false;
         juce::String uiMode { "pro" }; // "pro" or "lite"; persisted in preferences.json
         int vasioActiveChannels = 8; // route/UI modularity for VASIO channels
+        juce::String vasioVariant { "8" }; // VASIO-8 / 64A / 64B / 128
+        int vasioChannels = 8; // channel capacity of the selected variant
         bool engineAutostart = true;
         bool exitOnClose = false;
         bool engineQuitting = false;
@@ -12269,11 +12321,20 @@ namespace
                 menu.addItem (6003, L10n::tr ("Modalità interfaccia Pro/Lite", "Pro/Lite interface mode"));
                 {
                     juce::PopupMenu vasioMenu;
-                    for (int channels : { 2, 4, 6, 8 })
+                    for (int channels : { 2, 4, 8, 16, 32, 64, 128 })
                         vasioMenu.addItem (6100 + channels / 2,
                                            L10n::tr ("Canali VASIO attivi: ", "Active VASIO channels: ") + juce::String (channels),
-                                           true, getMainComponent() != nullptr && getMainComponent()->getVasioActiveChannels() == channels);
+                                           channels <= getMainComponent()->getVasioChannelCapacity(),
+                                           getMainComponent() != nullptr && getMainComponent()->getVasioActiveChannels() == channels);
                     menu.addSubMenu (L10n::tr ("Canali VASIO attivi", "Active VASIO channels"), vasioMenu);
+                }
+                {
+                    juce::PopupMenu deviceMenu;
+                    deviceMenu.addItem (6111, "VASIO-8", true, getMainComponent() != nullptr && getMainComponent()->getVasioVariant() == "8");
+                    deviceMenu.addItem (6112, "VASIO-64A", true, getMainComponent() != nullptr && getMainComponent()->getVasioVariant() == "64A");
+                    deviceMenu.addItem (6113, "VASIO-64B", true, getMainComponent() != nullptr && getMainComponent()->getVasioVariant() == "64B");
+                    deviceMenu.addItem (6114, "VASIO-128", true, getMainComponent() != nullptr && getMainComponent()->getVasioVariant() == "128");
+                    menu.addSubMenu (L10n::tr ("Dispositivo VASIO", "VASIO device"), deviceMenu);
                 }
                 menu.addSeparator();
                 menu.addItem (8001, L10n::tr ("Installa driver VB-Audio (VB-Matrix e VB-Cable)...", "Install VB-Audio drivers (VB-Matrix and VB-Cable)..."));

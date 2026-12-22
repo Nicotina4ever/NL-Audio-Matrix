@@ -1126,3 +1126,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Installer standard senza driver (2026-12-22)**: gestito payload senza driver; diagnose VM elevata OK con decisione standard mode, nessuna installazione. VM con residui NL legacy, quindi NOT READY.
 
 - **Router multi-variante VASIO (2026-12-22)**: `vasio.mappingName` nel profilo; VASIO-64A e VASIO-128 verificati con il router (64/128 canali, 48k/512, RMS ~0.176).
+
+- **UI variante VASIO (2026-12-22)**: selezione 8/64A/64B/128 e canali fino a 128, persistita; mappingName aggiornato nel profilo. Selftest UI exit 0 e snapshot 64A OK.

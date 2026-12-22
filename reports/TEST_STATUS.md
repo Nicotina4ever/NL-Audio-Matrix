@@ -1074,3 +1074,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 
 | Router VASIO-64A | PASS | Host | `VBVASIOClientV2{3C3ABA66-...}`, 64 canali | app build locale | 64/64, 48000/512, callbacks=187, inputRms=0.176078 | `reports/vbmatrix-engine/tests/router-vasio64a.json` | UI variante |
 | Router VASIO-128 | PASS | Host | `VBVASIOClientV2{1727F366-...45c5...}`, 128 canali | app build locale | 128/128, 48000/512, callbacks=188, inputRms=0.176338 | `reports/vbmatrix-engine/tests/router-vasio128.json` | UI variante |
+
+| UI variante VASIO | PASS | Host | menu Dispositivo VASIO, canali 2..128 | app build locale | Persistenza variante/canali; mappingName nel profilo; `--selftest` exit 0; snapshot 64A exit 0 | `reports/vbmatrix-engine/tests/ui-vasio64a-snapshot.png` | Test visivo del menu |

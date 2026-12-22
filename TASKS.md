@@ -297,3 +297,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Router multi-variante VASIO (2026-12-22)**: il blocco `vasio` del profilo accetta `mappingName`; verificati VASIO-64A (64/64, 48000/512, callbacks 187, inputRms 0.176078) e VASIO-128 (128/128, 48000/512, callbacks 188, inputRms 0.176338) con il router NL Matrix come server. Config: `reports/vbmatrix-engine/tests/router-vasio64a.json`, `router-vasio128.json`.
 - **Da fare**: UI per scegliere la variante VASIO, installazione reale su macchina pulita, VAIO in attesa.
+
+- **UI variante VASIO (2026-12-22)**: menu Strumenti → Dispositivo VASIO (VASIO-8/64A/64B/128) e Canali VASIO attivi esteso a 2/4/8/16/32/64/128 (limitato alla variante). La scelta aggiorna `vasio` del profilo (inputs/outputs/mappingName) e `preferences.json`. Verifiche: build UI OK, `--selftest` exit 0, snapshot con profilo VASIO-64A OK (preferenze ripristinate).
+- **Da fare**: installazione reale su macchina pulita, VAIO in attesa, release finale.
