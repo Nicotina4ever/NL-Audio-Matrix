@@ -282,3 +282,6 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **VAIO bloccato (2026-12-22)**: con configurazione registro completa (`VBMatrixVAIO`, `_SR`, `_LatencyN`, `_LoopBack`) il pair In→Out resta silenzioso (ampiezza 0). Il solo user-mode/WASAPI non può scrivere sull'endpoint di cattura VAIO; serve analisi kernel del trasporto o autorizzazione VB-Audio. VM ripristinata e spenta.
 - **Da fare**: rimozione driver NL, release e documenti; VAIO in attesa.
+
+- **VASIO multi-variante (2026-12-22)**: `VasioHost` parametrico sul nome mapping; verificate VASIO-8 (8), VASIO-64A (64), VASIO-64B (64), VASIO-128 (128) a 48000/512 con `inputRms=0.177909` e callback attive. Nome mapping case-sensitive.
+- **Da fare**: rimozione driver NL, VAIO in attesa, release e documenti.

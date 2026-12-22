@@ -19,6 +19,7 @@ public:
         double sampleRate = 48000.0;
         int bufferSize = 512;
         int clients = 4;
+        std::string mappingName = "VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}";
     };
 
     VasioHost();

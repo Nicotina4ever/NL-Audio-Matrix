@@ -1116,3 +1116,5 @@ standard, e i 10 canali Apollo in prova hardware (A9/A13/A14, invariati).
 - **Coda VASIO (2026-12-22)**: `pushToHost` a un blocco per chiamata sull'indice del driver; probe 187 callback/2 s, inputRms 0.177909; cattura esterna CABLE Output 0.0363 (prima 0.0006).
 
 - **VAIO (2026-12-22)**: configurazione registro completa + reset VM non abilita In→Out (ampiezza 0). Bloccato senza analisi kernel o autorizzazione VB-Audio; VM ripristinata.
+
+- **VASIO multi-variante (2026-12-22)**: mapping name configurabile; VASIO-8/64A/64B/128 verificati a 48k/512 con RMS 0.177909. Case-sensitive.

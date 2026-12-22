@@ -1,5 +1,6 @@
 #include "vasio_host.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <cmath>
@@ -12,9 +13,12 @@ int main()
     VasioHost host;
     std::string error;
     VasioHost::Config config;
-    config.inputs = 8; config.outputs = 8; config.sampleRate = 48000.0;
+    const int channels = [] { const char* value = std::getenv ("VASIO_CHANNELS"); return value != nullptr ? std::max (1, std::atoi (value)) : 8; }();
+    config.inputs = channels; config.outputs = channels; config.sampleRate = 48000.0;
     config.bufferSize = 512; config.clients = 4;
     if (const char* rate = std::getenv ("VASIO_RATE")) config.sampleRate = std::atof (rate);
+    if (const char* mapping = std::getenv ("VASIO_MAPPING")) config.mappingName = mapping;
+    if (const char* clients = std::getenv ("VASIO_CLIENTS")) config.clients = std::atoi (clients);
     if (const char* buffer = std::getenv ("VASIO_BUFFER")) config.bufferSize = std::atoi (buffer);
     if (! host.start (config, error))
     {
@@ -22,12 +26,11 @@ int main()
         return 1;
     }
     constexpr int frames = 512;
-    constexpr int channels = 8;
     constexpr double pi = 3.14159265358979323846;
     std::vector<std::vector<float>> in (channels, std::vector<float> (frames));
     std::vector<std::vector<float>> out (channels, std::vector<float> (frames, 0.0f));
-    const float* inPtr[channels];
-    float* outPtr[channels];
+    std::vector<const float*> inPtr ((size_t) channels);
+    std::vector<float*> outPtr ((size_t) channels);
     double phase = 0.0;
     const double inc = 2.0 * pi * 1000.0 / config.sampleRate;
     auto next = std::chrono::steady_clock::now();
@@ -41,10 +44,10 @@ int main()
         }
         for (int ch = 0; ch < channels; ++ch)
         {
-            inPtr[ch] = in[(size_t) ch].data();
-            outPtr[ch] = out[(size_t) ch].data();
+            inPtr[(size_t) ch] = in[(size_t) ch].data();
+            outPtr[(size_t) ch] = out[(size_t) ch].data();
         }
-        host.processBlock (inPtr, outPtr, channels, frames);
+        host.processBlock (inPtr.data(), outPtr.data(), channels, frames);
         if (block % 100 == 0)
         {
             double rms = 0.0;

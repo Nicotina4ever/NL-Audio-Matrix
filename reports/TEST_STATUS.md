@@ -1063,3 +1063,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Coda VASIO un blocco per chiamata | PASS | Host | VasioHost + probe | app build locale | callbacks=187/2 s (≈93,5/s), inputRms=0.177909; CABLE Output 500 Hz amp 0.0363 (prima 0.0006) | `reports/vbmatrix-engine/tests/allinone-forward2/` | Divario ampiezza cattura esterna da investigare |
 
 | VAIO configurazione completa | FAIL/BLOCCATO | VM | `VBMatrixVAIO`, `_SR`, `_LatencyN`, `_LoopBack` | RELEASE 1e75325 | 181920 frame, ampiezza 0; pair FAIL | `reports/vbmatrix-vm/vaio-full-result.json` | Serve trasporto kernel/engine o autorizzazione VB-Audio |
+
+| VASIO multi-variante (8/64A/64B/128) | PASS | Host | VasioHost + driver VASIO | app build locale | 8/8, 64/64, 64/64, 128/128 a 48000/512; inputRms=0.177909 su tutte | `reports/vbmatrix-engine/README.md` | Nome mapping case-sensitive |

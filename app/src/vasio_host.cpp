@@ -11,7 +11,6 @@
 
 namespace
 {
-constexpr const char* kMappingName = "VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}";
 constexpr std::uint32_t kMagic = 0xFE25D632u;
 constexpr int kHeaderBytes = 0x280;
 constexpr int kBuffers = 3;
@@ -60,7 +59,7 @@ bool VasioHost::start (const Config& config, std::string& error)
     const int totalBytes = headerBytes + active.clients * clientBlockBytes;
 
     fileMapping = CreateFileMappingA (INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0,
-                                      (DWORD) totalBytes, kMappingName);
+                                      (DWORD) totalBytes, active.mappingName.c_str());
     if (fileMapping == nullptr)
     {
         error = "CreateFileMapping failed: " + std::to_string (GetLastError());

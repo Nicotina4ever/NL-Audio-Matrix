@@ -89,3 +89,10 @@ Analisi REA/Ghidra di `vbmatrix_vasio8_driver64.dll` (nome interno `vbvm_asiodri
 - **Correzione coda VASIO (2026-12-22)**: `pushToHost` ora scrive un solo blocco per chiamata, all'indice di scrittura del driver, invece di riempire tutti i buffer liberi con lo stesso blocco (che ripeteva l'audio). Verifica: probe `callbacks=187` in 2 s (≈93,5/s, atteso 93,75 a 48k/512), `inputRms=0.177909` con il generatore 0.25; cattura CABLE Output del tono VASIO migliorata da 0.0006 a 0.0363 (500 Hz). Resta un divario di ampiezza nella cattura esterna da investigare.
 
 - **VAIO con configurazione completa (2026-12-22)**: impostati in VM `VBMatrixVAIO=4096`, `VBMatrixVAIO_SR=48000`, `VBMatrixVAIO_Latency1..8=1536`, `VBMatrixVAIO_LoopBack=1`, poi reset della VM. `--verify-pair` In 1 → Out 1: **FAIL** (181920 frame, ampiezza 0). Il flag LoopBack alloca un buffer extra ma non collega In→Out: l'iniezione sull'endpoint di cattura VAIO richiede il trasporto del motore/driver. Dopo tre tentativi (pair diretto, solo LoopBack, configurazione completa) il percorso VAIO user-mode è da considerarsi bloccato senza ulteriore RE kernel o autorizzazione VB-Audio.
+
+- **Tutte le varianti VASIO verificate (2026-12-22)**: `VasioHost` accetta il nome mapping della variante (case-sensitive, come nelle stringhe del driver). Con `NLMatrixAsioProbe` e generatore 0.25:
+  - VASIO-8 `VBVASIOClientV2{33E151FF-AA05-4f03-8285-9444FB933638}`: 8/8, 48000/512, `inputRms=0.177909`;
+  - VASIO-64A `VBVASIOClientV2{3C3ABA66-472F-4821-AF80-7DFFC42E5B29}`: 64/64, 48000/512, `inputRms=0.177909`;
+  - VASIO-64B `VBVASIOClientV2{C5B83477-205F-4f5e-92D6-43F994A54E36}`: 64/64, 48000/512, `inputRms=0.177909`;
+  - VASIO-128 `VBVASIOClientV2{1727F366-E695-45c5-AEF3-441A3A4C5719}`: 128/128, 48000/512, `inputRms=0.177909`.
+- Il nome della file mapping è **case-sensitive**: usare esattamente la stringa del driver (es. `45c5`, `4f5e` minuscoli) altrimenti il driver crea una propria mappatura con i default del registro (44100/512, nessun audio).
