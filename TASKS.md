@@ -359,3 +359,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **VM VAIO latenza (2026-12-22)**: impostati in VM `VBMatrixVAIO=4096`, `_SR=48000`, `_Latency`/`_Latency1..8=1536` e riavvio; il ring resta 7176 frame e la cattura peggiora (amp 0.0022, RMS 0.041). La differenza host (ring 1536, amp 0.123) vs VM (ring 7176) non dipende solo dal registro; VM da approfondire.
 
 - **VM VAIO capture diretta (2026-12-22)**: router con `vaio-out` + keepalive capture, cattura esterna di `VBMatrix Out 1`: rumore RMS 0.406, ampiezza tono 0.0009. Conferma che il solo `vaio-out` non funziona; il bridge VAIO funziona solo come coppia In/Out (preset `vaio_allinone_matrix.json`).
+
+- **VM VAIO registro doppia vista (2026-12-22)**: impostati `VBMatrixVAIO=0x1000`, `_SR=48000`, `_Latency`/`_Latency1..8=0x600` sia in `HKLM\SOFTWARE\VB-Audio\MultiCable` sia in `WOW6432Node`, rebooting: ring resta 7176 frame, cattura 999/1039 Hz amp 0.0186/0.0059 RMS 0.0879. La capacità ring non dipende dai valori impostati o il driver VM è diverso; host resta 1536 frame/PASS.
