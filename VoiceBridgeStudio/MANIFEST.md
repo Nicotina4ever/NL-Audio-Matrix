@@ -10,12 +10,12 @@
 | `presets/vaio_allinone_matrix.json` | 1466 | `8ddf17f173a881d9c893ad0a97b1cc6f5a40485803f1ca4be45f2c0cbdb79385` |
 | `presets/vbmatrix_vasio8_matrix.json` | 3642 | `96934522a0a91af39d6f2c42bd08342d165bc9316c69e062966a62cf375f1b02` |
 | `presets/vbmatrix_vasio8_mixer.json` | 5814 | `74dc06faa7d77c2694afae1d13c54d921399b7c26f099d11906455801a81b2de` |
-| `README.md` | 2553 | `b369d4aa90ad0da1f191e06f13112de90773c5dae29a670f995a55bc0fd26262` |
+| `README.md` | 2673 | `a352f43e9865ebf11e4cc31e1f0d12269e9969e21ba61c2bb537bb44c4e334e3` |
 | `REAPER_ANALYSIS.md` | 1602 | `f5c8e3ec297c637518095704186095a3aa94d232d12ef094414b2030fe6ffe0e` |
 | `samples/apollo-to-cable.example.json` | 1598 | `9e52280fb92fd984338f653071966108b89a51927a127093a9a72d6d1ff1efb9` |
 | `samples/remote-spec.example.json` | 325 | `b5a500af240d857325219a0d1c04f20e0dbceaf7bc8e5e77cc33a8333baddb71` |
-| `source/build_info.h` | 1079 | `b90aabb720abd21a69ac6f36e8faee05bd47b18482d70b0cc65bff06f7913a39` |
-| `source/CMakeLists.txt` | 7827 | `261fb1428bdb449349a5f6f50953d56c51238ec4c36eded7db7edad0c2a10498` |
+| `source/build_info.h` | 1079 | `9dc4bdb41f4a80596a1b450e47832cd9ec2971ab26aef3b692301020c5ddd31d` |
+| `source/CMakeLists.txt` | 7827 | `621c20439d6c0fa18e0b05723086ea6b9b07b8c52ebe7ebde5c9eaf7a20a3b16` |
 | `source/engine_tuning.h` | 7102 | `fb019be89e3bb00630f13d1edcb6d3a2747f1dc230cad2610f5deffb8c87e98a` |
 | `source/matrix_engine.h` | 10370 | `d815204c77eda690d9d745d9698b13107a393ff840cd461cf3ed2b9df8d65351` |
 | `source/mixer_main.cpp` | 203149 | `e3b475c626679808b61a8e434e17b80c66f7f686da15a97cda51fe6228996fc2` |

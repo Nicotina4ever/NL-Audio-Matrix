@@ -50,3 +50,7 @@ Questa cartella è il pacchetto di passaggio per integrare il motore di **NL Aud
 ## Aggiornamento 0.6.5
 
 - Palette comfort, sezioni Sorgenti/Destinazioni/Bus separate e editor staccabile in finestra.
+
+## Aggiornamento 0.6.6
+
+- Colonna destra a tre sezioni staccabili (Misuratori, Connessioni, Dispositivi); editor staccato senza sovrapposizioni; dispositivi responsive.
