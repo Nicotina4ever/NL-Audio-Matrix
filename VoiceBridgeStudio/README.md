@@ -42,3 +42,7 @@ Questa cartella è il pacchetto di passaggio per integrare il motore di **NL Aud
 ## Aggiornamento 0.6.3
 
 - NL Matrix: pannello sinistro a tab Sorgenti / Destinazioni / Bus, contatori, clamp dei campi, etichette guadagno dB.
+
+## Aggiornamento 0.6.4
+
+- Fix etichetta guadagno duplicata; verifica manuale del picker canali ASIO.
