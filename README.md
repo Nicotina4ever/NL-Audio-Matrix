@@ -1,6 +1,6 @@
 # NL Audio Matrix / NL Audio Mixer
 
-**Release corrente:** `0.6.3` (tab Sorgenti/Destinazioni/Bus + restyling NL Mixer).
+**Release corrente:** `0.6.4` (fix etichetta guadagno + verifica manuale GUI).
 Il pacchetto pronto per l'uso è nella cartella **`RELEASE/`**: installer, versioni
 portable, estensione REAPER, preset e documentazione.
 

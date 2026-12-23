@@ -4705,6 +4705,7 @@ namespace
                                         (juce::Component*) &sourceDevice,
                                         (juce::Component*) &sourceName,
                                         (juce::Component*) &sourceGain,
+                                        (juce::Component*) &sourceGainLabel,
                                         (juce::Component*) &sourceEndpoint,
                                         (juce::Component*) &sourceChannels,
                                         (juce::Component*) &sourcePickChannels,

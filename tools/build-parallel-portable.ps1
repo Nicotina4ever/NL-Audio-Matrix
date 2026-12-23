@@ -6,7 +6,7 @@ if(-not $SkipBuild){
     & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'build-app.ps1') -Targets NLMatrixRouter,NLMatrixUI,NLMatrixMixer,NLMatrixEndpointCheck
     if($LASTEXITCODE -ne 0){throw 'Parallel application build failed'}
 }
-$package=Join-Path $workspace 'dist\NL-Audio-Matrix-and-Mixer-0.6.3-portable'
+$package=Join-Path $workspace 'dist\NL-Audio-Matrix-and-Mixer-0.6.4-portable'
 New-Item -ItemType Directory -Path $package -Force|Out-Null
 $variants=@(
     @{folder='Matrix';binary='NLMatrixUI.exe';source='app\build\NLMatrixUI_artefacts\Release\NLMatrixUI.exe';presets=@('rearoute_4ch_matrix.json','vbmatrix_vasio8_matrix.json','nl_allinone_matrix.json','vaio_allinone_matrix.json')},
@@ -28,7 +28,7 @@ foreach($variant in $variants){
     }
 }
 $readme=@'
-NL Audio Matrix 0.6.3 + NL Audio Mixer 0.2.0 — portable
+NL Audio Matrix 0.6.4 + NL Audio Mixer 0.2.0 — portable
 
 Matrix\NLMatrixUI.exe: continuazione dell'interfaccia originale, con matrice,
 patchbay, bus e clock indipendente per usare anche solo endpoint Windows.

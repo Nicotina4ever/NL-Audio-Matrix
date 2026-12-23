@@ -1148,3 +1148,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | NL Mixer restyling | PASS | Host | `--ui-selftest mixer-ui-selftest.json` | 0.6.2 | verdict PASS; snapshot aggiornato; etichette/tooltip accessibili | `app/build/mixer-960.png` | test manuale workflow da fare |
 
 | NL Matrix tabs 0.6.3 | PASS | Host | `--selftest`, `--layouttest`, `--mixertest` | 0.6.3 | 102/103; mixer layout PASS; layout roundtrip PASS | temp logs | restyling dettagliato ancora in corso |
+
+| UI manuale 0.6.4 | PASS | Host | UI live + click `Scegli canali...` | 0.6.4 | picker ASIO con 6 canali reali; stato In esecuzione; tab Destinazioni | `reports/ui-manual-picker.png`, `reports/ui-screen2.png` | test esteso ancora in corso |

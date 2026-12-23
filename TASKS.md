@@ -388,3 +388,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 - **Release 0.6.2**: versione 0.6.2 con restyling NL Mixer e fix 0.6.1; da pubblicare su GitHub.
 
 - **Restyling NL Matrix 0.6.3 (2026-12-23)**: pannello sinistro a tab `Sorgenti / Destinazioni / Bus` con contatori; tab attiva mostra solo la sezione; campi larghezza clampata al pannello; etichette `Guadagno dB`; titoli accessibili; test `--selftest` 102/103 (solo format restore ambiente), `--layouttest` PASS, `--mixertest` PASS.
+
+- **Fix etichetta guadagno duplicata (2026-12-23)**: `sourceGainLabel` aggiunto a `leftContent`; rimossa la label fantasma fuori pannello. Test manuale GUI: tab Destinazioni, pulsante `Scegli canali...` apre il picker con elenco canali ASIO reali (MON L/MON R/VIRTUAL 1/2/HP L/HP R), stato motore `In esecuzione`.
