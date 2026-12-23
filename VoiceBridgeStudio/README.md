@@ -38,3 +38,7 @@ Questa cartella è il pacchetto di passaggio per integrare il motore di **NL Aud
 
 - NL Mixer ristilizzato (pannelli Sorgenti/Uscite, contatori, etichette SEND/MUTE/MON/Opzioni/MIX-MINUS, tooltip accessibili, card uscite non troncate).
 - Sorgenti in `source/` aggiornate alla versione 0.6.2.
+
+## Aggiornamento 0.6.3
+
+- NL Matrix: pannello sinistro a tab Sorgenti / Destinazioni / Bus, contatori, clamp dei campi, etichette guadagno dB.
