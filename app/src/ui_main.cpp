@@ -2187,6 +2187,68 @@ namespace
     };
 
     //==============================================================================
+    // Connections section: list of routes + remove button, hosted either in the
+    // right column or in its own floating window.
+    class ConnectionsHost final : public juce::Component
+    {
+    public:
+        ConnectionsHost (juce::ListBox& listToShow, juce::TextButton& removeButton)
+            : list (listToShow), remove (removeButton)
+        {
+            addAndMakeVisible (list);
+            addAndMakeVisible (remove);
+        }
+
+        void resized() override
+        {
+            auto r = getLocalBounds().reduced (2);
+            auto bottom = r.removeFromBottom (38);
+            remove.setBounds (bottom.removeFromLeft (juce::jmin (170, bottom.getWidth())));
+            r.removeFromBottom (4);
+            list.setBounds (r);
+        }
+
+    private:
+        juce::ListBox& list;
+        juce::TextButton& remove;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ConnectionsHost)
+    };
+
+    // Generic floating window for a section that can be moved out of the right
+    // column and back.  The content is owned by MainComponent, never by the window.
+    class DetachedPanelWindow final : public juce::DocumentWindow
+    {
+    public:
+        DetachedPanelWindow (juce::String title, juce::Component& content,
+                             int preferredWidth, int preferredHeight,
+                             std::function<void()> onClosed)
+            : juce::DocumentWindow (title, Palette::background, juce::DocumentWindow::closeButton),
+              closedCallback (std::move (onClosed))
+        {
+            setUsingNativeTitleBar (true);
+            setContentNonOwned (&content, true);
+            setResizable (true, true);
+            setResizeLimits (280, 220, 1400, 1600);
+            centreWithSize (preferredWidth, preferredHeight);
+            setVisible (true);
+        }
+
+        void closeButtonPressed() override
+        {
+            clearContentComponent();
+            if (closedCallback != nullptr)
+                closedCallback();
+            delete this;
+        }
+
+    private:
+        std::function<void()> closedCallback;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DetachedPanelWindow)
+    };
+
+    //==============================================================================
     // Detachable editor host: shows the shared left editor content in its own
     // resizable window with the same three tabs.  Closing the window returns the
     // content to the main panel (handled by MainComponent).
@@ -2194,8 +2256,10 @@ namespace
     {
     public:
         DetachedEditorHost (juce::Component& contentToView,
-                            std::function<void (int)> tabCallback)
-            : content (contentToView), onTab (std::move (tabCallback))
+                            std::function<void (int)> tabCallback,
+                            std::function<void (int)> layoutCallback)
+            : content (contentToView), onTab (std::move (tabCallback)),
+              onLayout (std::move (layoutCallback))
         {
             for (auto* tab : { &tabSources, &tabDestinations, &tabBuses })
             {
@@ -2253,11 +2317,14 @@ namespace
             tabBuses.setBounds (tabs);
             r.removeFromTop (6);
             viewport.setBounds (r);
+            if (onLayout != nullptr)
+                onLayout (juce::jmax (300, viewport.getWidth() - 4));
         }
 
     private:
         juce::Component& content;
         std::function<void (int)> onTab;
+        std::function<void (int)> onLayout;
         juce::TextButton tabSources, tabDestinations, tabBuses;
         juce::Viewport viewport;
 
@@ -2268,6 +2335,7 @@ namespace
     {
     public:
         DetachedEditorWindow (juce::Component& content, std::function<void (int)> onTab,
+                              std::function<void (int)> layoutCallback,
                               std::function<void()> onClosed)
             : juce::DocumentWindow (L10n::tr ("NL Audio Matrix - Editor",
                                               "NL Audio Matrix - Editor"),
@@ -2275,7 +2343,7 @@ namespace
               closedCallback (std::move (onClosed))
         {
             setUsingNativeTitleBar (true);
-            host = new DetachedEditorHost (content, std::move (onTab));
+            host = new DetachedEditorHost (content, std::move (onTab), std::move (layoutCallback));
             setContentOwned (host, true);
             setResizable (true, true);
             setResizeLimits (360, 420, 1000, 1700);
@@ -3396,13 +3464,19 @@ namespace
 
         int getPreferredHeight() const
         {
-            int h = 4 + 30 + 2 + 16;   // padding + title row + gap + header
-            h += visibleRowCount() * rowHeight;
+            return preferredHeightForWidth (getWidth() > 0 ? getWidth() : 520);
+        }
+
+        int preferredHeightForWidth (int width) const
+        {
+            const bool narrow = isNarrow (width);
+            int h = 4 + (narrow ? 52 : 30) + 2 + (narrow ? 18 : 16);
+            h += visibleRowCountForWidth (width) * rowHeightForWidth (width);
             if (advancedFieldsVisible())
-                h += 2 + advancedHeight;
+                h += 2 + advancedHeightForWidth (width);
             h += 2 + 15 + windowsListHeight; // Windows endpoint inventory
             h += 4;
-            return juce::jlimit (56, 260, h);
+            return juce::jlimit (56, narrow ? 420 : 260, h);
         }
 
         void paint (juce::Graphics& g) override
@@ -3413,6 +3487,20 @@ namespace
             g.setColour (Palette::outline.withAlpha (0.85f));
             g.drawRoundedRectangle (bounds, 4.0f, 1.0f);
 
+            if (isNarrow (getWidth()))
+            {
+                if (detailsLabelY > 0)
+                {
+                    g.setColour (Palette::outline.withAlpha (0.65f));
+                    g.drawHorizontalLine (detailsLabelY - 3, 8.0f, (float) getWidth() - 8.0f);
+                    g.setColour (Palette::muted);
+                    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+                    g.drawText (L10n::tr ("Dettagli dispositivi", "Device details"),
+                                8, detailsLabelY, getWidth() - 16, 14,
+                                juce::Justification::centredLeft, false);
+                }
+                return;
+            }
             if (headerArea.getHeight() <= 0)
                 return;
 
@@ -3431,38 +3519,79 @@ namespace
 
         void resized() override
         {
+            const bool narrow = isNarrow (getWidth());
             auto area = getLocalBounds().reduced (8, 4);
-            auto titleRow = area.removeFromTop (30);
-            apply.setBounds (titleRow.removeFromRight (juce::jlimit (120, 200, titleRow.getWidth() / 4)));
-            titleRow.removeFromRight (8);
-            engineMode.setBounds (titleRow.removeFromRight (juce::jlimit (110, 160, titleRow.getWidth() / 3)));
-            titleRow.removeFromRight (6);
-            engineLabel.setBounds (titleRow.removeFromRight (juce::jlimit (90, 140, titleRow.getWidth() / 4)));
-            titleRow.removeFromRight (8);
-            title.setBounds (titleRow);
-
-            area.removeFromTop (2);
-            headerArea = area.removeFromTop (16);
-            rowsViewport.setBounds (area.removeFromTop (visibleRowCount() * rowHeight));
+            if (narrow)
+            {
+                auto titleRow = area.removeFromTop (26);
+                apply.setBounds (titleRow.removeFromRight (84));
+                titleRow.removeFromRight (6);
+                title.setText (L10n::tr ("Impostazioni audio", "Audio settings"), juce::dontSendNotification);
+                title.setBounds (titleRow);
+                auto engineRow = area.removeFromTop (26);
+                engineLabel.setBounds (engineRow.removeFromLeft (112));
+                engineMode.setBounds (engineRow.removeFromLeft (juce::jmin (150, engineRow.getWidth())));
+                area.removeFromTop (2);
+                detailsLabelY = area.getY();
+                area.removeFromTop (16);
+                headerArea = {};
+            }
+            else
+            {
+                title.setText (L10n::tr ("Scheda audio (master e ASIO aggiuntivi)",
+                                          "Audio settings (master and extra ASIO)"),
+                              juce::dontSendNotification);
+                detailsLabelY = 0;
+                auto titleRow = area.removeFromTop (30);
+                apply.setBounds (titleRow.removeFromRight (juce::jlimit (120, 200, titleRow.getWidth() / 4)));
+                titleRow.removeFromRight (8);
+                engineMode.setBounds (titleRow.removeFromRight (juce::jlimit (110, 160, titleRow.getWidth() / 3)));
+                titleRow.removeFromRight (6);
+                engineLabel.setBounds (titleRow.removeFromRight (juce::jlimit (90, 140, titleRow.getWidth() / 4)));
+                titleRow.removeFromRight (8);
+                title.setBounds (titleRow);
+                area.removeFromTop (2);
+                headerArea = area.removeFromTop (16);
+            }
+            const int rowH = rowHeightForWidth (getWidth());
+            rowsViewport.setBounds (area.removeFromTop (visibleRowCountForWidth (getWidth()) * rowH));
             const int contentWidth = juce::jmax (200, rowsViewport.getMaximumVisibleWidth());
-            rowsContent.setSize (contentWidth, (int) rows.size() * rowHeight);
+            rowsContent.setSize (contentWidth, (int) rows.size() * rowH);
             for (int i = 0; i < (int) rows.size(); ++i)
             {
-                auto line = juce::Rectangle<int> (0, i * rowHeight, contentWidth, rowHeight);
-                const auto cells = computeCells (line.reduced (0, 1));
+                auto line = juce::Rectangle<int> (0, i * rowH, contentWidth, rowH);
                 auto& row = *rows[(size_t) i];
-                row.name.setBounds (cells.name);
-                row.rate.setBounds (cells.rate);
-                row.autoMode.setBounds (cells.autoMode);
-                row.buffer.setBounds (cells.buffer);
-                row.actual.setBounds (cells.actual);
+                if (narrow)
+                {
+                    auto cell = line.reduced (2, 2);
+                    row.name.setBounds (cell.removeFromTop (24));
+                    cell.removeFromTop (2);
+                    const int gap = 4;
+                    const int w = cell.getWidth();
+                    row.rate.setBounds (cell.removeFromLeft (juce::jmax (56, w * 22 / 100)));
+                    cell.removeFromLeft (gap);
+                    row.autoMode.setBounds (cell.removeFromLeft (juce::jmax (84, w * 30 / 100)));
+                    cell.removeFromLeft (gap);
+                    row.buffer.setBounds (cell.removeFromLeft (juce::jmax (48, w * 18 / 100)));
+                    cell.removeFromLeft (gap);
+                    row.actual.setBounds (cell);
+                }
+                else
+                {
+                    const auto cells = computeCells (line.reduced (0, 1));
+                    row.name.setBounds (cells.name);
+                    row.rate.setBounds (cells.rate);
+                    row.autoMode.setBounds (cells.autoMode);
+                    row.buffer.setBounds (cells.buffer);
+                    row.actual.setBounds (cells.actual);
+                }
             }
 
             const bool advanced = advancedFieldsVisible();
             if (advanced)
             {
                 area.removeFromTop (2);
-                layoutAdvancedFields (area.removeFromTop (advancedHeight));
+                layoutAdvancedFields (area.removeFromTop (advancedHeightForWidth (getWidth())));
             }
 
             area.removeFromTop (2);
@@ -3472,6 +3601,15 @@ namespace
 
     private:
         static constexpr int rowHeight = 28;
+        static constexpr int narrowRowHeight = 52;
+        static bool isNarrow (int width) { return width > 0 && width < 500; }
+        static int rowHeightForWidth (int width) { return isNarrow (width) ? narrowRowHeight : rowHeight; }
+        static int advancedHeightForWidth (int width) { return isNarrow (width) ? (3 * 26 + 2 * 4) : advancedHeight; }
+        int visibleRowCountForWidth (int width) const
+        {
+            return isNarrow (width) ? juce::jlimit (1, 2, (int) rows.size())
+                                    : juce::jlimit (1, 3, (int) rows.size());
+        }
         static constexpr int advancedHeight = 26;
         static constexpr int windowsListHeight = 44;
 
@@ -3660,6 +3798,26 @@ namespace
                                       &advDriverMaxLabel, &advChunkLabel, &advServoLabel };
             juce::TextEditor* editors[] = { &advRingMinEditor, &advRingMaxEditor, &advDriverMinEditor,
                                             &advDriverMaxEditor, &advChunkEditor, &advServoEditor };
+            if (isNarrow (area.getWidth()))
+            {
+                const int rowH = 26;
+                const int gap = 4;
+                for (int r = 0; r < 3; ++r)
+                {
+                    auto row = area.removeFromTop (rowH);
+                    const int half = row.getWidth() / 2;
+                    for (int c = 0; c < 2; ++c)
+                    {
+                        const int i = r * 2 + c;
+                        auto cell = row.removeFromLeft (c == 0 ? half : row.getWidth());
+                        if (c == 0) row.removeFromLeft (gap);
+                        labels[i]->setBounds (cell.removeFromLeft (juce::jmax (44, cell.getWidth() * 48 / 100)));
+                        editors[i]->setBounds (cell);
+                    }
+                    if (r < 2) area.removeFromTop (gap);
+                }
+                return;
+            }
             const int gap = 10;
             const int pairWidth = juce::jmax (70, (area.getWidth() - gap * 5) / 6);
             for (int i = 0; i < 6; ++i)
@@ -3772,6 +3930,7 @@ namespace
         std::vector<std::unique_ptr<Row>> rows;
         juce::Viewport rowsViewport;
         juce::Rectangle<int> headerArea;
+        int detailsLabelY = 0;
         std::vector<WindowsEndpoint> windowsEndpoints;
         juce::Label windowsEndpointsLabel;
         juce::TextEditor windowsEndpointsView;
@@ -4256,7 +4415,7 @@ namespace
             addAndMakeVisible (audioBar);
             audioBar.onApply = [this] { applyAudioBarSettings(); };
             audioBar.onLayoutChanged = [this] { resized(); };
-            audioBar.setVisible (false);
+            audioBar.setVisible (true);
 
             // Compact section strip: Routing stays the central surface, while
             // devices/formats, mixer and diagnostics move into clearly
@@ -4340,6 +4499,26 @@ namespace
                 detachedMetersWindow->setRows (lastMeterRows);
                 resized();
             };
+
+            for (auto* button : { &connectionsDetachButton, &devicesDetachButton })
+            {
+                addAndMakeVisible (*button);
+                button->setButtonText (L10n::tr ("Stacca", "Detach"));
+            }
+            connectionsDetachButton.setTooltip (L10n::tr ("Apri le connessioni in una finestra separata",
+                                                           "Open connections in a separate window"));
+            devicesDetachButton.setTooltip (L10n::tr ("Apri i dispositivi in una finestra separata",
+                                                      "Open devices in a separate window"));
+            connectionsDetachButton.onClick = [this] { detachConnections(); };
+            devicesDetachButton.onClick = [this] { detachDevices(); };
+            devicesTitle.setText (L10n::tr ("Dispositivi", "Devices"), juce::dontSendNotification);
+            devicesTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+            devicesTitle.setColour (juce::Label::textColourId, Palette::violet);
+            devicesTitle.setJustificationType (juce::Justification::centredLeft);
+            metersTitle.setColour (juce::Label::textColourId, Palette::cyan);
+            routeTitle.setColour (juce::Label::textColourId, Palette::magenta);
+            metersTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+            routeTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
 
             addAndMakeVisible (statusBar);
             statusBar.onClick = [this] { setDevicesPanelVisible (true); };
@@ -4695,6 +4874,8 @@ namespace
             };
 
             addSection (routeTitle, "Routes");
+            routeTitle.setColour (juce::Label::textColourId, Palette::magenta);
+            routeTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
             routeList.setRowHeight (28);
             routeList.setModel (&routeModel);
             addAndMakeVisible (routeList);
@@ -4723,6 +4904,8 @@ namespace
             removeRouteButton.setButtonText ("Remove selected");
 
             addSection (metersTitle, "Meters");
+            metersTitle.setColour (juce::Label::textColourId, Palette::cyan);
+            metersTitle.setFont (juce::FontOptions (13.0f, juce::Font::bold));
             addAndMakeVisible (metersPanel);
 
             loadPreferences();
@@ -4894,6 +5077,23 @@ namespace
             updateSectionVisibility();
             updateDisclosureStates();
 
+            // Right column: Misuratori, Connessioni, Dispositivi in a scrollable
+            // stack.  Each section can be detached into its own window.
+            connectionsHost = std::make_unique<ConnectionsHost> (routeList, removeRouteButton);
+            for (auto* c : { (juce::Component*) &metersTitle,
+                             (juce::Component*) &metersDetachButton,
+                             (juce::Component*) &metersPanel,
+                             (juce::Component*) &routeTitle,
+                             (juce::Component*) &connectionsDetachButton,
+                             (juce::Component*) &devicesTitle,
+                             (juce::Component*) &devicesDetachButton,
+                             (juce::Component*) &audioBar })
+                rightContent.addAndMakeVisible (c);
+            rightContent.addAndMakeVisible (*connectionsHost);
+            rightViewport.setViewedComponent (&rightContent, false);
+            rightViewport.setScrollBarsShown (true, false);
+            addAndMakeVisible (rightViewport);
+
             loadThemePreference();
             setThemeMode (themeMode);
             startTimer (150);
@@ -4908,6 +5108,18 @@ namespace
                 editorWindow->detachContent();
                 delete editorWindow;
                 editorWindow = nullptr;
+            }
+            if (detachedConnectionsWindow != nullptr)
+            {
+                detachedConnectionsWindow->clearContentComponent();
+                delete detachedConnectionsWindow;
+                detachedConnectionsWindow = nullptr;
+            }
+            if (detachedDevicesWindow != nullptr)
+            {
+                detachedDevicesWindow->clearContentComponent();
+                delete detachedDevicesWindow;
+                detachedDevicesWindow = nullptr;
             }
             if (detachedMetersWindow != nullptr)
             {
@@ -5903,6 +6115,28 @@ namespace
                     && leftViewport.getViewedComponent() == &leftContent;
                 check (detached && attached, "editor detach and reattach");
             }
+            // Right column sections detach and reattach independently.
+            {
+                detachConnections();
+                const bool cDetached = detachedConnectionsWindow != nullptr
+                    && connectionsHost != nullptr
+                    && connectionsHost->getParentComponent() != &rightContent;
+                if (detachedConnectionsWindow != nullptr)
+                    detachedConnectionsWindow->closeButtonPressed();
+                const bool cAttached = detachedConnectionsWindow == nullptr
+                    && connectionsHost != nullptr
+                    && connectionsHost->getParentComponent() == &rightContent;
+                check (cDetached && cAttached, "connections detach and reattach");
+
+                detachDevices();
+                const bool dDetached = detachedDevicesWindow != nullptr
+                    && audioBar.getParentComponent() != &rightContent;
+                if (detachedDevicesWindow != nullptr)
+                    detachedDevicesWindow->closeButtonPressed();
+                const bool dAttached = detachedDevicesWindow == nullptr
+                    && audioBar.getParentComponent() == &rightContent;
+                check (dDetached && dAttached, "devices detach and reattach");
+            }
 
             if (hadPreferences)
             {
@@ -6772,6 +7006,8 @@ namespace
             updateSectionVisibility();
             savePreferences();
             updateDisclosureStates();
+            if (editorDetached)
+                layoutLeftEditor (leftContent.getWidth());
             resized();
         }
 
@@ -6789,7 +7025,10 @@ namespace
         void updateSectionVisibility()
         {
             const bool sourceOpen = ! sourcesCollapsed;
-            for (juce::Component* c : { (juce::Component*) &sourceList,
+            for (juce::Component* c : { (juce::Component*) &sourceTitle,
+                                        (juce::Component*) &sourceSectionArrow,
+                                        (juce::Component*) &sourceHelpButton,
+                                        (juce::Component*) &sourceList,
                                         (juce::Component*) &sourceEnabled,
                                         (juce::Component*) &sourceType,
                                         (juce::Component*) &sourceName,
@@ -6814,13 +7053,17 @@ namespace
                 updateSourceFields();
 
             const bool destinationOpen = ! destinationsCollapsed;
-            for (juce::Component* c : { (juce::Component*) &destinationList,
+            for (juce::Component* c : { (juce::Component*) &destinationTitle,
+                                        (juce::Component*) &destinationSectionArrow,
+                                        (juce::Component*) &destinationHelpButton,
+                                        (juce::Component*) &destinationList,
                                         (juce::Component*) &destinationType,
                                         (juce::Component*) &destinationDevice,
                                         (juce::Component*) &destinationMonitor,
                                         (juce::Component*) &destinationMixMinus,
                                         (juce::Component*) &destinationName,
                                         (juce::Component*) &destinationGain,
+                                        (juce::Component*) &destinationGainLabel,
                                         (juce::Component*) &destinationEndpoint,
                                         (juce::Component*) &destinationChannels,
                                         (juce::Component*) &destinationPickChannels,
@@ -6834,7 +7077,21 @@ namespace
                 updateDestinationFields();
 
             const bool busOpen = ! busesCollapsed;
-            for (juce::Component* c : { (juce::Component*) &busList,
+            // Tabs are the only section headers; never draw the legacy per-section
+            // headers, which used to collide with the active section content.
+            sourceTitle.setVisible (false);
+            sourceSectionArrow.setVisible (false);
+            sourceHelpButton.setVisible (false);
+            destinationTitle.setVisible (false);
+            destinationSectionArrow.setVisible (false);
+            destinationHelpButton.setVisible (false);
+            busTitle.setVisible (false);
+            busSectionArrow.setVisible (false);
+            busHelpButton.setVisible (false);
+            for (juce::Component* c : { (juce::Component*) &busTitle,
+                                        (juce::Component*) &busSectionArrow,
+                                        (juce::Component*) &busHelpButton,
+                                        (juce::Component*) &busList,
                                         (juce::Component*) &busName,
                                         (juce::Component*) &busGain,
                                         (juce::Component*) &busChannels,
@@ -7227,6 +7484,13 @@ namespace
                         problems.add (describeComponent (*child) + " outside left panel content");
             if (! leftPanelArrow.isVisible() || leftPanelArrow.getWidth() <= 0)
                 problems.add ("left panel disclosure arrow missing");
+            if (rightContent.getWidth() > 0)
+                for (auto* child : rightContent.getChildren())
+                    if (child->isVisible()
+                        && (child->getX() < 0 || child->getY() < 0
+                            || child->getRight() > rightContent.getWidth()
+                            || child->getBottom() > rightContent.getHeight()))
+                        problems.add ("right panel section outside its content");
 
             for (juce::Component* c : { (juce::Component*) &sourceEnabled, (juce::Component*) &sourcePan,
                                         (juce::Component*) &sourcePolarity, (juce::Component*) &sourceType,
@@ -7257,6 +7521,180 @@ namespace
             return problems;
         }
 
+        void layoutLeftEditor (int contentWidth)
+        {
+        const int sourceHeight = sourcesCollapsed ? 0 : 620;
+        const int destinationHeight = destinationsCollapsed ? 0 : 620;
+        const int busHeight = busesCollapsed ? 0 : 215;
+        // Row heights grew with the +1 pt legibility pass; the content is
+        // sized to the visible sections so closed sections collapse and the
+        // viewport scrolls instead of clipping.
+        leftContent.setSize (juce::jmax (250, contentWidth),
+                             sourceHeight + destinationHeight + busHeight + 24);
+        auto left = leftContent.getLocalBounds().reduced (2, 0);
+        auto sourceArea = left.removeFromTop (sourceHeight);
+        auto sourceTitleRow = sourceArea.removeFromTop (0);
+        sourceSectionArrow.setBounds (sourceTitleRow.removeFromLeft (28));
+        sourceHelpButton.setBounds (sourceTitleRow.removeFromRight (26));
+        sourceTitle.setBounds (sourceTitleRow);
+        if (! sourcesCollapsed)
+        {
+            sourceList.setBounds (sourceArea.removeFromTop (112));
+            sourceArea.removeFromTop (4);
+            // Actions live directly under their list: with the larger
+            // fonts the old position at the section bottom sat exactly on
+            // the viewport fold and looked cut off.
+            {
+                auto sourceButtons = sourceArea.removeFromTop (30);
+                addSourceButton.setBounds (sourceButtons.removeFromLeft (juce::jmin (124, sourceButtons.getWidth())));
+                sourceButtons.removeFromLeft (4);
+                updateSourceButton.setBounds (sourceButtons.removeFromLeft (juce::jmin (92, sourceButtons.getWidth())));
+                sourceButtons.removeFromLeft (4);
+                removeSourceButton.setBounds (sourceButtons.removeFromLeft (juce::jmin (92, sourceButtons.getWidth())));
+            }
+            sourceArea.removeFromTop (4);
+
+            auto sourceFields = sourceArea;
+            auto placeSource = [&sourceFields] (juce::Component& c)
+            {
+                if (! c.isVisible())
+                    return;
+                c.setBounds (sourceFields.removeFromTop (34));
+                sourceFields.removeFromTop (3);
+            };
+            placeSource (sourceEnabled);
+            placeSource (sourceType);
+            placeSource (sourceName);
+            if (sourceChannels.isVisible())
+            {
+                auto channelRow = sourceFields.removeFromTop (34);
+                sourceChannels.setBounds (channelRow.removeFromLeft (juce::jmax (80, channelRow.getWidth() - 124)));
+                channelRow.removeFromLeft (4);
+                sourcePickChannels.setVisible (true);
+                sourcePickChannels.setBounds (channelRow);
+                sourceFields.removeFromTop (3);
+            }
+            placeSource (sourceDevice);
+            placeSource (sourceEndpoint);
+            placeSource (sourceBus);
+            if (sourceProcess.isVisible())
+            {
+                auto processRow = sourceFields.removeFromTop (34);
+                sourceProcess.setBounds (processRow.removeFromLeft (juce::jmax (100, processRow.getWidth() - 112)));
+                processRow.removeFromLeft (4);
+                sourcePickProcess.setBounds (processRow);
+                sourceFields.removeFromTop (3);
+                sourceProcessTree.setBounds (sourceFields.removeFromTop (26));
+                sourceFields.removeFromTop (3);
+            }
+            placeSource (sourceDriverEndpoint);
+            if (sourceGain.isVisible())
+            {
+                auto gainRow = sourceFields.removeFromTop (34);
+                sourceGainLabel.setBounds (gainRow.removeFromLeft (juce::jmin (110, gainRow.getWidth() / 2)));
+                sourceGain.setBounds (gainRow);
+                sourceFields.removeFromTop (3);
+            }
+            {
+                auto panRow = sourceFields.removeFromTop (34);
+                sourcePan.setBounds (panRow.removeFromLeft (124));
+                panRow.removeFromLeft (6);
+                sourcePolarity.setBounds (panRow.removeFromLeft (200));
+                sourceFields.removeFromTop (3);
+            }
+        }
+
+        left.removeFromTop (4);
+        auto destArea = left.removeFromTop (destinationHeight);
+        auto destTitleRow = destArea.removeFromTop (0);
+        destinationSectionArrow.setBounds (destTitleRow.removeFromLeft (28));
+        destinationHelpButton.setBounds (destTitleRow.removeFromRight (26));
+        destinationTitle.setBounds (destTitleRow);
+        if (! destinationsCollapsed)
+        {
+            destinationList.setBounds (destArea.removeFromTop (94));
+            destArea.removeFromTop (4);
+            {
+                auto destButtons = destArea.removeFromTop (30);
+                addDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (136, destButtons.getWidth())));
+                destButtons.removeFromLeft (4);
+                updateDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (92, destButtons.getWidth())));
+                destButtons.removeFromLeft (4);
+                removeDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (92, destButtons.getWidth())));
+            }
+            destArea.removeFromTop (4);
+            auto destFields = destArea;
+            auto placeDest = [&destFields] (juce::Component& c)
+            {
+                if (! c.isVisible())
+                    return;
+                c.setBounds (destFields.removeFromTop (34));
+                destFields.removeFromTop (3);
+            };
+            placeDest (destinationType);
+            placeDest (destinationName);
+            if (destinationChannels.isVisible())
+            {
+                auto channelRow = destFields.removeFromTop (34);
+                destinationChannels.setBounds (channelRow.removeFromLeft (juce::jmax (80, channelRow.getWidth() - 124)));
+                channelRow.removeFromLeft (4);
+                destinationPickChannels.setVisible (true);
+                destinationPickChannels.setBounds (channelRow);
+                destFields.removeFromTop (3);
+            }
+            placeDest (destinationEndpoint);
+            placeDest (destinationDevice);
+            placeDest (destinationDriverEndpoint);
+            placeDest (destinationDriverTarget);
+            if (destinationGain.isVisible())
+            {
+                auto gainRow = destFields.removeFromTop (34);
+                destinationGainLabel.setBounds (gainRow.removeFromLeft (juce::jmin (110, gainRow.getWidth() / 2)));
+                destinationGain.setBounds (gainRow);
+                destFields.removeFromTop (3);
+            }
+            placeDest (destinationMonitor);
+            placeDest (destinationMixMinus);
+        }
+
+        left.removeFromTop (4);
+        auto busArea = left.removeFromTop (busHeight);
+        auto busTitleRow = busArea.removeFromTop (0);
+        busSectionArrow.setBounds (busTitleRow.removeFromLeft (28));
+        busHelpButton.setBounds (busTitleRow.removeFromRight (26));
+        busTitle.setBounds (busTitleRow);
+        if (! busesCollapsed)
+        {
+            busList.setBounds (busArea.removeFromTop (58));
+            busArea.removeFromTop (4);
+            {
+                auto busButtons = busArea.removeFromTop (30);
+                addBusButton.setBounds (busButtons.removeFromLeft (juce::jmin (96, busButtons.getWidth())));
+                busButtons.removeFromLeft (4);
+                updateBusButton.setBounds (busButtons.removeFromLeft (juce::jmin (84, busButtons.getWidth())));
+                busButtons.removeFromLeft (4);
+                removeBusButton.setBounds (busButtons.removeFromLeft (juce::jmin (84, busButtons.getWidth())));
+            }
+            busArea.removeFromTop (4);
+            auto busRow = busArea.removeFromTop (34);
+            // Two rows: name/channels/gain first, actions second.  A single
+            // row overflowed at 1366x768 and pushed the buttons out.
+            busName.setBounds (busRow.removeFromLeft (juce::jmax (70, busRow.getWidth() - 132)));
+            busRow.removeFromLeft (4);
+            busChannels.setBounds (busRow.removeFromLeft (juce::jmin (80, busRow.getWidth())));
+            busRow.removeFromLeft (4);
+            busGain.setBounds (busRow.removeFromLeft (juce::jmin (56, busRow.getWidth())));
+            busArea.removeFromTop (4);
+            virtualDevicesButton.setBounds (busArea.removeFromTop (34).removeFromLeft (180));
+        }
+        // Safety: a narrower left pane must never leave a field wider than its viewport content.
+        for (auto* child : leftContent.getChildren())
+            if (child->isVisible() && child->getRight() > leftContent.getWidth())
+                child->setBounds (child->getX(), child->getY(),
+                                 juce::jmax (0, leftContent.getWidth() - child->getX()),
+                                 child->getHeight());
+        }
+
         void resized() override
         {
             auto area = getLocalBounds().reduced (10);
@@ -7265,8 +7703,7 @@ namespace
             // real engine status bar stay always visible.
             statusBar.setBounds (area.removeFromBottom (26));
             area.removeFromBottom (4);
-            const int barHeight = devicesPanelVisible ? audioBar.getPreferredHeight() : 0;
-            auto top = area.removeFromTop (76 + barHeight + 30);
+            auto top = area.removeFromTop (76 + 30);
             auto topRow = top.removeFromTop (36);
             const bool compact = area.getWidth() < 1500;
             profileName.setBounds (topRow.removeFromLeft (compact ? 128 : 220));
@@ -7300,9 +7737,6 @@ namespace
                 statusLabel.setBounds (statusRow);
             }
             top.removeFromTop (4);
-            audioBar.setBounds (top.removeFromTop (barHeight));
-            if (barHeight > 0)
-                top.removeFromTop (4);
             auto chipRow = top.removeFromTop (26);
             const int chipWidth = compact ? 78 : 96;
             sectionRouting.setBounds (chipRow.removeFromLeft (chipWidth));
@@ -7327,45 +7761,82 @@ namespace
                 mixerResizer.toFront (false);
             }
 
-            // Right column (meters + connections), with a draggable divider
-            // between it and the patchbay: splitter width, clamped so the
-            // patchbay keeps a usable minimum.
+            // Right column: Misuratori, Connessioni, Dispositivi in a scrollable
+            // stack.  Each section has its own Stacca button and floating window.
             const int rightWidth = rightPanelWidthPref > 0
-                                       ? juce::jlimit (220, juce::jmax (220, maxRightPaneWidth()),
+                                       ? juce::jlimit (280, juce::jmax (280, maxRightPaneWidth()),
                                                        rightPanelWidthPref)
-                                       : juce::jlimit (250, 340, area.getWidth() / 4);
+                                       : juce::jlimit (300, 420, area.getWidth() / 4);
             lastRightPanelWidth = rightWidth;
             auto right = area.removeFromRight (rightWidth);
             rightPaneResizer.setVisible (true);
             rightPaneResizer.setBounds (area.removeFromRight (8));
+            rightViewport.setBounds (right);
+            const int contentW = juce::jmax (260, right.getWidth() - 14);
+            int y = 0;
+            const int headerH = 26;
+            auto layoutHeader = [&] (juce::Label& title, juce::TextButton& detach)
+            {
+                auto row = juce::Rectangle<int> (0, y, contentW, headerH);
+                auto detachArea = row.removeFromRight (72);
+                detach.setBounds (detachArea.reduced (2, 1));
+                row.removeFromRight (4);
+                title.setBounds (row);
+                title.setVisible (true);
+                detach.setVisible (true);
+                y += headerH;
+            };
+
             if (detachedMetersWindow == nullptr)
             {
-                auto meterArea = right.removeFromTop (juce::jlimit (200, 330, right.getHeight() / 2));
-                auto meterTitleRow = meterArea.removeFromTop (26);
-                metersDetachButton.setBounds (meterTitleRow.removeFromRight (
-                    juce::jmin (78, juce::jmax (0, meterTitleRow.getWidth() - 80))));
-                meterTitleRow.removeFromRight (6);
-                metersTitle.setBounds (meterTitleRow);
-                metersPanel.setBounds (meterArea.reduced (2));
-                metersTitle.setVisible (true);
-                metersDetachButton.setVisible (true);
+                layoutHeader (metersTitle, metersDetachButton);
                 metersPanel.setVisible (true);
+                metersPanel.setBounds (0, y, contentW, 170);
+                y += 170 + 6;
             }
             else
             {
-                // Detached: the connections list gets the freed space back.
                 metersTitle.setVisible (false);
                 metersDetachButton.setVisible (false);
                 metersPanel.setVisible (false);
             }
-            right.removeFromTop (6);
-            routeTitle.setText (L10n::tr ("Connessioni"), juce::dontSendNotification);
-            routeTitle.setVisible (true);
-            routeTitle.setBounds (right.removeFromTop (26));
-            auto disconnectArea = right.removeFromBottom (38);
-            removeRouteButton.setBounds (disconnectArea.removeFromLeft (170));
-            routeList.setVisible (true);
-            routeList.setBounds (right);
+
+            if (detachedConnectionsWindow == nullptr && connectionsHost != nullptr)
+            {
+                routeTitle.setText (L10n::tr ("Connessioni"), juce::dontSendNotification);
+                layoutHeader (routeTitle, connectionsDetachButton);
+                connectionsHost->setVisible (true);
+                connectionsHost->setBounds (0, y, contentW, 150);
+                y += 150 + 6;
+            }
+            else
+            {
+                routeTitle.setVisible (false);
+                connectionsDetachButton.setVisible (false);
+                if (connectionsHost != nullptr)
+                    connectionsHost->setVisible (false);
+            }
+
+            if (detachedDevicesWindow == nullptr)
+            {
+                layoutHeader (devicesTitle, devicesDetachButton);
+                const bool devOpen = devicesPanelVisible;
+                audioBar.setVisible (devOpen);
+                if (devOpen)
+                {
+                    const int barH = audioBar.preferredHeightForWidth (contentW);
+                    audioBar.setBounds (0, y, contentW, barH);
+                    y += barH + 6;
+                }
+            }
+            else
+            {
+                devicesTitle.setVisible (false);
+                devicesDetachButton.setVisible (false);
+            }
+
+            rightContent.setSize (contentW, juce::jmax (right.getHeight(), y + 4));
+
 
             // Left column (sources / destinations / buses) with its own
             // draggable divider; collapsed it stays a slim rail with no divider.
@@ -7415,178 +7886,8 @@ namespace
                 tabRow.removeFromLeft (2);
                 leftTabBuses.setBounds (tabRow);
                 leftViewport.setBounds (leftArea);
-                const int sourceHeight = sourcesCollapsed ? 32 : 620;
-                const int destinationHeight = destinationsCollapsed ? 32 : 620;
-                const int busHeight = busesCollapsed ? 32 : 215;
-                // Row heights grew with the +1 pt legibility pass; the content is
-                // sized to the visible sections so closed sections collapse and the
-                // viewport scrolls instead of clipping.
-                leftContent.setSize (juce::jmax (250, leftArea.getWidth() - 16),
-                                     620 + 620 + 215 + 24);
-                auto left = leftContent.getLocalBounds().reduced (2, 0);
-                auto sourceArea = left.removeFromTop (sourceHeight);
-                auto sourceTitleRow = sourceArea.removeFromTop (sourcesCollapsed ? 30 : 28);
-                sourceSectionArrow.setBounds (sourceTitleRow.removeFromLeft (28));
-                sourceHelpButton.setBounds (sourceTitleRow.removeFromRight (26));
-                sourceTitle.setBounds (sourceTitleRow);
-                if (! sourcesCollapsed)
-                {
-                    sourceList.setBounds (sourceArea.removeFromTop (112));
-                    sourceArea.removeFromTop (4);
-                    // Actions live directly under their list: with the larger
-                    // fonts the old position at the section bottom sat exactly on
-                    // the viewport fold and looked cut off.
-                    {
-                        auto sourceButtons = sourceArea.removeFromTop (30);
-                        addSourceButton.setBounds (sourceButtons.removeFromLeft (juce::jmin (124, sourceButtons.getWidth())));
-                        sourceButtons.removeFromLeft (4);
-                        updateSourceButton.setBounds (sourceButtons.removeFromLeft (juce::jmin (92, sourceButtons.getWidth())));
-                        sourceButtons.removeFromLeft (4);
-                        removeSourceButton.setBounds (sourceButtons.removeFromLeft (juce::jmin (92, sourceButtons.getWidth())));
-                    }
-                    sourceArea.removeFromTop (4);
-
-                    auto sourceFields = sourceArea;
-                    auto placeSource = [&sourceFields] (juce::Component& c)
-                    {
-                        if (! c.isVisible())
-                            return;
-                        c.setBounds (sourceFields.removeFromTop (34));
-                        sourceFields.removeFromTop (3);
-                    };
-                    placeSource (sourceEnabled);
-                    placeSource (sourceType);
-                    placeSource (sourceName);
-                    if (sourceChannels.isVisible())
-                    {
-                        auto channelRow = sourceFields.removeFromTop (34);
-                        sourceChannels.setBounds (channelRow.removeFromLeft (juce::jmax (80, channelRow.getWidth() - 124)));
-                        channelRow.removeFromLeft (4);
-                        sourcePickChannels.setVisible (true);
-                        sourcePickChannels.setBounds (channelRow);
-                        sourceFields.removeFromTop (3);
-                    }
-                    placeSource (sourceDevice);
-                    placeSource (sourceEndpoint);
-                    placeSource (sourceBus);
-                    if (sourceProcess.isVisible())
-                    {
-                        auto processRow = sourceFields.removeFromTop (34);
-                        sourceProcess.setBounds (processRow.removeFromLeft (juce::jmax (100, processRow.getWidth() - 112)));
-                        processRow.removeFromLeft (4);
-                        sourcePickProcess.setBounds (processRow);
-                        sourceFields.removeFromTop (3);
-                        sourceProcessTree.setBounds (sourceFields.removeFromTop (26));
-                        sourceFields.removeFromTop (3);
-                    }
-                    placeSource (sourceDriverEndpoint);
-                    if (sourceGain.isVisible())
-                    {
-                        auto gainRow = sourceFields.removeFromTop (34);
-                        sourceGainLabel.setBounds (gainRow.removeFromLeft (juce::jmin (110, gainRow.getWidth() / 2)));
-                        sourceGain.setBounds (gainRow);
-                        sourceFields.removeFromTop (3);
-                    }
-                    {
-                        auto panRow = sourceFields.removeFromTop (34);
-                        sourcePan.setBounds (panRow.removeFromLeft (124));
-                        panRow.removeFromLeft (6);
-                        sourcePolarity.setBounds (panRow.removeFromLeft (200));
-                        sourceFields.removeFromTop (3);
-                    }
-                }
-
-                left.removeFromTop (4);
-                auto destArea = left.removeFromTop (destinationHeight);
-                auto destTitleRow = destArea.removeFromTop (destinationsCollapsed ? 30 : 28);
-                destinationSectionArrow.setBounds (destTitleRow.removeFromLeft (28));
-                destinationHelpButton.setBounds (destTitleRow.removeFromRight (26));
-                destinationTitle.setBounds (destTitleRow);
-                if (! destinationsCollapsed)
-                {
-                    destinationList.setBounds (destArea.removeFromTop (94));
-                    destArea.removeFromTop (4);
-                    {
-                        auto destButtons = destArea.removeFromTop (30);
-                        addDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (136, destButtons.getWidth())));
-                        destButtons.removeFromLeft (4);
-                        updateDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (92, destButtons.getWidth())));
-                        destButtons.removeFromLeft (4);
-                        removeDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (92, destButtons.getWidth())));
-                    }
-                    destArea.removeFromTop (4);
-                    auto destFields = destArea;
-                    auto placeDest = [&destFields] (juce::Component& c)
-                    {
-                        if (! c.isVisible())
-                            return;
-                        c.setBounds (destFields.removeFromTop (34));
-                        destFields.removeFromTop (3);
-                    };
-                    placeDest (destinationType);
-                    placeDest (destinationName);
-                    if (destinationChannels.isVisible())
-                    {
-                        auto channelRow = destFields.removeFromTop (34);
-                        destinationChannels.setBounds (channelRow.removeFromLeft (juce::jmax (80, channelRow.getWidth() - 124)));
-                        channelRow.removeFromLeft (4);
-                        destinationPickChannels.setVisible (true);
-                        destinationPickChannels.setBounds (channelRow);
-                        destFields.removeFromTop (3);
-                    }
-                    placeDest (destinationEndpoint);
-                    placeDest (destinationDevice);
-                    placeDest (destinationDriverEndpoint);
-                    placeDest (destinationDriverTarget);
-                    if (destinationGain.isVisible())
-                    {
-                        auto gainRow = destFields.removeFromTop (34);
-                        destinationGainLabel.setBounds (gainRow.removeFromLeft (juce::jmin (110, gainRow.getWidth() / 2)));
-                        destinationGain.setBounds (gainRow);
-                        destFields.removeFromTop (3);
-                    }
-                    placeDest (destinationMonitor);
-                    placeDest (destinationMixMinus);
-                }
-
-                left.removeFromTop (4);
-                auto busArea = left.removeFromTop (busHeight);
-                auto busTitleRow = busArea.removeFromTop (busesCollapsed ? 30 : 28);
-                busSectionArrow.setBounds (busTitleRow.removeFromLeft (28));
-                busHelpButton.setBounds (busTitleRow.removeFromRight (26));
-                busTitle.setBounds (busTitleRow);
-                if (! busesCollapsed)
-                {
-                    busList.setBounds (busArea.removeFromTop (58));
-                    busArea.removeFromTop (4);
-                    {
-                        auto busButtons = busArea.removeFromTop (30);
-                        addBusButton.setBounds (busButtons.removeFromLeft (juce::jmin (96, busButtons.getWidth())));
-                        busButtons.removeFromLeft (4);
-                        updateBusButton.setBounds (busButtons.removeFromLeft (juce::jmin (84, busButtons.getWidth())));
-                        busButtons.removeFromLeft (4);
-                        removeBusButton.setBounds (busButtons.removeFromLeft (juce::jmin (84, busButtons.getWidth())));
-                    }
-                    busArea.removeFromTop (4);
-                    auto busRow = busArea.removeFromTop (34);
-                    // Two rows: name/channels/gain first, actions second.  A single
-                    // row overflowed at 1366x768 and pushed the buttons out.
-                    busName.setBounds (busRow.removeFromLeft (juce::jmax (70, busRow.getWidth() - 132)));
-                    busRow.removeFromLeft (4);
-                    busChannels.setBounds (busRow.removeFromLeft (juce::jmin (80, busRow.getWidth())));
-                    busRow.removeFromLeft (4);
-                    busGain.setBounds (busRow.removeFromLeft (juce::jmin (56, busRow.getWidth())));
-                    busArea.removeFromTop (4);
-                    virtualDevicesButton.setBounds (busArea.removeFromTop (34).removeFromLeft (180));
-                }
+                layoutLeftEditor (juce::jmax (250, leftArea.getWidth() - 16));
             }
-
-            // Safety: a narrower left pane must never leave a field wider than its viewport content.
-            for (auto* child : leftContent.getChildren())
-                if (child->isVisible() && child->getRight() > leftContent.getWidth())
-                    child->setBounds (child->getX(), child->getY(),
-                                     juce::jmax (0, leftContent.getWidth() - child->getX()),
-                                     child->getHeight());
             }
 
             // The canvas is the primary workspace. The technical route table is
@@ -7804,9 +8105,9 @@ namespace
                     busesCollapsed = (bool) ui->getProperty ("busesCollapsed");
                     // Modular surface (new keys; defaults keep the patchbay
                     // clean and the engine autostarting, as requested).
-                    // Devices/format details are on-demand: always start with the
-                    // compact routing surface, even for older saved layouts.
-                    devicesPanelVisible = false;
+                    // Devices live in the right column as the third section and
+                    // start visible; the Dispositivi chip can still hide them.
+                    devicesPanelVisible = true;
                     if (ui->hasProperty ("engineAutostart"))
                         engineAutostart = (bool) ui->getProperty ("engineAutostart");
                     if (ui->hasProperty ("exitOnClose"))
@@ -9594,6 +9895,11 @@ namespace
                     if (safe != nullptr)
                         safe->showLeftSection (section);
                 },
+                [safe = juce::Component::SafePointer<MainComponent> (this)] (int width)
+                {
+                    if (safe != nullptr)
+                        safe->layoutLeftEditor (width);
+                },
                 [safe = juce::Component::SafePointer<MainComponent> (this)]
                 {
                     if (safe != nullptr)
@@ -9612,6 +9918,65 @@ namespace
             editorDetached = false;
             leftViewport.setViewedComponent (&leftContent, false);
             leftViewport.setVisible (true);
+            resized();
+        }
+
+        void detachConnections()
+        {
+            if (detachedConnectionsWindow != nullptr)
+            {
+                detachedConnectionsWindow->toFront (true);
+                return;
+            }
+            if (connectionsHost == nullptr)
+                return;
+            if (auto* parent = connectionsHost->getParentComponent())
+                parent->removeChildComponent (connectionsHost.get());
+            detachedConnectionsWindow = new DetachedPanelWindow (
+                L10n::tr ("NL Audio Matrix - Connessioni", "NL Audio Matrix - Connections"),
+                *connectionsHost, 430, 460,
+                [safe = juce::Component::SafePointer<MainComponent> (this)]
+                {
+                    if (safe != nullptr)
+                        safe->connectionsWindowClosed();
+                });
+            resized();
+        }
+
+        void connectionsWindowClosed()
+        {
+            detachedConnectionsWindow = nullptr;
+            if (connectionsHost != nullptr)
+                rightContent.addAndMakeVisible (*connectionsHost);
+            resized();
+        }
+
+        void detachDevices()
+        {
+            if (detachedDevicesWindow != nullptr)
+            {
+                detachedDevicesWindow->toFront (true);
+                return;
+            }
+            if (! devicesPanelVisible)
+                setDevicesPanelVisible (true);
+            if (auto* parent = audioBar.getParentComponent())
+                parent->removeChildComponent (&audioBar);
+            detachedDevicesWindow = new DetachedPanelWindow (
+                L10n::tr ("NL Audio Matrix - Dispositivi", "NL Audio Matrix - Devices"),
+                audioBar, 620, 460,
+                [safe = juce::Component::SafePointer<MainComponent> (this)]
+                {
+                    if (safe != nullptr)
+                        safe->devicesWindowClosed();
+                });
+            resized();
+        }
+
+        void devicesWindowClosed()
+        {
+            detachedDevicesWindow = nullptr;
+            rightContent.addAndMakeVisible (audioBar);
             resized();
         }
 
@@ -12622,7 +12987,7 @@ namespace
         juce::TextButton startStop, applyButton, saveButton, loadButton, refreshButton;
         juce::Label statusLabel;
 
-        juce::Label sourceTitle, destinationTitle, busTitle, routeTitle, metersTitle;
+        juce::Label sourceTitle, destinationTitle, busTitle, routeTitle, metersTitle, devicesTitle;
         juce::Label sourceGainLabel, destinationGainLabel;
         MeterPanel metersPanel;
         RowModel sourceModel, destinationModel, busModel, routeModel;
@@ -12694,13 +13059,17 @@ namespace
         DetachedMetersWindow* detachedMetersWindow = nullptr;
         DetachedEditorWindow* editorWindow = nullptr;
         bool editorDetached = false;
+        DetachedPanelWindow* detachedConnectionsWindow = nullptr;
+        DetachedPanelWindow* detachedDevicesWindow = nullptr;
+        std::unique_ptr<ConnectionsHost> connectionsHost;
         juce::TextButton editorDetachButton;
         std::vector<MeterRow> lastMeterRows;
         juce::TextButton metersDetachButton;
+        juce::TextButton connectionsDetachButton, devicesDetachButton;
         // Studio surface window (returns / buses / monitoring / mix-minus).
         StudioWindow* studioWindow = nullptr;
         StudioComponent* studioContent = nullptr;
-        bool devicesPanelVisible = false;
+        bool devicesPanelVisible = true;
         juce::String uiMode { "pro" }; // "pro" or "lite"; persisted in preferences.json
         int vasioActiveChannels = 8; // route/UI modularity for VASIO channels
         juce::String vasioVariant { "8" }; // VASIO-8 / 64A / 64B / 128
@@ -12718,6 +13087,8 @@ namespace
         AudioFormatBar audioBar;
         juce::Component leftContent;
         juce::Viewport leftViewport;
+        juce::Component rightContent;
+        juce::Viewport rightViewport;
         // G2 collapsible panel state (persisted in preferences.json "ui").
         DisclosureButton leftPanelArrow { DisclosureButton::Direction::left };
         DisclosureButton sourceSectionArrow { DisclosureButton::Direction::down };

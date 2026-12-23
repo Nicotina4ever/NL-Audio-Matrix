@@ -3,6 +3,14 @@
 **Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Incremento 2026-12-23c — colonna destra a 3 sezioni, editor staccato senza overlap
+
+- Editor Sorgenti/Destinazioni/Bus: rimosse le intestazioni di sezione duplicate (i tab sono l'unica intestazione); `layoutLeftEditor(contentWidth)` ricalcola la sezione attiva alla larghezza della finestra; test `left editor controls do not overlap` e `editor detach and reattach` PASS.
+- Colonna destra: `Misuratori`, `Connessioni`, `Dispositivi` in stack scorrevole (`rightViewport`/`rightContent`), con pulsante `Stacca` per ciascuna; finestre flottanti `DetachedPanelWindow` per Connessioni e Dispositivi; test `connections detach and reattach` e `devices detach and reattach` PASS.
+- Dispositivi: `AudioFormatBar` responsive; sotto 500 px usa layout stretto con `Impostazioni audio` e `Dettagli dispositivi` separati, righe dispositivo a due livelli, campi avanzati a griglia; niente testi sovrapposti. Default visibile nella colonna destra; il chip Dispositivi lo mostra/nasconde.
+- Selftest: 95/106 con 11 FAIL router/ASIO dovuti ad Apollo non connesso nell'ambiente (`Could not open ASIO device: No device is connected to the PC`); layout/mixer test PASS.
+- Release 0.6.6.
+
 ## Incremento 2026-12-23b — palette comfort, editor staccabile, separazione sezioni
 
 - Palette dark ammorbidita per ridurre affaticamento: sfondo `#121019`, pannelli `#1b1826`, testo `#e9e4f2`, viola `#8f7ae0`, rosa `#c979a7`, ciano `#66b8c4`; NL Mixer allineato.
