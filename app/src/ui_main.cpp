@@ -64,21 +64,21 @@ namespace
     {
         // Semantic tokens.  They are mutable so the whole application can
         // switch theme at runtime without reconstructing panels.
-        inline juce::Colour background   { 0xff0b0714 };
-        inline juce::Colour panel        { 0xff171027 };
-        inline juce::Colour panelRaised  { 0xff211536 };
-        inline juce::Colour outline      { 0xff5b3b8c };
-        inline juce::Colour violet       { 0xff9b5cff };
-        inline juce::Colour magenta      { 0xffec4899 };
-        inline juce::Colour cyan         { 0xff22d3ee };
-        inline juce::Colour text         { 0xfffdfbff };
-        inline juce::Colour muted        { 0xffccbfe8 };
-        inline juce::Colour disabled     { 0xff8d80a6 };
-        inline juce::Colour canvas       { 0xff0a0712 };
-        inline juce::Colour cable        { 0xff8b5cf6 };
-        inline juce::Colour success      { 0xff34d399 };
-        inline juce::Colour warning      { 0xfffbbf24 };
-        inline juce::Colour danger       { 0xfffb7185 };
+        inline juce::Colour background   { 0xff121019 };
+        inline juce::Colour panel        { 0xff1b1826 };
+        inline juce::Colour panelRaised  { 0xff252132 };
+        inline juce::Colour outline      { 0xff4a4160 };
+        inline juce::Colour violet       { 0xff8f7ae0 };
+        inline juce::Colour magenta      { 0xffc979a7 };
+        inline juce::Colour cyan         { 0xff66b8c4 };
+        inline juce::Colour text         { 0xffe9e4f2 };
+        inline juce::Colour muted        { 0xffb4aac6 };
+        inline juce::Colour disabled     { 0xff7d748f };
+        inline juce::Colour canvas       { 0xff100e17 };
+        inline juce::Colour cable        { 0xff8a7bcf };
+        inline juce::Colour success      { 0xff6fbf9a };
+        inline juce::Colour warning      { 0xffd6b061 };
+        inline juce::Colour danger       { 0xffd67c88 };
 
         // True for the Light palette; used where a token needs an alpha tweak to
         // stay visible on a bright background (e.g. slider fader fill).
@@ -127,21 +127,21 @@ namespace
         }
         else
         {
-            Palette::background  = juce::Colour (0xff0b0714);
-            Palette::panel       = juce::Colour (0xff171027);
-            Palette::panelRaised = juce::Colour (0xff211536);
-            Palette::outline     = juce::Colour (0xff5b3b8c);
-            Palette::violet      = juce::Colour (0xff9b5cff);
-            Palette::magenta     = juce::Colour (0xffec4899);
-            Palette::cyan        = juce::Colour (0xff22d3ee);
-            Palette::text        = juce::Colour (0xfffdfbff);
-            Palette::muted       = juce::Colour (0xffccbfe8);
-            Palette::disabled    = juce::Colour (0xff8d80a6);
-            Palette::canvas      = juce::Colour (0xff0a0712);
-            Palette::cable       = juce::Colour (0xff8b5cf6);
-            Palette::success     = juce::Colour (0xff34d399);
-            Palette::warning     = juce::Colour (0xfffbbf24);
-            Palette::danger      = juce::Colour (0xfffb7185);
+            Palette::background  = juce::Colour (0xff121019);
+            Palette::panel       = juce::Colour (0xff1b1826);
+            Palette::panelRaised = juce::Colour (0xff252132);
+            Palette::outline     = juce::Colour (0xff4a4160);
+            Palette::violet      = juce::Colour (0xff8f7ae0);
+            Palette::magenta     = juce::Colour (0xffc979a7);
+            Palette::cyan        = juce::Colour (0xff66b8c4);
+            Palette::text        = juce::Colour (0xffe9e4f2);
+            Palette::muted       = juce::Colour (0xffb4aac6);
+            Palette::disabled    = juce::Colour (0xff7d748f);
+            Palette::canvas      = juce::Colour (0xff100e17);
+            Palette::cable       = juce::Colour (0xff8a7bcf);
+            Palette::success     = juce::Colour (0xff6fbf9a);
+            Palette::warning     = juce::Colour (0xffd6b061);
+            Palette::danger      = juce::Colour (0xffd67c88);
         }
     }
 
@@ -2186,6 +2186,124 @@ namespace
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DetachedMetersWindow)
     };
 
+    //==============================================================================
+    // Detachable editor host: shows the shared left editor content in its own
+    // resizable window with the same three tabs.  Closing the window returns the
+    // content to the main panel (handled by MainComponent).
+    class DetachedEditorHost final : public juce::Component
+    {
+    public:
+        DetachedEditorHost (juce::Component& contentToView,
+                            std::function<void (int)> tabCallback)
+            : content (contentToView), onTab (std::move (tabCallback))
+        {
+            for (auto* tab : { &tabSources, &tabDestinations, &tabBuses })
+            {
+                addAndMakeVisible (*tab);
+                tab->setColour (juce::TextButton::buttonColourId, Palette::panelRaised);
+                tab->setColour (juce::TextButton::buttonOnColourId, Palette::violet.withAlpha (0.35f));
+                tab->setColour (juce::TextButton::textColourOffId, Palette::text);
+                tab->setColour (juce::TextButton::textColourOnId, Palette::text);
+            }
+            tabSources.setButtonText (L10n::tr ("Sorgenti", "Sources"));
+            tabDestinations.setButtonText (L10n::tr ("Destinazioni", "Destinations"));
+            tabBuses.setButtonText (L10n::tr ("Bus", "Buses"));
+            tabSources.setColour (juce::TextButton::buttonOnColourId, Palette::cyan.withAlpha (0.30f));
+            tabDestinations.setColour (juce::TextButton::buttonOnColourId, Palette::magenta.withAlpha (0.30f));
+            tabBuses.setColour (juce::TextButton::buttonOnColourId, Palette::violet.withAlpha (0.32f));
+            tabSources.onClick = [this] { if (onTab) onTab (0); };
+            tabDestinations.onClick = [this] { if (onTab) onTab (1); };
+            tabBuses.onClick = [this] { if (onTab) onTab (2); };
+            viewport.setViewedComponent (&content, false);
+            viewport.setScrollBarsShown (true, true);
+            addAndMakeVisible (viewport);
+        }
+
+        void setTabLabels (const juce::String& sources, const juce::String& destinations,
+                           const juce::String& buses)
+        {
+            tabSources.setButtonText (sources);
+            tabDestinations.setButtonText (destinations);
+            tabBuses.setButtonText (buses);
+        }
+
+        void setActiveTab (int tab)
+        {
+            tabSources.setToggleState (tab == 0, juce::dontSendNotification);
+            tabDestinations.setToggleState (tab == 1, juce::dontSendNotification);
+            tabBuses.setToggleState (tab == 2, juce::dontSendNotification);
+        }
+
+        void detachContent()
+        {
+            viewport.setViewedComponent (nullptr, false);
+            if (auto* parent = content.getParentComponent())
+                parent->removeChildComponent (&content);
+        }
+
+        void resized() override
+        {
+            auto r = getLocalBounds().reduced (8);
+            auto tabs = r.removeFromTop (32);
+            const int tabWidth = juce::jmax (64, (tabs.getWidth() - 4) / 3);
+            tabSources.setBounds (tabs.removeFromLeft (tabWidth));
+            tabs.removeFromLeft (2);
+            tabDestinations.setBounds (tabs.removeFromLeft (tabWidth));
+            tabs.removeFromLeft (2);
+            tabBuses.setBounds (tabs);
+            r.removeFromTop (6);
+            viewport.setBounds (r);
+        }
+
+    private:
+        juce::Component& content;
+        std::function<void (int)> onTab;
+        juce::TextButton tabSources, tabDestinations, tabBuses;
+        juce::Viewport viewport;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DetachedEditorHost)
+    };
+
+    class DetachedEditorWindow final : public juce::DocumentWindow
+    {
+    public:
+        DetachedEditorWindow (juce::Component& content, std::function<void (int)> onTab,
+                              std::function<void()> onClosed)
+            : juce::DocumentWindow (L10n::tr ("NL Audio Matrix - Editor",
+                                              "NL Audio Matrix - Editor"),
+                                    Palette::background, juce::DocumentWindow::closeButton),
+              closedCallback (std::move (onClosed))
+        {
+            setUsingNativeTitleBar (true);
+            host = new DetachedEditorHost (content, std::move (onTab));
+            setContentOwned (host, true);
+            setResizable (true, true);
+            setResizeLimits (360, 420, 1000, 1700);
+            centreWithSize (juce::jlimit (390, 720, content.getWidth() + 40), 840);
+            setVisible (true);
+        }
+
+        void setActiveTab (int tab) { if (host != nullptr) host->setActiveTab (tab); }
+        void setTabLabels (const juce::String& s, const juce::String& d, const juce::String& b)
+        {
+            if (host != nullptr) host->setTabLabels (s, d, b);
+        }
+        void detachContent() { if (host != nullptr) host->detachContent(); }
+
+        void closeButtonPressed() override
+        {
+            if (closedCallback != nullptr)
+                closedCallback();
+            delete this;
+        }
+
+    private:
+        DetachedEditorHost* host = nullptr;
+        std::function<void()> closedCallback;
+
+        JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DetachedEditorWindow)
+    };
+
     // Thin draggable divider for the main panes (left lists / patchbay / right
     // column).  It only reports drag deltas: the owner keeps clamping the pane
     // widths, so the layout stays valid at every window size.
@@ -4113,9 +4231,20 @@ namespace
             leftTabSources.setButtonText ("Sorgenti");
             leftTabDestinations.setButtonText ("Destinazioni");
             leftTabBuses.setButtonText ("Bus");
+            leftTabSources.setColour (juce::TextButton::buttonOnColourId, Palette::cyan.withAlpha (0.30f));
+            leftTabDestinations.setColour (juce::TextButton::buttonOnColourId, Palette::magenta.withAlpha (0.30f));
+            leftTabBuses.setColour (juce::TextButton::buttonOnColourId, Palette::violet.withAlpha (0.32f));
+            sourceTitle.setColour (juce::Label::textColourId, Palette::cyan);
+            destinationTitle.setColour (juce::Label::textColourId, Palette::magenta);
+            busTitle.setColour (juce::Label::textColourId, Palette::violet);
             leftTabSources.onClick = [this] { showLeftSection (0); };
             leftTabDestinations.onClick = [this] { showLeftSection (1); };
             leftTabBuses.onClick = [this] { showLeftSection (2); };
+            editorDetachButton.setButtonText (L10n::tr ("Stacca", "Detach"));
+            editorDetachButton.setTooltip (L10n::tr ("Apri l editor in una finestra separata",
+                                                       "Open the editor in a separate window"));
+            editorDetachButton.onClick = [this] { detachEditor(); };
+            addAndMakeVisible (editorDetachButton);
 
             addAndMakeVisible (statusLabel);
             statusLabel.setColour (juce::Label::textColourId, Palette::success);
@@ -4760,6 +4889,10 @@ namespace
             leftViewport.setViewedComponent (&leftContent, false);
             leftViewport.setScrollBarsShown (true, false);
             addAndMakeVisible (leftViewport);
+            // Reparenting with addAndMakeVisible made every section visible again;
+            // re-apply the saved tab/collapse state after all children are in place.
+            updateSectionVisibility();
+            updateDisclosureStates();
 
             loadThemePreference();
             setThemeMode (themeMode);
@@ -4770,6 +4903,12 @@ namespace
         {
             stopTimer();
             stopRouter();
+            if (editorWindow != nullptr)
+            {
+                editorWindow->detachContent();
+                delete editorWindow;
+                editorWindow = nullptr;
+            }
             if (detachedMetersWindow != nullptr)
             {
                 delete detachedMetersWindow;
@@ -5730,6 +5869,40 @@ namespace
                 check (collapseFits, "collapsed left panel keeps layout valid");
                 check (layoutViolations().isEmpty(), "expanded left panel restores layout");
             }
+            // Visual separation: visible controls inside the left editor must
+            // never overlap each other (the old fixed field heights caused
+            // overlapping rows in the Sources/Destinations/Bus tabs).
+            {
+                juce::StringArray overlaps;
+                const auto& kids = leftContent.getChildren();
+                for (int i = 0; i < kids.size(); ++i)
+                {
+                    if (! kids[i]->isVisible())
+                        continue;
+                    for (int j = i + 1; j < kids.size(); ++j)
+                    {
+                        if (! kids[j]->isVisible())
+                            continue;
+                        if (kids[i]->getBounds().intersects (kids[j]->getBounds()))
+                            overlaps.add (kids[i]->getBounds().toString() + " / " + kids[j]->getBounds().toString());
+                    }
+                }
+                check (overlaps.isEmpty(), "left editor controls do not overlap");
+            }
+
+            // Detachable editor round-trip: content must move to the floating
+            // window and come back to the left viewport on close.
+            {
+                detachEditor();
+                const bool detached = editorDetached && editorWindow != nullptr
+                    && leftViewport.getViewedComponent() == nullptr
+                    && leftContent.getParentComponent() != nullptr;
+                if (editorWindow != nullptr)
+                    editorWindow->closeButtonPressed();
+                const bool attached = ! editorDetached && editorWindow == nullptr
+                    && leftViewport.getViewedComponent() == &leftContent;
+                check (detached && attached, "editor detach and reattach");
+            }
 
             if (hadPreferences)
             {
@@ -6569,6 +6742,8 @@ namespace
             destinationSectionArrow.setDirection (destinationsCollapsed
                                                       ? DisclosureButton::Direction::right
                                                       : DisclosureButton::Direction::down);
+            if (editorWindow != nullptr)
+                editorWindow->setActiveTab (leftTab);
             busSectionArrow.setDirection (busesCollapsed ? DisclosureButton::Direction::right
                                                          : DisclosureButton::Direction::down);
             leftPanelArrow.setTooltip (L10n::tr (leftPanelCollapsed ? "Espandi il pannello sinistro"
@@ -6726,14 +6901,14 @@ namespace
 
         void scrollLeftPanelToSection (int section)
         {
-            if (leftPanelCollapsed)
+            if (leftPanelCollapsed || editorDetached)
                 return;
             int y = 0;
             if (section == 1)
-                y = (sourcesCollapsed ? 32 : 530) + 4;
+                y = (sourcesCollapsed ? 32 : 620) + 4;
             else if (section == 2)
-                y = (sourcesCollapsed ? 32 : 530) + 4
-                    + (destinationsCollapsed ? 32 : 540) + 4;
+                y = (sourcesCollapsed ? 32 : 620) + 4
+                    + (destinationsCollapsed ? 32 : 620) + 4;
             leftViewport.setViewPosition (0, y);
         }
 
@@ -7195,20 +7370,33 @@ namespace
             // Left column (sources / destinations / buses) with its own
             // draggable divider; collapsed it stays a slim rail with no divider.
             const int expandedLeftWidth = juce::jlimit (310, 450, area.getWidth() * 37 / 100);
-            const int leftWidth = leftPanelCollapsed
+            const int leftWidth = editorDetached ? 0 : (leftPanelCollapsed
                                       ? 26
                                       : (leftPanelWidthPref > 0
                                              ? juce::jlimit (300, juce::jmax (300, maxLeftPaneWidth()),
                                                              leftPanelWidthPref)
-                                             : expandedLeftWidth);
+                                             : expandedLeftWidth));
             lastLeftPanelWidth = leftWidth;
             auto leftArea = area.removeFromLeft (leftWidth);
+            if (editorDetached)
+            {
+                leftPaneResizer.setVisible (false);
+                leftViewport.setVisible (false);
+                for (auto* tab : { &leftTabSources, &leftTabDestinations, &leftTabBuses })
+                    tab->setVisible (false);
+                editorDetachButton.setVisible (false);
+                leftPanelArrow.setVisible (false);
+            }
+            else
+            {
+            leftPanelArrow.setVisible (true);
             leftPaneResizer.setVisible (! leftPanelCollapsed);
             if (! leftPanelCollapsed)
                 leftPaneResizer.setBounds (area.removeFromLeft (8));
             leftViewport.setVisible (! leftPanelCollapsed);
             for (auto* tab : { &leftTabSources, &leftTabDestinations, &leftTabBuses })
                 tab->setVisible (! leftPanelCollapsed);
+            editorDetachButton.setVisible (! leftPanelCollapsed);
             if (leftPanelCollapsed)
             {
                 // Slim rail: the top-bar arrow is the obvious way back.
@@ -7217,7 +7405,10 @@ namespace
             else
             {
                 auto tabRow = leftArea.removeFromTop (30);
-                const int tabWidth = juce::jmax (70, (tabRow.getWidth() - 4) / 3);
+                auto detachArea = tabRow.removeFromRight (68);
+                editorDetachButton.setBounds (detachArea);
+                tabRow.removeFromRight (4);
+                const int tabWidth = juce::jmax (56, (tabRow.getWidth() - 4) / 3);
                 leftTabSources.setBounds (tabRow.removeFromLeft (tabWidth));
                 tabRow.removeFromLeft (2);
                 leftTabDestinations.setBounds (tabRow.removeFromLeft (tabWidth));
@@ -7255,7 +7446,7 @@ namespace
                     }
                     sourceArea.removeFromTop (4);
 
-                    auto sourceFields = sourceArea.removeFromTop (352);
+                    auto sourceFields = sourceArea;
                     auto placeSource = [&sourceFields] (juce::Component& c)
                     {
                         if (! c.isVisible())
@@ -7324,7 +7515,7 @@ namespace
                         removeDestinationButton.setBounds (destButtons.removeFromLeft (juce::jmin (92, destButtons.getWidth())));
                     }
                     destArea.removeFromTop (4);
-                    auto destFields = destArea.removeFromTop (356);
+                    auto destFields = destArea;
                     auto placeDest = [&destFields] (juce::Component& c)
                     {
                         if (! c.isVisible())
@@ -7396,6 +7587,7 @@ namespace
                     child->setBounds (child->getX(), child->getY(),
                                      juce::jmax (0, leftContent.getWidth() - child->getX()),
                                      child->getHeight());
+            }
 
             // The canvas is the primary workspace. The technical route table is
             // intentionally hidden: cables and their context menu are the
@@ -7632,6 +7824,10 @@ namespace
                 }
                 leftTab = (sourcesCollapsed && ! destinationsCollapsed) ? 1
                           : (sourcesCollapsed && destinationsCollapsed && ! busesCollapsed) ? 2 : 0;
+                // Tabs show exactly one editor section: normalize legacy saved states.
+                sourcesCollapsed = leftTab != 0;
+                destinationsCollapsed = leftTab != 1;
+                busesCollapsed = leftTab != 2;
                 updateSectionVisibility();
                 audioBar.setVisible (devicesPanelVisible);
                 sectionDevices.setToggleState (devicesPanelVisible, juce::dontSendNotification);
@@ -9375,6 +9571,61 @@ namespace
             resized();
         }
 
+        void detachEditor()
+        {
+            if (editorDetached)
+            {
+                if (editorWindow != nullptr)
+                    editorWindow->toFront (true);
+                return;
+            }
+            if (leftPanelCollapsed)
+                setLeftPanelCollapsed (false);
+            editorDetached = true;
+            leftViewport.setViewedComponent (nullptr, false);
+            if (auto* parent = leftContent.getParentComponent())
+                parent->removeChildComponent (&leftContent);
+            const int contentWidth = juce::jmax (300, leftContent.getWidth());
+            leftContent.setSize (contentWidth, 620 + 620 + 215 + 24);
+            editorWindow = new DetachedEditorWindow (
+                leftContent,
+                [safe = juce::Component::SafePointer<MainComponent> (this)] (int section)
+                {
+                    if (safe != nullptr)
+                        safe->showLeftSection (section);
+                },
+                [safe = juce::Component::SafePointer<MainComponent> (this)]
+                {
+                    if (safe != nullptr)
+                        safe->editorWindowClosed();
+                });
+            editorWindow->setActiveTab (leftTab);
+            updateDetachedEditorTabs();
+            resized();
+        }
+
+        void editorWindowClosed()
+        {
+            if (editorWindow != nullptr)
+                editorWindow->detachContent();
+            editorWindow = nullptr;
+            editorDetached = false;
+            leftViewport.setViewedComponent (&leftContent, false);
+            leftViewport.setVisible (true);
+            resized();
+        }
+
+        void updateDetachedEditorTabs()
+        {
+            if (editorWindow == nullptr)
+                return;
+            editorWindow->setTabLabels (
+                L10n::tr ("Sorgenti", "Sources") + " (" + juce::String ((int) sources.size()) + ")",
+                L10n::tr ("Destinazioni", "Destinations") + " (" + juce::String ((int) destinations.size()) + ")",
+                L10n::tr ("Bus", "Buses") + " (" + juce::String ((int) buses.size()) + ")");
+            editorWindow->setActiveTab (leftTab);
+        }
+
         // Read-only inventory of the WASAPI endpoints the engine can route to
         // and from, probed on demand (Devices section) with their channel
         // counts.  They stay out of devices[] on purpose: they are not ASIO
@@ -10705,6 +10956,7 @@ namespace
             leftTabSources.setToggleState (leftTab == 0, juce::dontSendNotification);
             leftTabDestinations.setToggleState (leftTab == 1, juce::dontSendNotification);
             leftTabBuses.setToggleState (leftTab == 2, juce::dontSendNotification);
+            updateDetachedEditorTabs();
             sourceTitle.setText (L10n::tr ("Sorgenti", "Sources") + " (" + juce::String ((int) sources.size()) + ")", juce::dontSendNotification);
             destinationTitle.setText (L10n::tr ("Destinazioni", "Destinations") + " (" + juce::String ((int) destinations.size()) + ")", juce::dontSendNotification);
             busTitle.setText (L10n::tr ("Bus interni", "Internal buses") + " (" + juce::String ((int) buses.size()) + ")", juce::dontSendNotification);
@@ -12440,6 +12692,9 @@ namespace
         // Detached metres window: the main window hides its own meters while it
         // is open and reclaims the space when it closes.
         DetachedMetersWindow* detachedMetersWindow = nullptr;
+        DetachedEditorWindow* editorWindow = nullptr;
+        bool editorDetached = false;
+        juce::TextButton editorDetachButton;
         std::vector<MeterRow> lastMeterRows;
         juce::TextButton metersDetachButton;
         // Studio surface window (returns / buses / monitoring / mix-minus).

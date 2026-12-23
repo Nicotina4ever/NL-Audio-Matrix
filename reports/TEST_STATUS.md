@@ -1150,3 +1150,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | NL Matrix tabs 0.6.3 | PASS | Host | `--selftest`, `--layouttest`, `--mixertest` | 0.6.3 | 102/103; mixer layout PASS; layout roundtrip PASS | temp logs | restyling dettagliato ancora in corso |
 
 | UI manuale 0.6.4 | PASS | Host | UI live + click `Scegli canali...` | 0.6.4 | picker ASIO con 6 canali reali; stato In esecuzione; tab Destinazioni | `reports/ui-manual-picker.png`, `reports/ui-screen2.png` | test esteso ancora in corso |
+
+| Palette comfort + editor detach 0.6.5 | PASS | Host | `--selftest`, `--layouttest`, `--mixertest` | 0.6.5 | 104/105; overlap check PASS; detach/reattach PASS; mixer layout PASS | temp logs | test visivo su monitor utente consigliato |

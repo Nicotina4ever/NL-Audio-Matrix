@@ -3,6 +3,14 @@
 **Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Incremento 2026-12-23b — palette comfort, editor staccabile, separazione sezioni
+
+- Palette dark ammorbidita per ridurre affaticamento: sfondo `#121019`, pannelli `#1b1826`, testo `#e9e4f2`, viola `#8f7ae0`, rosa `#c979a7`, ciano `#66b8c4`; NL Mixer allineato.
+- Pannello sinistro: normalizzazione tab all'avvio (una sola sezione visibile), campi sorgente/destinazione nell'area residua (eliminate le sovrapposizioni), accenti colore per tab e titoli.
+- Nuovo pulsante `Stacca` per l'editor: apre `DetachedEditorWindow` ridimensionabile con tab Sorgenti/Destinazioni/Bus; chiudendo la finestra l'editor rientra nel pannello. Test: `editor detach and reattach` PASS.
+- Nuovo test `left editor controls do not overlap` PASS; selftest 104/105 (resta solo format restore ambiente).
+- Release 0.6.5.
+
 ## Incremento 2026-12-23 — fix UI/mixer, restyling e handoff VoiceBridgeStudio
 
 - NL Mixer: risolto il selettore **Quanti** che tornava a 1; selftest `sourceCountPersists`/`destinationCountPersists` PASS.
