@@ -3,6 +3,17 @@
 **Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Incremento 2026-12-23 — fix UI/mixer, restyling e handoff VoiceBridgeStudio
+
+- NL Mixer: risolto il selettore **Quanti** che tornava a 1; selftest `sourceCountPersists`/`destinationCountPersists` PASS.
+- NL Matrix: adozione del router già attivo (tray/altra sessione); stato **In esecuzione** invece di FERMO.
+- Destinazioni: nomi automatici univoci, numerazione crescente, `Aggiorna / Rinomina`, doppio clic sul nome; test manuale di rinomina con aggiornamento patchbay/mixer/meter.
+- Canali: picker accessibile `Scegli canali (1,2...)` con elenco ASIO reale (MON L/R, VIRTUAL 1/2, HP L/R), checkbox, Stereo/Mono/Tutti/Nessuno; niente più `0,0`.
+- UI: pannello sinistro a tab `Sorgenti / Destinazioni / Bus`, pannello Dispositivi nascosto all'avvio, top bar compatta, finestra clampata al display, pannelli ridimensionabili, mixer e meters staccabili in finestre.
+- NL Mixer: restyling con pannelli Sorgenti/Uscite, contatori, strip 152 px, etichette SEND/MUTE/MON/Opzioni/MIX-MINUS, card uscite 132 px, tooltip/titoli accessibili.
+- VoiceBridgeStudio: handoff completo (README, HANDOFF, ENGINE_REFERENCE, WEB_INTEGRATION, REAPER_ANALYSIS, sorgenti, preset, sample, MANIFEST) per integrazione web con Apollo, ReaRoute e canali selezionabili.
+- Release 0.6.4 pubblicata su GitHub; 36 file SHA256 36/36; tag `v0.6.4`, commit `9286568`.
+- Test GUI manuali documentati in `reports/gui-tests-20261223/README.md`.
 ## Incremento 2026-12-21 — ripresa del progetto
 
 - Consolidato in git l'incremento 1-17 novembre (commit `7eb3f33`): Mixer 0.2.0,
