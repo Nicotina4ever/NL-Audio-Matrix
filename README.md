@@ -1,6 +1,6 @@
 # NL Audio Matrix / NL Audio Mixer
 
-**Release corrente:** `0.6.0` (release ufficiale driver-free, VASIO + VAIO).
+**Release corrente:** `0.6.1` (fix mixer/UI + handoff VoiceBridgeStudio).
 Il pacchetto pronto per l'uso è nella cartella **`RELEASE/`**: installer, versioni
 portable, estensione REAPER, preset e documentazione.
 
