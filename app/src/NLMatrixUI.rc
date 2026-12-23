@@ -22,7 +22,7 @@ BEGIN
             VALUE "LegalCopyright", "Copyright (c) Nicola Lanci"
             VALUE "OriginalFilename", "NLMatrixUI.exe"
             VALUE "ProductName", "NL Audio Matrix"
-            VALUE "ProductVersion", "0.6.1"
+            VALUE "ProductVersion", "0.6.2"
         END
     END
     BLOCK "VarFileInfo"

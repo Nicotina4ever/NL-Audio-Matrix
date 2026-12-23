@@ -1321,6 +1321,8 @@ public:
             return (v > 0.0 ? "+" : "") + juce::String (v, 1);
         };
         fader.setDoubleClickReturnValue (true, 0.0);
+        fader.setTitle ("Guadagno sorgente");
+        fader.setTooltip ("Guadagno della sorgente in dB; doppio clic = 0 dB");
         fader.setValue (source.gainDb, juce::dontSendNotification);
         fader.setColour (juce::Slider::thumbColourId, colAccent());
         fader.setColour (juce::Slider::trackColourId, colAccentDark());
@@ -1371,6 +1373,8 @@ public:
             return juce::jlimit (-100.0, 100.0, t.getDoubleValue()) / 100.0;
         };
         pan.setDoubleClickReturnValue (true, 0.0);
+        pan.setTitle ("Pan sorgente");
+        pan.setTooltip ("Pan: -100 = L, 0 = C, +100 = R; doppio clic = centro");
         // Slider skips updateText when the value is unchanged; a temporary
         // suffix forces the box to format the initial value with the functions above.
         pan.setTextValueSuffix (" ");
@@ -1388,6 +1392,7 @@ public:
         addAndMakeVisible (pan);
 
         mute.setButtonText ("MUTE");
+        mute.setTooltip ("Silenzia la sorgente");
         mute.setClickingTogglesState (true);
         mute.setToggleState (source.muted, juce::dontSendNotification);
         mute.setColour (juce::TextButton::buttonOnColourId, colRed());
@@ -1400,7 +1405,8 @@ public:
         };
         addAndMakeVisible (mute);
 
-        sendButton.setButtonText ("SND");
+        sendButton.setButtonText ("SEND");
+        sendButton.setTooltip ("Includi la sorgente nell invio remoto (SEND)");
         sendButton.setClickingTogglesState (true);
         sendButton.setColour (juce::TextButton::buttonOnColourId, colAccentDark());
         sendButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2b313b));
@@ -1412,6 +1418,7 @@ public:
         addAndMakeVisible (sendButton);
 
         monitorButton.setButtonText ("MON");
+        monitorButton.setTooltip ("Includi la sorgente nel monitor locale (MON)");
         monitorButton.setClickingTogglesState (true);
         monitorButton.setColour (juce::TextButton::buttonOnColourId, colCyan().darker (0.35f));
         monitorButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2b313b));
@@ -1422,7 +1429,8 @@ public:
         };
         addAndMakeVisible (monitorButton);
 
-        menu.setButtonText ("...");
+        menu.setButtonText ("Opzioni");
+        menu.setTooltip ("Modifica, inverti polarita, crea loopback o rimuovi la sorgente");
         menu.onClick = [this]
         {
             juce::PopupMenu m;
@@ -1491,11 +1499,13 @@ public:
     {
         auto r = getLocalBounds().toFloat().reduced (2.0f);
         g.setColour (colPanel());
-        g.fillRoundedRectangle (r, 6.0f);
-        g.setColour (colPanelAlt().withAlpha (0.55f));
-        g.fillRoundedRectangle (r.withHeight (42.0f), 6.0f);
+        g.fillRoundedRectangle (r, 8.0f);
+        g.setColour (colPanelAlt().withAlpha (0.65f));
+        g.fillRoundedRectangle (r.withHeight (46.0f), 8.0f);
+        g.setColour ((source.muted ? colRed() : colCyan()).withAlpha (source.muted ? 0.7f : 0.8f));
+        g.fillRoundedRectangle (r.withHeight (3.0f).reduced (8.0f, 0.0f), 1.5f);
         g.setColour (source.muted ? colRed().withAlpha (0.55f) : colLine());
-        g.drawRoundedRectangle (r, 6.0f, 1.0f);
+        g.drawRoundedRectangle (r, 8.0f, 1.0f);
     }
 
     void resized() override
@@ -1611,6 +1621,7 @@ public:
         addAndMakeVisible (peakLabel);
 
         mute.setButtonText ("MUTE");
+        mute.setTooltip ("Silenzia l uscita");
         mute.setClickingTogglesState (true);
         mute.setToggleState (destination.muted, juce::dontSendNotification);
         mute.setColour (juce::TextButton::buttonOnColourId, colRed());
@@ -1623,7 +1634,8 @@ public:
         };
         addAndMakeVisible (mute);
 
-        mixMinus.setButtonText ("MM");
+        mixMinus.setButtonText ("MIX-MINUS");
+        mixMinus.setTooltip ("Scegli le sorgenti da escludere da questa uscita (N-1)");
         mixMinus.setColour (juce::TextButton::textColourOffId, colPink());
         mixMinus.setTooltip ("Mix-minus: scegli le sorgenti da escludere da questa uscita");
         mixMinus.onClick = [this]
@@ -1633,7 +1645,8 @@ public:
         };
         addAndMakeVisible (mixMinus);
 
-        edit.setButtonText ("...");
+        edit.setButtonText ("Opzioni");
+        edit.setTooltip ("Modifica questa uscita");
         edit.onClick = [this]
         {
             if (onEdit) onEdit (destination.id);
@@ -1667,11 +1680,13 @@ public:
     {
         auto r = getLocalBounds().toFloat().reduced (2.0f);
         g.setColour (colPanel());
-        g.fillRoundedRectangle (r, 6.0f);
-        g.setColour (colPanelAlt().withAlpha (0.55f));
-        g.fillRoundedRectangle (r.withHeight (40.0f), 6.0f);
+        g.fillRoundedRectangle (r, 8.0f);
+        g.setColour (colPanelAlt().withAlpha (0.65f));
+        g.fillRoundedRectangle (r.withHeight (44.0f), 8.0f);
+        g.setColour (destination.muted ? colRed() : colAccent());
+        g.fillRoundedRectangle (r.withHeight (3.0f).reduced (8.0f, 0.0f), 1.5f);
         g.setColour (destination.muted ? colRed().withAlpha (0.5f) : colLine());
-        g.drawRoundedRectangle (r, 6.0f, 1.0f);
+        g.drawRoundedRectangle (r, 8.0f, 1.0f);
         if (destination.role == "send")
         {
             g.setColour (colAccent());
@@ -1687,13 +1702,14 @@ public:
     void resized() override
     {
         auto r = getLocalBounds().reduced (10, 7);
-        auto top = r.removeFromTop (19);
-        edit.setBounds (top.removeFromRight (30).reduced (2, 0));
-        mixMinus.setBounds (top.removeFromRight (36).reduced (2, 0));
-        mute.setBounds (top.removeFromRight (54).reduced (2, 0));
-        title.setBounds (top);
+        title.setBounds (r.removeFromTop (19));
         subtitle.setBounds (r.removeFromTop (15));
-        r.removeFromTop (3);
+        r.removeFromTop (2);
+        auto buttons = r.removeFromTop (24);
+        edit.setBounds (buttons.removeFromRight (66).reduced (2, 1));
+        mixMinus.setBounds (buttons.removeFromRight (82).reduced (2, 1));
+        mute.setBounds (buttons.removeFromRight (54).reduced (2, 1));
+        r.removeFromTop (2);
         auto meterRow = r.removeFromTop (14);
         peakLabel.setBounds (meterRow.removeFromRight (54));
         meter.setBounds (meterRow.reduced (0, 3));
@@ -2849,6 +2865,7 @@ public:
         presetBox.addItem ("Sessione remota", 2);
         presetBox.addItem ("Personalizzato", 3);
         presetBox.setSelectedId (1, juce::dontSendNotification);
+        presetBox.setTooltip ("Profilo rapido: Personalizzato, Remoto o Sessione");
         presetBox.onChange = [this]
         {
             if (loading) return;
@@ -2859,25 +2876,31 @@ public:
         addAndMakeVisible (presetBox);
 
         startButton.setButtonText ("Avvia");
+        startButton.setTooltip ("Avvia o ferma il motore audio");
         startButton.setColour (juce::TextButton::buttonColourId, colAccentDark());
         startButton.setColour (juce::TextButton::textColourOffId, juce::Colours::white);
         startButton.onClick = [this] { toggleEngine(); };
         addAndMakeVisible (startButton);
 
         settingsButton.setButtonText ("Dispositivi");
+        settingsButton.setTooltip ("Scegli driver ASIO, formato e buffer");
         settingsButton.onClick = [this] { openSettings(); };
         addAndMakeVisible (settingsButton);
         refreshButton.setButtonText ("Aggiorna");
+        refreshButton.setTooltip ("Rileggi dispositivi e canali");
         refreshButton.setTooltip ("Rileva gli endpoint collegati senza cambiare le rotte o riavviare l'audio.");
         refreshButton.onClick = [this] { refreshInventory (false); };
         addAndMakeVisible (refreshButton);
         setupButton.setButtonText ("Connessione");
+        setupButton.setTooltip ("Guida passo-passo per la sessione remota");
         setupButton.onClick = [this] { openRemoteSetup(); };
         addAndMakeVisible (setupButton);
         profileButton.setButtonText ("Profili");
+        profileButton.setTooltip ("Salva, carica o gestisci i profili");
         profileButton.onClick = [this] { openProfileMenu(); };
         addAndMakeVisible (profileButton);
         panicButton.setButtonText ("PANIC");
+        panicButton.setTooltip ("Silenzia subito tutte le uscite");
         panicButton.setColour (juce::TextButton::buttonColourId, colRed().darker());
         panicButton.onClick = [this]
         {
@@ -3099,7 +3122,21 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (colBackground());
+        juce::ColourGradient bg (colBackground(), 0.0f, 54.0f, colBackground().brighter (0.035f), 0.0f, (float) getHeight(), false);
+        g.setGradientFill (bg);
+        g.fillRect (getLocalBounds());
+        // Two clear work areas: sources on the left, destinations on the right.
+        for (auto* viewport : { &sourceViewport, &destinationViewport })
+        {
+            const auto panel = viewport->getBounds().toFloat().expanded (4.0f);
+            if (! panel.isEmpty())
+            {
+                g.setColour (colPanel().withAlpha (0.42f));
+                g.fillRoundedRectangle (panel, 10.0f);
+                g.setColour (colLine().withAlpha (0.55f));
+                g.drawRoundedRectangle (panel, 10.0f, 1.0f);
+            }
+        }
         g.setColour (colPanel().darker (0.35f));
         g.fillRect (0, 0, getWidth(), 54);
         g.setColour (colPanel().darker (0.5f));
@@ -3812,6 +3849,8 @@ private:
             destinationHolder.addAndMakeVisible (strip);
         }
 
+        sourcesTitle.setText ("SORGENTI  -  " + juce::String ((int) project.sources.size()), juce::dontSendNotification);
+        destinationsTitle.setText ("USCITE  -  " + juce::String ((int) project.destinations.size()), juce::dontSendNotification);
         updateRoutingButtons();
         layoutStrips();
         resized();
@@ -3844,9 +3883,9 @@ private:
 
     void layoutStrips()
     {
-        const int stripWidth = 140;
-        const int gap = 6;
-        const int stripHeight = juce::jlimit (360, 520, sourceViewport.getHeight() - gap * 2);
+        const int stripWidth = 152;
+        const int gap = 8;
+        const int stripHeight = juce::jlimit (380, 560, sourceViewport.getHeight() - gap * 2);
         sourceHolder.setSize (juce::jmax (sourceViewport.getWidth(),
                                           (int) sourceStrips.size() * (stripWidth + gap) + gap),
                               juce::jmax (sourceViewport.getHeight(), stripHeight + gap * 2));
@@ -3859,7 +3898,7 @@ private:
         sourceHint.setVisible (sourceStrips.isEmpty());
         sourceHint.setBounds (sourceHolder.getLocalBounds().reduced (20));
 
-        const int destHeight = 108;
+        const int destHeight = 132;
         const int destContentHeight = (int) destinationStrips.size() * (destHeight + gap) + gap;
         destinationHolder.setSize (juce::jmax (280, destinationViewport.getWidth() - 10),
                                    juce::jmax (destinationViewport.getHeight(), destContentHeight));

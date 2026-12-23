@@ -1,0 +1,66 @@
+{
+  "name": "Quick Connect",
+  "version": 3,
+  "asio": "Test ASIO",
+  "graphClock": "asio",
+  "graphSampleRate": 48000.0,
+  "graphBuffer": 256,
+  "devices": [
+    {
+      "id": "main",
+      "backend": "asio",
+      "driver": "Test ASIO",
+      "sampleRate": 0.0,
+      "buffer": 0,
+      "clockMaster": true,
+      "rateAuto": true
+    }
+  ],
+  "engine": {
+    "bufferMode": "balanced"
+  },
+  "sources": [
+    {
+      "id": "ds",
+      "name": "NL Return 2",
+      "gainDb": 0.0,
+      "pan": 0.0,
+      "polarity": false,
+      "muted": false,
+      "enabled": true,
+      "type": "driver",
+      "driverEndpoint": 1,
+      "channels": [
+        0,
+        1
+      ]
+    }
+  ],
+  "destinations": [
+    {
+      "id": "dd",
+      "name": "NL Mic 3",
+      "gainDb": 0.0,
+      "muted": false,
+      "enabled": true,
+      "type": "driver",
+      "driverEndpoint": 2,
+      "channels": [
+        0,
+        1
+      ],
+      "mixMinus": []
+    }
+  ],
+  "routes": [
+    {
+      "source": "ds",
+      "destination": "dd",
+      "gainDb": 0.0,
+      "channelMap": [
+        0,
+        0
+      ]
+    }
+  ]
+}

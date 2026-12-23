@@ -1144,3 +1144,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | NL Mixer Quanti | PASS | Host | `--ui-selftest mixer-ui-selftest.json` | locale | source/destination count persistono; verdict PASS | `app/build/mixer-ui-selftest.json` | — |
 | UI engine tray adoption | PASS | Host | router esterno senza --control + UI `--profile` | locale | log `external router adopted`; stato In esecuzione | `reports/ui-live3.png` | — |
 | UI layout 0.6.0+ | PASS | Host | `--selftest`, `--layouttest`, `--mixertest` | locale | 102/103 (solo format restore ambiente); mixer layout PASS; layout roundtrip PASS | temp logs | restyling avanzato da fare |
+
+| NL Mixer restyling | PASS | Host | `--ui-selftest mixer-ui-selftest.json` | 0.6.2 | verdict PASS; snapshot aggiornato; etichette/tooltip accessibili | `app/build/mixer-960.png` | test manuale workflow da fare |

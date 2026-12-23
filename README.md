@@ -1,6 +1,6 @@
 # NL Audio Matrix / NL Audio Mixer
 
-**Release corrente:** `0.6.1` (fix mixer/UI + handoff VoiceBridgeStudio).
+**Release corrente:** `0.6.2` (restyling NL Mixer + fix 0.6.1).
 Il pacchetto pronto per l'uso è nella cartella **`RELEASE/`**: installer, versioni
 portable, estensione REAPER, preset e documentazione.
 
