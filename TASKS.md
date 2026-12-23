@@ -386,3 +386,5 @@ Historical backlog: `docs/TASKS_HISTORY.md`. Engine architecture: `docs/ENGINE_V
 
 - **Restyling NL Mixer (2026-12-23)**: pannelli Sorgenti/Uscite con sfondo e bordo, contatori `SORGENTI - N`/`USCITE - N`, strip 152 px con barra colore, etichette `SEND`, `MUTE`, `MON`, `Opzioni`, `MIX-MINUS`, card uscite 132 px con titolo non troncato, tooltip/titoli accessibili su fader/pan/pulsanti/header, sfondo sfumato. Selftest mixer PASS (inclusi `sourceCountPersists`/`destinationCountPersists`).
 - **Release 0.6.2**: versione 0.6.2 con restyling NL Mixer e fix 0.6.1; da pubblicare su GitHub.
+
+- **Restyling NL Matrix 0.6.3 (2026-12-23)**: pannello sinistro a tab `Sorgenti / Destinazioni / Bus` con contatori; tab attiva mostra solo la sezione; campi larghezza clampata al pannello; etichette `Guadagno dB`; titoli accessibili; test `--selftest` 102/103 (solo format restore ambiente), `--layouttest` PASS, `--mixertest` PASS.

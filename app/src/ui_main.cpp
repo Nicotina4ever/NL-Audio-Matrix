@@ -4102,6 +4102,20 @@ namespace
             leftPanelArrow.setTooltip (L10n::tr ("Comprimi / espandi il pannello sinistro",
                                                  "Collapse / expand the left panel"));
             leftPanelArrow.onClick = [this] { setLeftPanelCollapsed (! leftPanelCollapsed); };
+            for (auto* tab : { &leftTabSources, &leftTabDestinations, &leftTabBuses })
+            {
+                addAndMakeVisible (*tab);
+                tab->setColour (juce::TextButton::buttonColourId, Palette::panelRaised);
+                tab->setColour (juce::TextButton::buttonOnColourId, Palette::violet.withAlpha (0.35f));
+                tab->setColour (juce::TextButton::textColourOffId, Palette::text);
+                tab->setColour (juce::TextButton::textColourOnId, Palette::text);
+            }
+            leftTabSources.setButtonText ("Sorgenti");
+            leftTabDestinations.setButtonText ("Destinazioni");
+            leftTabBuses.setButtonText ("Bus");
+            leftTabSources.onClick = [this] { showLeftSection (0); };
+            leftTabDestinations.onClick = [this] { showLeftSection (1); };
+            leftTabBuses.onClick = [this] { showLeftSection (2); };
 
             addAndMakeVisible (statusLabel);
             statusLabel.setColour (juce::Label::textColourId, Palette::success);
@@ -4271,6 +4285,10 @@ namespace
             sourceGain.setTooltip (L10n::tr ("Guadagno di ingresso/sorgente in dB (0 = unità). Applicato prima della matrice di routing.",
                                              "Input/source gain in dB (0 = unity). Applied before the routing matrix."));
             sourceGain.setText ("0", juce::dontSendNotification);
+            sourceGainLabel.setText (L10n::tr ("Guadagno dB", "Gain dB"), juce::dontSendNotification);
+            sourceGainLabel.setFont (juce::FontOptions (12.0f));
+            sourceGainLabel.setColour (juce::Label::textColourId, Palette::muted);
+            addAndMakeVisible (sourceGainLabel);
             addAndMakeVisible (sourceGain);
             sourcePan.setTextToShowWhenEmpty ("pan -1..1", Palette::muted);
             sourcePan.setText ("0", juce::dontSendNotification);
@@ -4299,6 +4317,10 @@ namespace
             destinationGain.setTooltip (L10n::tr ("Guadagno di destinazione in dB (0 = unità). Applicato dopo il mix della matrice.",
                                                   "Destination gain in dB (0 = unity). Applied after the matrix mix."));
             destinationGain.setText ("0", juce::dontSendNotification);
+            destinationGainLabel.setText (L10n::tr ("Guadagno dB", "Gain dB"), juce::dontSendNotification);
+            destinationGainLabel.setFont (juce::FontOptions (12.0f));
+            destinationGainLabel.setColour (juce::Label::textColourId, Palette::muted);
+            addAndMakeVisible (destinationGainLabel);
             addAndMakeVisible (destinationGain);
             busGain.setTextToShowWhenEmpty ("bus gain dB", Palette::muted);
             busGain.setTooltip (L10n::tr ("Guadagno del bus in dB (0 = unità).", "Bus gain in dB (0 = unity)."));
@@ -4712,6 +4734,7 @@ namespace
                                         (juce::Component*) &destinationMixMinus,
                                         (juce::Component*) &destinationName,
                                         (juce::Component*) &destinationGain,
+                                        (juce::Component*) &destinationGainLabel,
                                         (juce::Component*) &destinationEndpoint,
                                         (juce::Component*) &destinationChannels,
                                         (juce::Component*) &destinationPickChannels,
@@ -6418,6 +6441,11 @@ namespace
             log ("NL Audio Matrix mixer layout test");
             // Representative project: sources, buses and destinations with the
             // different strip layouts (pan/polarity vs monitor/mix-minus).
+            // Layout verification must not depend on whatever sections the
+            // operator left collapsed in preferences.
+            if (sourcesCollapsed) setSectionCollapsed (0, false);
+            if (destinationsCollapsed) setSectionCollapsed (1, false);
+            if (busesCollapsed) setSectionCollapsed (2, false);
             while ((int) sources.size() < 3) addNodeFromCanvas ("source");
             while ((int) buses.size() < 2) addNodeFromCanvas ("bus");
             while ((int) destinations.size() < 2) addNodeFromCanvas ("destination");
@@ -6559,6 +6587,18 @@ namespace
             repaint();
         }
 
+        void showLeftSection (int section)
+        {
+            leftTab = juce::jlimit (0, 2, section);
+            sourcesCollapsed = leftTab != 0;
+            destinationsCollapsed = leftTab != 1;
+            busesCollapsed = leftTab != 2;
+            updateSectionVisibility();
+            savePreferences();
+            updateDisclosureStates();
+            resized();
+        }
+
         void setSectionCollapsed (int section, bool collapsed)
         {
             if (section == 0) sourcesCollapsed = collapsed;
@@ -6578,6 +6618,7 @@ namespace
                                         (juce::Component*) &sourceType,
                                         (juce::Component*) &sourceName,
                                         (juce::Component*) &sourceGain,
+                                        (juce::Component*) &sourceGainLabel,
                                         (juce::Component*) &sourcePan,
                                         (juce::Component*) &sourcePolarity,
                                         (juce::Component*) &sourceDevice,
@@ -6639,8 +6680,8 @@ namespace
                 setLeftPanelCollapsed (false);
             if (kind == "source")
             {
-                if (sourcesCollapsed)
-                    setSectionCollapsed (0, false);
+                if (leftTab != 0 || sourcesCollapsed || ! destinationsCollapsed || ! busesCollapsed)
+                    showLeftSection (0);
                 for (int i = 0; i < (int) sources.size(); ++i)
                     if (sources[(size_t) i].id == id)
                     {
@@ -6652,8 +6693,8 @@ namespace
             }
             else if (kind == "destination")
             {
-                if (destinationsCollapsed)
-                    setSectionCollapsed (1, false);
+                if (leftTab != 1 || destinationsCollapsed || ! sourcesCollapsed || ! busesCollapsed)
+                    showLeftSection (1);
                 for (int i = 0; i < (int) destinations.size(); ++i)
                     if (destinations[(size_t) i].id == id)
                     {
@@ -6665,8 +6706,8 @@ namespace
             }
             else if (kind == "bus")
             {
-                if (busesCollapsed)
-                    setSectionCollapsed (2, false);
+                if (leftTab != 2 || busesCollapsed || ! sourcesCollapsed || ! destinationsCollapsed)
+                    showLeftSection (2);
                 for (int i = 0; i < (int) buses.size(); ++i)
                     if (buses[(size_t) i].id == id)
                     {
@@ -7165,6 +7206,8 @@ namespace
             if (! leftPanelCollapsed)
                 leftPaneResizer.setBounds (area.removeFromLeft (8));
             leftViewport.setVisible (! leftPanelCollapsed);
+            for (auto* tab : { &leftTabSources, &leftTabDestinations, &leftTabBuses })
+                tab->setVisible (! leftPanelCollapsed);
             if (leftPanelCollapsed)
             {
                 // Slim rail: the top-bar arrow is the obvious way back.
@@ -7172,6 +7215,13 @@ namespace
             }
             else
             {
+                auto tabRow = leftArea.removeFromTop (30);
+                const int tabWidth = juce::jmax (70, (tabRow.getWidth() - 4) / 3);
+                leftTabSources.setBounds (tabRow.removeFromLeft (tabWidth));
+                tabRow.removeFromLeft (2);
+                leftTabDestinations.setBounds (tabRow.removeFromLeft (tabWidth));
+                tabRow.removeFromLeft (2);
+                leftTabBuses.setBounds (tabRow);
                 leftViewport.setBounds (leftArea);
                 const int sourceHeight = sourcesCollapsed ? 32 : 620;
                 const int destinationHeight = destinationsCollapsed ? 32 : 620;
@@ -7180,7 +7230,7 @@ namespace
                 // sized to the visible sections so closed sections collapse and the
                 // viewport scrolls instead of clipping.
                 leftContent.setSize (juce::jmax (250, leftArea.getWidth() - 16),
-                                     sourceHeight + destinationHeight + busHeight + 24);
+                                     620 + 620 + 215 + 24);
                 auto left = leftContent.getLocalBounds().reduced (2, 0);
                 auto sourceArea = left.removeFromTop (sourceHeight);
                 auto sourceTitleRow = sourceArea.removeFromTop (sourcesCollapsed ? 30 : 28);
@@ -7238,7 +7288,13 @@ namespace
                         sourceFields.removeFromTop (3);
                     }
                     placeSource (sourceDriverEndpoint);
-                    placeSource (sourceGain);
+                    if (sourceGain.isVisible())
+                    {
+                        auto gainRow = sourceFields.removeFromTop (34);
+                        sourceGainLabel.setBounds (gainRow.removeFromLeft (juce::jmin (110, gainRow.getWidth() / 2)));
+                        sourceGain.setBounds (gainRow);
+                        sourceFields.removeFromTop (3);
+                    }
                     {
                         auto panRow = sourceFields.removeFromTop (34);
                         sourcePan.setBounds (panRow.removeFromLeft (124));
@@ -7290,7 +7346,13 @@ namespace
                     placeDest (destinationDevice);
                     placeDest (destinationDriverEndpoint);
                     placeDest (destinationDriverTarget);
-                    placeDest (destinationGain);
+                    if (destinationGain.isVisible())
+                    {
+                        auto gainRow = destFields.removeFromTop (34);
+                        destinationGainLabel.setBounds (gainRow.removeFromLeft (juce::jmin (110, gainRow.getWidth() / 2)));
+                        destinationGain.setBounds (gainRow);
+                        destFields.removeFromTop (3);
+                    }
                     placeDest (destinationMonitor);
                     placeDest (destinationMixMinus);
                 }
@@ -7326,6 +7388,13 @@ namespace
                     virtualDevicesButton.setBounds (busArea.removeFromTop (34).removeFromLeft (180));
                 }
             }
+
+            // Safety: a narrower left pane must never leave a field wider than its viewport content.
+            for (auto* child : leftContent.getChildren())
+                if (child->isVisible() && child->getRight() > leftContent.getWidth())
+                    child->setBounds (child->getX(), child->getY(),
+                                     juce::jmax (0, leftContent.getWidth() - child->getX()),
+                                     child->getHeight());
 
             // The canvas is the primary workspace. The technical route table is
             // intentionally hidden: cables and their context menu are the
@@ -7560,6 +7629,9 @@ namespace
                     if (ui->hasProperty ("qcBidirectional"))
                         qcBidirectional = (bool) ui->getProperty ("qcBidirectional");
                 }
+                leftTab = (sourcesCollapsed && ! destinationsCollapsed) ? 1
+                          : (sourcesCollapsed && destinationsCollapsed && ! busesCollapsed) ? 2 : 0;
+                updateSectionVisibility();
                 audioBar.setVisible (devicesPanelVisible);
                 sectionDevices.setToggleState (devicesPanelVisible, juce::dontSendNotification);
                 updateEngineStatusBar();
@@ -9182,6 +9254,19 @@ namespace
 
         void updateSourceFields()
         {
+            if (sourcesCollapsed)
+            {
+                for (auto* c : { (juce::Component*) &sourceEnabled, (juce::Component*) &sourceType,
+                                 (juce::Component*) &sourceName, (juce::Component*) &sourceChannels,
+                                 (juce::Component*) &sourcePickChannels, (juce::Component*) &sourceDevice,
+                                 (juce::Component*) &sourceEndpoint, (juce::Component*) &sourceProcess,
+                                 (juce::Component*) &sourcePickProcess, (juce::Component*) &sourceProcessTree,
+                                 (juce::Component*) &sourceBus, (juce::Component*) &sourceDriverEndpoint,
+                                 (juce::Component*) &sourceGain, (juce::Component*) &sourceGainLabel, (juce::Component*) &sourcePan,
+                                 (juce::Component*) &sourcePolarity })
+                    c->setVisible (false);
+                return;
+            }
             const auto type = sourceTypeKey (sourceType.getSelectedId());
             sourceEndpoint.setVisible (type == "loopback" || type == "capture");
             sourceChannels.setVisible (type == "asio-in");
@@ -9199,6 +9284,17 @@ namespace
 
         void updateDestinationFields()
         {
+            if (destinationsCollapsed)
+            {
+                for (auto* c : { (juce::Component*) &destinationType, (juce::Component*) &destinationName,
+                                 (juce::Component*) &destinationChannels, (juce::Component*) &destinationPickChannels,
+                                 (juce::Component*) &destinationEndpoint, (juce::Component*) &destinationDevice,
+                                 (juce::Component*) &destinationDriverEndpoint, (juce::Component*) &destinationDriverTarget,
+                                 (juce::Component*) &destinationGain, (juce::Component*) &destinationGainLabel, (juce::Component*) &destinationMonitor,
+                                 (juce::Component*) &destinationMixMinus })
+                    c->setVisible (false);
+                return;
+            }
             const auto type = destinationTypeKey (destinationType.getSelectedId());
             destinationEndpoint.setVisible (type == "render");
             destinationChannels.setVisible (type == "asio-out");
@@ -10526,6 +10622,11 @@ namespace
                 b.x = 360.0f; b.y = 40.0f + 82.0f * n;
                 buses.push_back (b);
             }
+            leftTab = kind == "source" ? 0 : kind == "destination" ? 1 : 2;
+            sourcesCollapsed = leftTab != 0;
+            destinationsCollapsed = leftTab != 1;
+            busesCollapsed = leftTab != 2;
+            updateSectionVisibility();
             refreshAll();
             applyProfile();
             setStatus (L10n::tr ("Nodo aggiunto — modifica il dispositivo nel pannello laterale", "Node added — edit its device in the side panel"));
@@ -10597,6 +10698,15 @@ namespace
 
         void refreshAll()
         {
+            leftTabSources.setButtonText (L10n::tr ("Sorgenti", "Sources") + " (" + juce::String ((int) sources.size()) + ")");
+            leftTabDestinations.setButtonText (L10n::tr ("Destinazioni", "Destinations") + " (" + juce::String ((int) destinations.size()) + ")");
+            leftTabBuses.setButtonText (L10n::tr ("Bus", "Buses") + " (" + juce::String ((int) buses.size()) + ")");
+            leftTabSources.setToggleState (leftTab == 0, juce::dontSendNotification);
+            leftTabDestinations.setToggleState (leftTab == 1, juce::dontSendNotification);
+            leftTabBuses.setToggleState (leftTab == 2, juce::dontSendNotification);
+            sourceTitle.setText (L10n::tr ("Sorgenti", "Sources") + " (" + juce::String ((int) sources.size()) + ")", juce::dontSendNotification);
+            destinationTitle.setText (L10n::tr ("Destinazioni", "Destinations") + " (" + juce::String ((int) destinations.size()) + ")", juce::dontSendNotification);
+            busTitle.setText (L10n::tr ("Bus interni", "Internal buses") + " (" + juce::String ((int) buses.size()) + ")", juce::dontSendNotification);
             sourceModel.rows.clear();
             for (const auto& s : sources)
                 sourceModel.rows.add (s.name + "  [" + s.type + "]");
@@ -12260,6 +12370,7 @@ namespace
         juce::Label statusLabel;
 
         juce::Label sourceTitle, destinationTitle, busTitle, routeTitle, metersTitle;
+        juce::Label sourceGainLabel, destinationGainLabel;
         MeterPanel metersPanel;
         RowModel sourceModel, destinationModel, busModel, routeModel;
         juce::ListBox sourceList, destinationList, busList, routeList;
@@ -12313,6 +12424,8 @@ namespace
         // engine status bar (see EngineStatusBar).
         EngineStatusBar statusBar;
         juce::TextButton sectionRouting, sectionStudio, sectionMixer, sectionDevices, sectionDiagnostics;
+        juce::TextButton leftTabSources, leftTabDestinations, leftTabBuses;
+        int leftTab = 0;
         // Quick Connect is a toolbar action that opens its own dialog; it is no
         // longer a permanent slot in the section strip.
         juce::TextButton quickConnectButton;
