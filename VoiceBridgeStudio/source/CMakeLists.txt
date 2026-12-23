@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(NLMatrix VERSION 0.6.6 LANGUAGES C CXX)
+project(NLMatrix VERSION 0.6.7 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -118,7 +118,7 @@ juce_add_gui_app(NLMatrixUI
     PRODUCT_NAME "NLMatrixUI"
     COMPANY_NAME "Nicola Lanci"
     BUNDLE_ID "com.nicolalanci.nlaudiomatrix"
-    VERSION "0.6.6"
+    VERSION "0.6.7"
     NEEDS_WEB_BROWSER FALSE
     NEEDS_CURL FALSE
     ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/../assets/nlmatrix_icon_big.png"
