@@ -3,6 +3,12 @@
 **Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Incremento 2026-12-23d — finestre staccate dinamiche, dettagli dispositivi separati
+
+- `DetachedEditorWindow::fitToContent()` adatta l'altezza alla sezione attiva (e al cambio tab); `DetachedPanelWindow` per Dispositivi/Connessioni si apre con altezza basata sul contenuto; `rightContent` non viene più stirato.
+- Dispositivi in colonna destra: layout stretto con titolo `Impostazioni audio`, `Dettagli dispositivi` separati da linea, righe a due livelli, campi avanzati a griglia 2 colonne; nessun testo sovrapposto.
+- Release 0.6.7.
+
 ## Incremento 2026-12-23c — colonna destra a 3 sezioni, editor staccato senza overlap
 
 - Editor Sorgenti/Destinazioni/Bus: rimosse le intestazioni di sezione duplicate (i tab sono l'unica intestazione); `layoutLeftEditor(contentWidth)` ricalcola la sezione attiva alla larghezza della finestra; test `left editor controls do not overlap` e `editor detach and reattach` PASS.

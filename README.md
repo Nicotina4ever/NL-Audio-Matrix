@@ -1,6 +1,6 @@
 # NL Audio Matrix / NL Audio Mixer
 
-**Release corrente:** `0.6.6` (colonna destra a 3 sezioni staccabili, editor staccato senza sovrapposizioni).
+**Release corrente:** `0.6.7` (finestre staccate dinamiche, dispositivi separati in impostazioni/dettagli).
 Il pacchetto pronto per l'uso è nella cartella **`RELEASE/`**: installer, versioni
 portable, estensione REAPER, preset e documentazione.
 

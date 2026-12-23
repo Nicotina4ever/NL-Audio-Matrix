@@ -2305,6 +2305,11 @@ namespace
                 parent->removeChildComponent (&content);
         }
 
+        int preferredHeight() const
+        {
+            return 8 + 32 + 6 + juce::jmax (120, content.getHeight()) + 8;
+        }
+
         void resized() override
         {
             auto r = getLocalBounds().reduced (8);
@@ -2352,6 +2357,14 @@ namespace
         }
 
         void setActiveTab (int tab) { if (host != nullptr) host->setActiveTab (tab); }
+
+        void fitToContent()
+        {
+            if (host == nullptr)
+                return;
+            const int chrome = juce::jmax (30, getHeight() - host->getHeight());
+            setSize (getWidth(), juce::jlimit (420, 1200, host->preferredHeight() + chrome));
+        }
         void setTabLabels (const juce::String& s, const juce::String& d, const juce::String& b)
         {
             if (host != nullptr) host->setTabLabels (s, d, b);
@@ -7007,7 +7020,11 @@ namespace
             savePreferences();
             updateDisclosureStates();
             if (editorDetached)
+            {
                 layoutLeftEditor (leftContent.getWidth());
+                if (editorWindow != nullptr)
+                    editorWindow->fitToContent();
+            }
             resized();
         }
 
@@ -7835,7 +7852,7 @@ namespace
                 devicesDetachButton.setVisible (false);
             }
 
-            rightContent.setSize (contentW, juce::jmax (right.getHeight(), y + 4));
+            rightContent.setSize (contentW, juce::jmax (1, y + 4));
 
 
             // Left column (sources / destinations / buses) with its own
@@ -9907,6 +9924,7 @@ namespace
                 });
             editorWindow->setActiveTab (leftTab);
             updateDetachedEditorTabs();
+            editorWindow->fitToContent();
             resized();
         }
 
@@ -9934,7 +9952,7 @@ namespace
                 parent->removeChildComponent (connectionsHost.get());
             detachedConnectionsWindow = new DetachedPanelWindow (
                 L10n::tr ("NL Audio Matrix - Connessioni", "NL Audio Matrix - Connections"),
-                *connectionsHost, 430, 460,
+                *connectionsHost, 430, juce::jlimit (240, 620, 150 + (int) routes.size() * 26 + 80),
                 [safe = juce::Component::SafePointer<MainComponent> (this)]
                 {
                     if (safe != nullptr)
@@ -9964,7 +9982,7 @@ namespace
                 parent->removeChildComponent (&audioBar);
             detachedDevicesWindow = new DetachedPanelWindow (
                 L10n::tr ("NL Audio Matrix - Dispositivi", "NL Audio Matrix - Devices"),
-                audioBar, 620, 460,
+                audioBar, 620, juce::jlimit (240, 620, audioBar.preferredHeightForWidth (600) + 80),
                 [safe = juce::Component::SafePointer<MainComponent> (this)]
                 {
                     if (safe != nullptr)
