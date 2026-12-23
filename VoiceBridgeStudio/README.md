@@ -33,3 +33,8 @@ Questa cartella è il pacchetto di passaggio per integrare il motore di **NL Aud
 - Non copiare codice/asset proprietari di REAPER o VB-Audio: usare solo comportamento osservato e implementazione originale.
 - La web app non deve parlare direttamente con il driver ASIO: il processo `NLMatrixRouter.exe` possiede il device; la web app parla con un backend di controllo.
 - ReaRoute ASIO è già predisposto come driver opzionale: non serve un driver NL.
+
+## Aggiornamento 0.6.2
+
+- NL Mixer ristilizzato (pannelli Sorgenti/Uscite, contatori, etichette SEND/MUTE/MON/Opzioni/MIX-MINUS, tooltip accessibili, card uscite non troncate).
+- Sorgenti in `source/` aggiornate alla versione 0.6.2.

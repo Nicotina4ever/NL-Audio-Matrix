@@ -14,11 +14,11 @@
 | `REAPER_ANALYSIS.md` | 1602 | `f5c8e3ec297c637518095704186095a3aa94d232d12ef094414b2030fe6ffe0e` |
 | `samples/apollo-to-cable.example.json` | 1598 | `9e52280fb92fd984338f653071966108b89a51927a127093a9a72d6d1ff1efb9` |
 | `samples/remote-spec.example.json` | 325 | `b5a500af240d857325219a0d1c04f20e0dbceaf7bc8e5e77cc33a8333baddb71` |
-| `source/build_info.h` | 1079 | `0c91a35848428d605fb2cfd401e441abdeb9c59e884410f168badc5b8cf798ca` |
-| `source/CMakeLists.txt` | 7827 | `6beb5c4bab2bb013dba03f9c99af23e4e0065914859e562905c7736fc9959cc8` |
+| `source/build_info.h` | 1079 | `1f27739e4e5cf08f494ef32ccbdfcdc808bb4d1abb801e7890f42700d77b1f64` |
+| `source/CMakeLists.txt` | 7827 | `3701d4de122816292ece7479a907b521f453e6356ed9ae881d4a99a5e30e0d57` |
 | `source/engine_tuning.h` | 7102 | `fb019be89e3bb00630f13d1edcb6d3a2747f1dc230cad2610f5deffb8c87e98a` |
 | `source/matrix_engine.h` | 10370 | `d815204c77eda690d9d745d9698b13107a393ff840cd461cf3ed2b9df8d65351` |
-| `source/mixer_main.cpp` | 200522 | `5b4996c6a14d232708d634c00aab36584555b6e4b3799f5380fce35ef8e6628e` |
+| `source/mixer_main.cpp` | 203149 | `072cadac60f6dc64bddaca9f538e9d1667161feb161334ac55fac3e49722ef07` |
 | `source/mixer_panel.h` | 24141 | `6b863aebeccbed6244ac185a7cc7f56a978a311b26fb5e084a37da2fcc00adf0` |
 | `source/mixer_remote_setup.h` | 10159 | `22e63d75aac4125553cd8447b8b897c8ada70f0f5815c25d32aa70b449d74ef5` |
 | `source/nl_driver_client.cpp` | 4450 | `d998b32d60d4ddfeab47db346d5d1e39f7927db7360aeca69cc238274590f403` |
