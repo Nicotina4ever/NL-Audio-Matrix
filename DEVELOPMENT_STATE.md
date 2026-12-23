@@ -3,6 +3,12 @@
 **Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Incremento 2026-12-23e — Dispositivi riempie lo spazio, campi avanzati leggibili (sostituzione 0.6.7)
+
+- Colonna destra: Misuratori 100 px, Connessioni 120 px, Dispositivi occupa l'altezza residua; `rightContent` alta come la viewport.
+- AudioFormatBar: soglia layout stretto a 560 px; righe dispositivo a due livelli; campi avanzati in griglia 2 colonne con etichetta sopra il campo (niente troncature); endpoint list espandibile per usare lo spazio.
+- Release 0.6.7 ricostruita e ricaricata senza cambiare numero versione.
+
 ## Incremento 2026-12-23d — finestre staccate dinamiche, dettagli dispositivi separati
 
 - `DetachedEditorWindow::fitToContent()` adatta l'altezza alla sezione attiva (e al cambio tab); `DetachedPanelWindow` per Dispositivi/Connessioni si apre con altezza basata sul contenuto; `rightContent` non viene più stirato.

@@ -1156,3 +1156,5 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 | Colonna destra 3 sezioni 0.6.6 | PASS (layout) | Host | `--layouttest`, `--mixertest`, `--selftest` | 0.6.6 | layout/mixer PASS; detach editor/connessioni/dispositivi PASS; selftest 95/106 con 11 FAIL router/ASIO per Apollo non connesso (`Could not open ASIO device`) | temp logs | test visivo su monitor utente consigliato |
 
 | Finestre staccate dinamiche 0.6.7 | PASS | Host | `--layouttest`, `--mixertest`, `--selftest` | 0.6.7 | layout/mixer PASS; detach editor/connessioni/dispositivi PASS; selftest 95/106 con 11 FAIL router/ASIO per Apollo non connesso | temp logs | — |
+
+| Dispositivi leggibile 0.6.7b | PASS | Host | `--layouttest`, `--mixertest` | 0.6.7 | layout/mixer PASS; screenshot 1600x900 verificato | reports/ui-verify-fill3 | — |

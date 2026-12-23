@@ -3489,7 +3489,7 @@ namespace
                 h += 2 + advancedHeightForWidth (width);
             h += 2 + 15 + windowsListHeight; // Windows endpoint inventory
             h += 4;
-            return juce::jlimit (56, narrow ? 420 : 260, h);
+            return juce::jlimit (56, narrow ? 520 : 260, h);
         }
 
         void paint (juce::Graphics& g) override
@@ -3609,19 +3609,19 @@ namespace
 
             area.removeFromTop (2);
             windowsEndpointsLabel.setBounds (area.removeFromTop (15));
-            windowsEndpointsView.setBounds (area.removeFromTop (windowsListHeight));
+            const int endpointsHeight = juce::jmax (windowsListHeight, area.getHeight() - 2);
+            windowsEndpointsView.setBounds (area.removeFromTop (endpointsHeight));
         }
 
     private:
         static constexpr int rowHeight = 28;
-        static constexpr int narrowRowHeight = 52;
-        static bool isNarrow (int width) { return width > 0 && width < 500; }
+        static constexpr int narrowRowHeight = 54;
+        static bool isNarrow (int width) { return width > 0 && width < 560; }
         static int rowHeightForWidth (int width) { return isNarrow (width) ? narrowRowHeight : rowHeight; }
-        static int advancedHeightForWidth (int width) { return isNarrow (width) ? (3 * 26 + 2 * 4) : advancedHeight; }
+        static int advancedHeightForWidth (int width) { return isNarrow (width) ? (3 * 42 + 2 * 4) : advancedHeight; }
         int visibleRowCountForWidth (int width) const
         {
-            return isNarrow (width) ? juce::jlimit (1, 2, (int) rows.size())
-                                    : juce::jlimit (1, 3, (int) rows.size());
+            return juce::jlimit (1, 3, (int) rows.size());
         }
         static constexpr int advancedHeight = 26;
         static constexpr int windowsListHeight = 44;
@@ -3813,7 +3813,7 @@ namespace
                                             &advDriverMaxEditor, &advChunkEditor, &advServoEditor };
             if (isNarrow (area.getWidth()))
             {
-                const int rowH = 26;
+                const int rowH = 42;
                 const int gap = 4;
                 for (int r = 0; r < 3; ++r)
                 {
@@ -3824,8 +3824,9 @@ namespace
                         const int i = r * 2 + c;
                         auto cell = row.removeFromLeft (c == 0 ? half : row.getWidth());
                         if (c == 0) row.removeFromLeft (gap);
-                        labels[i]->setBounds (cell.removeFromLeft (juce::jmax (44, cell.getWidth() * 48 / 100)));
-                        editors[i]->setBounds (cell);
+                        labels[i]->setBounds (cell.removeFromTop (16));
+                        cell.removeFromTop (2);
+                        editors[i]->setBounds (cell.removeFromTop (24));
                     }
                     if (r < 2) area.removeFromTop (gap);
                 }
@@ -7804,12 +7805,13 @@ namespace
                 y += headerH;
             };
 
+            const int totalH = right.getHeight();
             if (detachedMetersWindow == nullptr)
             {
                 layoutHeader (metersTitle, metersDetachButton);
                 metersPanel.setVisible (true);
-                metersPanel.setBounds (0, y, contentW, 170);
-                y += 170 + 6;
+                metersPanel.setBounds (0, y, contentW, 100);
+                y += 100 + 6;
             }
             else
             {
@@ -7823,8 +7825,11 @@ namespace
                 routeTitle.setText (L10n::tr ("Connessioni"), juce::dontSendNotification);
                 layoutHeader (routeTitle, connectionsDetachButton);
                 connectionsHost->setVisible (true);
-                connectionsHost->setBounds (0, y, contentW, 150);
-                y += 150 + 6;
+                int connH = 120;
+                if (detachedDevicesWindow != nullptr || ! devicesPanelVisible)
+                    connH = juce::jmax (120, totalH - y - 6);
+                connectionsHost->setBounds (0, y, contentW, connH);
+                y += connH + 6;
             }
             else
             {
@@ -7841,9 +7846,11 @@ namespace
                 audioBar.setVisible (devOpen);
                 if (devOpen)
                 {
-                    const int barH = audioBar.preferredHeightForWidth (contentW);
+                    const int preferred = audioBar.preferredHeightForWidth (contentW);
+                    const int available = juce::jmax (180, totalH - y - 4);
+                    const int barH = juce::jmax (preferred, available);
                     audioBar.setBounds (0, y, contentW, barH);
-                    y += barH + 6;
+                    y += barH + 4;
                 }
             }
             else
@@ -7852,7 +7859,7 @@ namespace
                 devicesDetachButton.setVisible (false);
             }
 
-            rightContent.setSize (contentW, juce::jmax (1, y + 4));
+            rightContent.setSize (contentW, juce::jmax (totalH, y + 4));
 
 
             // Left column (sources / destinations / buses) with its own
