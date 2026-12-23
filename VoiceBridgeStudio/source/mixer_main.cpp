@@ -92,18 +92,18 @@ static float meterNormFromDb (float db)
 
 // Palette derived from the NL Voice logo: deep violet-black surfaces,
 // electric violet primary, magenta/pink secondary and cyan pulse accents.
-static juce::Colour colBackground()   { return juce::Colour (0xff100a19); }
-static juce::Colour colPanel()        { return juce::Colour (0xff1b1228); }
-static juce::Colour colPanelAlt()     { return juce::Colour (0xff2a1e44); }
-static juce::Colour colLine()         { return juce::Colour (0xff3f2c66); }
-static juce::Colour colText()         { return juce::Colour (0xfff2edfc); }
-static juce::Colour colMuted()        { return juce::Colour (0xffa99cc9); }
-static juce::Colour colAccent()       { return juce::Colour (0xff8b4dff); }
-static juce::Colour colAccentDark()   { return juce::Colour (0xff5b21c9); }
-static juce::Colour colCyan()         { return juce::Colour (0xff45d7e3); }
-static juce::Colour colPink()         { return juce::Colour (0xffef4b9d); }
-static juce::Colour colPeak()         { return juce::Colour (0xfff6f2ff); }
-static juce::Colour colRed()          { return juce::Colour (0xfff0507e); }
+static juce::Colour colBackground()   { return juce::Colour (0xff121019); }
+static juce::Colour colPanel()        { return juce::Colour (0xff1b1826); }
+static juce::Colour colPanelAlt()     { return juce::Colour (0xff252132); }
+static juce::Colour colLine()         { return juce::Colour (0xff4a4160); }
+static juce::Colour colText()         { return juce::Colour (0xffe9e4f2); }
+static juce::Colour colMuted()        { return juce::Colour (0xffb4aac6); }
+static juce::Colour colAccent()       { return juce::Colour (0xff8f7ae0); }
+static juce::Colour colAccentDark()   { return juce::Colour (0xff5b4a9e); }
+static juce::Colour colCyan()         { return juce::Colour (0xff66b8c4); }
+static juce::Colour colPink()         { return juce::Colour (0xffc979a7); }
+static juce::Colour colPeak()         { return juce::Colour (0xffe9e4f2); }
+static juce::Colour colRed()          { return juce::Colour (0xffd67c88); }
 
 static juce::Font uiFont (float height, bool bold = false)
 {
@@ -1243,7 +1243,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto bounds = getLocalBounds().toFloat().reduced (1.0f);
-        g.setColour (juce::Colour (0xff0b0d10));
+        g.setColour (juce::Colour (0xff0f0e14));
         g.fillRoundedRectangle (bounds, 2.0f);
         g.setColour (colLine().withAlpha (0.75f));
         g.drawRoundedRectangle (bounds, 2.0f, 1.0f);
@@ -1326,7 +1326,7 @@ public:
         fader.setValue (source.gainDb, juce::dontSendNotification);
         fader.setColour (juce::Slider::thumbColourId, colAccent());
         fader.setColour (juce::Slider::trackColourId, colAccentDark());
-        fader.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff2a303a));
+        fader.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff282631));
         fader.onValueChange = [this]
         {
             source.gainDb = (float) fader.getValue();
@@ -1382,7 +1382,7 @@ public:
         pan.setValue (source.pan, juce::dontSendNotification);
         pan.setColour (juce::Slider::thumbColourId, colAccent());
         pan.setColour (juce::Slider::trackColourId, colAccentDark());
-        pan.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff2a303a));
+        pan.setColour (juce::Slider::backgroundColourId, juce::Colour (0xff282631));
         pan.onValueChange = [this]
         {
             source.pan = (float) pan.getValue();
@@ -1396,7 +1396,7 @@ public:
         mute.setClickingTogglesState (true);
         mute.setToggleState (source.muted, juce::dontSendNotification);
         mute.setColour (juce::TextButton::buttonOnColourId, colRed());
-        mute.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2b313b));
+        mute.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2a2833));
         mute.onClick = [this]
         {
             source.muted = mute.getToggleState();
@@ -1409,7 +1409,7 @@ public:
         sendButton.setTooltip ("Includi la sorgente nell invio remoto (SEND)");
         sendButton.setClickingTogglesState (true);
         sendButton.setColour (juce::TextButton::buttonOnColourId, colAccentDark());
-        sendButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2b313b));
+        sendButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2a2833));
         sendButton.onClick = [this]
         {
             if (onRoutingChanged)
@@ -1421,7 +1421,7 @@ public:
         monitorButton.setTooltip ("Includi la sorgente nel monitor locale (MON)");
         monitorButton.setClickingTogglesState (true);
         monitorButton.setColour (juce::TextButton::buttonOnColourId, colCyan().darker (0.35f));
-        monitorButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2b313b));
+        monitorButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2a2833));
         monitorButton.onClick = [this]
         {
             if (onRoutingChanged)
@@ -1625,7 +1625,7 @@ public:
         mute.setClickingTogglesState (true);
         mute.setToggleState (destination.muted, juce::dontSendNotification);
         mute.setColour (juce::TextButton::buttonOnColourId, colRed());
-        mute.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2b313b));
+        mute.setColour (juce::TextButton::buttonColourId, juce::Colour (0xff2a2833));
         mute.onClick = [this]
         {
             destination.muted = mute.getToggleState();
@@ -1851,7 +1851,7 @@ public:
         endpoints.setMultiLine (true);
         endpoints.setReadOnly (true);
         endpoints.setScrollbarsShown (true);
-        endpoints.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff111419));
+        endpoints.setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff17151e));
         endpoints.setColour (juce::TextEditor::textColourId, colMuted());
         endpoints.setFont (uiFont (11.0f));
         addAndMakeVisible (endpoints);
@@ -2070,7 +2070,7 @@ public:
 
     void paint (juce::Graphics& g) override
     {
-        g.fillAll (juce::Colour (0xff171b21));
+        g.fillAll (juce::Colour (0xff191720));
     }
 
     void resized() override
@@ -2297,7 +2297,7 @@ public:
         return s;
     }
 
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff171b21)); }
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff191720)); }
 
     void resized() override
     {
@@ -2640,7 +2640,7 @@ public:
         return d;
     }
 
-    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff171b21)); }
+    void paint (juce::Graphics& g) override { g.fillAll (juce::Colour (0xff191720)); }
 
     void resized() override
     {
@@ -3274,17 +3274,17 @@ private:
             setColour (juce::ComboBox::backgroundColourId, colPanelAlt());
             setColour (juce::ComboBox::textColourId, colText());
             setColour (juce::ComboBox::outlineColourId, colLine());
-            setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff241840));
+            setColour (juce::PopupMenu::backgroundColourId, juce::Colour (0xff2a2438));
             setColour (juce::PopupMenu::textColourId, colText());
             setColour (juce::PopupMenu::highlightedBackgroundColourId, colAccentDark());
             setColour (juce::PopupMenu::highlightedTextColourId, juce::Colours::white);
-            setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff120c20));
+            setColour (juce::TextEditor::backgroundColourId, juce::Colour (0xff14111c));
             setColour (juce::TextEditor::textColourId, colText());
             setColour (juce::TextEditor::outlineColourId, colLine());
             setColour (juce::Label::textColourId, colText());
             setColour (juce::ToggleButton::textColourId, colText());
             setColour (juce::ToggleButton::tickColourId, colAccent());
-            setColour (juce::AlertWindow::backgroundColourId, juce::Colour (0xff171026));
+            setColour (juce::AlertWindow::backgroundColourId, juce::Colour (0xff1b1826));
             setColour (juce::AlertWindow::textColourId, colText());
             setColour (juce::AlertWindow::outlineColourId, colLine());
         }
@@ -3342,11 +3342,11 @@ private:
         juce::Image icon (juce::Image::ARGB, 32, 32, true);
         {
             juce::Graphics g (icon);
-            g.setColour (juce::Colour (0xff5b21c9));
+            g.setColour (juce::Colour (0xff5b4a9e));
             g.fillEllipse (1.0f, 1.0f, 30.0f, 30.0f);
-            g.setColour (juce::Colour (0xff8b4dff));
+            g.setColour (juce::Colour (0xff8f7ae0));
             g.fillEllipse (6.0f, 6.0f, 20.0f, 20.0f);
-            g.setColour (juce::Colour (0xff45d7e3));
+            g.setColour (juce::Colour (0xff66b8c4));
             g.drawEllipse (1.0f, 1.0f, 30.0f, 30.0f, 2.0f);
             g.setColour (juce::Colours::white);
             g.setFont (uiFont (12.0f, true));

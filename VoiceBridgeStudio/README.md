@@ -46,3 +46,7 @@ Questa cartella è il pacchetto di passaggio per integrare il motore di **NL Aud
 ## Aggiornamento 0.6.4
 
 - Fix etichetta guadagno duplicata; verifica manuale del picker canali ASIO.
+
+## Aggiornamento 0.6.5
+
+- Palette comfort, sezioni Sorgenti/Destinazioni/Bus separate e editor staccabile in finestra.
