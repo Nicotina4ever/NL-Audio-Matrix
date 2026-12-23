@@ -25,8 +25,8 @@ struct MixerStripInfo
 // dock) instead of compressing buttons and labels into unusable slivers.
 namespace MixerMetrics
 {
-    constexpr int minStripWidth = 136;
-    constexpr int maxStripWidth = 208;
+    constexpr int minStripWidth = 132;
+    constexpr int maxStripWidth = 196;
     constexpr int padding = 8;
     constexpr int headerHeight = 40;
     constexpr int panHeight = 22;
@@ -106,7 +106,7 @@ public:
         };
 
         addAndMakeVisible (mute);
-        mute.setButtonText ("M");
+        mute.setButtonText ("MUTE");
         mute.setColour (juce::TextButton::buttonOnColourId, Palette::magenta);
         mute.setClickingTogglesState (true);
         mute.setToggleState (info.muted, juce::dontSendNotification);
@@ -117,7 +117,7 @@ public:
         };
 
         addAndMakeVisible (solo);
-        solo.setButtonText ("S");
+        solo.setButtonText ("SOLO");
         solo.setColour (juce::TextButton::buttonOnColourId, Palette::cyan);
         solo.setClickingTogglesState (true);
         solo.setToggleState (info.solo, juce::dontSendNotification);
@@ -251,8 +251,12 @@ public:
     void paint (juce::Graphics& g) override
     {
         auto bounds = getLocalBounds().toFloat().reduced (2.0f);
+        const auto accent = info.kind == "source" ? Palette::cyan
+                             : info.kind == "bus" ? Palette::violet : Palette::magenta;
         g.setColour (Palette::panel.brighter (0.03f));
         g.fillRoundedRectangle (bounds, 8.0f);
+        g.setColour (accent.withAlpha (info.enabled ? 0.75f : 0.25f));
+        g.fillRoundedRectangle (bounds.withHeight (4.0f).reduced (6.0f, 0.0f), 2.0f);
         g.setColour (info.enabled ? Palette::outline : Palette::magenta.withAlpha (0.7f));
         g.drawRoundedRectangle (bounds, 8.0f, 1.0f);
 
@@ -382,10 +386,15 @@ public:
     std::function<void (const juce::String&, const juce::String&, bool)> onMonitor;
     std::function<void (const juce::String&, const juce::String&, juce::Component*)> onMixMinus;
     std::function<void()> onClose;
+    std::function<void()> onDetach;
 
     MixerComponent()
     {
         addAndMakeVisible (viewport);
+        addAndMakeVisible (detach);
+        detach.setButtonText (L10n::tr ("Stacca", "Detach"));
+        detach.setTooltip (L10n::tr ("Apri il mixer in una finestra ridimensionabile", "Open the mixer in a resizable window"));
+        detach.onClick = [this] { if (onDetach) onDetach(); };
         addAndMakeVisible (close);
         close.setButtonText ("X");
         close.setTooltip (L10n::tr ("Chiudi mixer", "Close mixer"));
@@ -424,6 +433,8 @@ public:
     {
         auto header = getLocalBounds().reduced (8).removeFromTop (24);
         close.setBounds (header.removeFromRight (28));
+        header.removeFromRight (4);
+        detach.setBounds (header.removeFromRight (76));
         viewport.setBounds (getLocalBounds().reduced (8).withTrimmedTop (28));
         layoutStrips();
     }
@@ -507,7 +518,7 @@ private:
 
     juce::Viewport viewport;
     juce::Component content;
-    juce::TextButton close;
+    juce::TextButton close, detach;
     std::vector<std::unique_ptr<MixerStrip>> strips;
 };
 

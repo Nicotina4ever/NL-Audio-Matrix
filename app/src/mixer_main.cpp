@@ -2254,6 +2254,9 @@ public:
         processEditor.setText (previous, juce::dontSendNotification);
     }
 
+    int selectedCountForTest() const { return channelsBox.getSelectedId(); }
+    void setCountForTest (int n) { channelsBox.setSelectedId (n, juce::sendNotificationSync); }
+
     SourceModel getResult() const
     {
         SourceModel s = source;
@@ -2394,8 +2397,10 @@ private:
 
     void refreshChannelChoices (int maxChannels, const juce::StringArray& names)
     {
+        const int selectedCount = channelsBox.getSelectedId();
         const int wantedCount = juce::jlimit (1, juce::jmax (1, maxChannels),
-                                              channelsBox.getSelectedId());
+                                              selectedCount > 0 ? selectedCount
+                                                                : juce::jmax (1, source.channelCount()));
         channelsBox.clear (juce::dontSendNotification);
         for (int i = 1; i <= juce::jmax (1, maxChannels); ++i)
             channelsBox.addItem (juce::String (i), i);
@@ -2437,8 +2442,6 @@ private:
                 if (pair.inputIndex >= 0 && pair.inputIndex < names.size())
                     names.set (pair.inputIndex, names[pair.inputIndex]
                         + "  [loopback da uscita " + juce::String (pair.outputIndex + 1) + "]");
-        channelsBox.setSelectedId (juce::jlimit (1, count, source.channelCount()),
-                                   juce::dontSendNotification);
         refreshChannelChoices (count, names);
     }
 
@@ -2449,17 +2452,12 @@ private:
             return;
 
         const bool capture = typeBox.getSelectedId() == 2;
-        const auto& list = capture ? inventory.captureEndpoints : inventory.renderEndpoints;
         const int count = endpointChannelCount (inventory, capture, endpoint);
 
         juce::StringArray names;
         for (int i = 0; i < count; ++i)
             names.add ("Canale " + juce::String (i + 1));
 
-        const bool sourceIsEndpoint = source.type == "capture" || source.type == "loopback";
-        channelsBox.setSelectedId (sourceIsEndpoint && list.contains (endpoint)
-                                       ? source.channelCount() : juce::jmin (2, count),
-                                   juce::dontSendNotification);
         refreshChannelChoices (count, names);
     }
 
@@ -2589,6 +2587,9 @@ public:
             refreshEndpointChannels();
         initialising = false;
     }
+
+    int selectedCountForTest() const { return channelsBox.getSelectedId(); }
+    void setCountForTest (int n) { channelsBox.setSelectedId (n, juce::sendNotificationSync); }
 
     DestinationModel getResult() const
     {
@@ -2741,12 +2742,6 @@ private:
         for (int i = 0; i < count; ++i)
             names.add ("Canale " + juce::String (i + 1));
 
-        const bool destinationIsRender = destination.type == "render";
-        const int previousCount = destination.channelCount();
-        channelsBox.setSelectedId (destinationIsRender
-                                       && inventory.renderEndpoints.contains (endpoint)
-                                       ? previousCount : juce::jmin (2, count),
-                                   juce::dontSendNotification);
         refreshChannelChoices (count, names);
     }
 
@@ -2771,9 +2766,6 @@ private:
                 if (pair.outputIndex >= 0 && pair.outputIndex < names.size())
                     names.set (pair.outputIndex, names[pair.outputIndex]
                         + "  [loopback verso ingresso " + juce::String (pair.inputIndex + 1) + "]");
-        const int previousCount = destination.channelCount();
-        channelsBox.setSelectedId (juce::jlimit (1, count, previousCount),
-                                   juce::dontSendNotification);
         refreshChannelChoices (count, names);
     }
 
@@ -3063,6 +3055,25 @@ public:
                 && sr.numChannels == 2 && dr.type == "driver" && dr.driverEndpoint == 2
                 && dr.numChannels == 2 && exported && cfgText.contains ("\"driver\"")
                 && cfgText.contains ("\"driverEndpoint\""));
+        }
+        {
+            AsioChannels probe;
+            for (int i = 1; i <= 8; ++i) probe.inputs.add ("In " + juce::String (i));
+            for (int i = 1; i <= 8; ++i) probe.outputs.add ("Out " + juce::String (i));
+            Inventory countInv = inv;
+            countInv.asioChannels["Test ASIO"] = probe;
+            ProjectModel countProject;
+            countProject.asioDrivers.add ("Test ASIO");
+            SourceModel countSource; countSource.type = "asio"; countSource.numChannels = 1;
+            DestinationModel countDest; countDest.type = "asio"; countDest.numChannels = 2;
+            SourceEditorPanel sourcePanel (&countSource, countProject, countInv);
+            DestinationEditorPanel destPanel (&countDest, countProject, countInv);
+            sourcePanel.setCountForTest (4);
+            destPanel.setCountForTest (6);
+            c->setProperty ("sourceCountPersists", sourcePanel.selectedCountForTest() == 4
+                && sourcePanel.getResult().numChannels == 4);
+            c->setProperty ("destinationCountPersists", destPanel.selectedCountForTest() == 6
+                && destPanel.getResult().numChannels == 6);
         }
         main.project = saved; main.rebuildStrips();
         auto snapshot = [&] (juce::Component& component, const char* filename)

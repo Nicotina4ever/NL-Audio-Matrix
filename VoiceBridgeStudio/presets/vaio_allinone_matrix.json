@@ -1,0 +1,76 @@
+{
+  "name": "All-in-one VAIO + VB-Cable",
+  "version": 3,
+  "graphClock": "independent",
+  "graphSampleRate": 48000,
+  "graphBuffer": 512,
+  "engine": {
+    "bufferMode": "safe"
+  },
+  "devices": [],
+  "buses": [],
+  "sources": [
+    {
+      "id": "vaioIn1",
+      "name": "VAIO In 1",
+      "type": "vaio-in",
+      "vaioChannel": 1,
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "fallbackEndpoint": "CABLE Input (VB-Audio Virtual Cable)"
+    },
+    {
+      "id": "cableCapture",
+      "name": "CABLE Output",
+      "type": "loopback",
+      "endpoint": "CABLE Input (VB-Audio Virtual Cable)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "vaioOut1",
+      "name": "VAIO Out 1",
+      "type": "vaio-out",
+      "vaioChannel": 1,
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true,
+      "fallbackEndpoint": "CABLE Input (VB-Audio Virtual Cable)"
+    },
+    {
+      "id": "cableRender",
+      "name": "CABLE Input",
+      "type": "render",
+      "endpoint": "CABLE Input (VB-Audio Virtual Cable)",
+      "channels": [
+        0,
+        1
+      ],
+      "enabled": true
+    }
+  ],
+  "routes": [
+    {
+      "source": "vaioIn1",
+      "destination": "cableRender",
+      "gainDb": 0,
+      "enabled": true
+    },
+    {
+      "source": "cableCapture",
+      "destination": "vaioOut1",
+      "gainDb": 0,
+      "enabled": true
+    }
+  ]
+}

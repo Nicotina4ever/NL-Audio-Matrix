@@ -1,0 +1,150 @@
+{
+  "app": "NL Audio Mixer",
+  "version": "0.2.0",
+  "name": "ReaRoute 4ch - Telegram / WhatsApp / Chrome / Mic locale",
+  "preset": "custom",
+  "asioDrivers": [
+    "Universal Audio USB",
+    "ReaRoute ASIO (x64)"
+  ],
+  "independentClock": false,
+  "sampleRate": 48000,
+  "bufferSize": 512,
+  "rateAuto": true,
+  "bufferAuto": true,
+  "engineMode": "balanced",
+  "engineAutostart": false,
+  "closeToTray": true,
+  "sources": [
+    {
+      "id": "s1",
+      "name": "Telegram",
+      "type": "process",
+      "deviceIndex": 0,
+      "firstChannel": 0,
+      "numChannels": 2,
+      "endpoint": "",
+      "process": "Telegram.exe",
+      "gainDb": 0,
+      "muted": false,
+      "pan": 0,
+      "polarity": false,
+      "enabled": true
+    },
+    {
+      "id": "s2",
+      "name": "WhatsApp",
+      "type": "process",
+      "deviceIndex": 0,
+      "firstChannel": 0,
+      "numChannels": 2,
+      "endpoint": "",
+      "process": "WhatsApp.Root.exe",
+      "gainDb": 0,
+      "muted": false,
+      "pan": 0,
+      "polarity": false,
+      "enabled": true
+    },
+    {
+      "id": "s3",
+      "name": "Chrome",
+      "type": "process",
+      "deviceIndex": 0,
+      "firstChannel": 0,
+      "numChannels": 2,
+      "endpoint": "",
+      "process": "chrome.exe",
+      "gainDb": 0,
+      "muted": false,
+      "pan": 0,
+      "polarity": false,
+      "enabled": true
+    },
+    {
+      "id": "s4",
+      "name": "Mic locale Focusrite",
+      "type": "capture",
+      "deviceIndex": 0,
+      "firstChannel": 0,
+      "numChannels": 2,
+      "endpoint": "Analogue 1 + 2 (2- Focusrite USB Audio)",
+      "process": "",
+      "gainDb": 0,
+      "muted": false,
+      "pan": 0,
+      "polarity": false,
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "d1",
+      "name": "ReaRoute 1",
+      "type": "asio",
+      "deviceIndex": 1,
+      "firstChannel": 0,
+      "numChannels": 1,
+      "endpoint": "",
+      "role": "none",
+      "gainDb": 0,
+      "muted": false,
+      "exclude": [
+        "s2",
+        "s3",
+        "s4"
+      ]
+    },
+    {
+      "id": "d2",
+      "name": "ReaRoute 2",
+      "type": "asio",
+      "deviceIndex": 1,
+      "firstChannel": 1,
+      "numChannels": 1,
+      "endpoint": "",
+      "role": "none",
+      "gainDb": 0,
+      "muted": false,
+      "exclude": [
+        "s1",
+        "s3",
+        "s4"
+      ]
+    },
+    {
+      "id": "d3",
+      "name": "ReaRoute 3",
+      "type": "asio",
+      "deviceIndex": 1,
+      "firstChannel": 2,
+      "numChannels": 1,
+      "endpoint": "",
+      "role": "none",
+      "gainDb": 0,
+      "muted": false,
+      "exclude": [
+        "s1",
+        "s2",
+        "s4"
+      ]
+    },
+    {
+      "id": "d4",
+      "name": "ReaRoute 4",
+      "type": "asio",
+      "deviceIndex": 1,
+      "firstChannel": 3,
+      "numChannels": 1,
+      "endpoint": "",
+      "role": "none",
+      "gainDb": 0,
+      "muted": false,
+      "exclude": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    }
+  ]
+}

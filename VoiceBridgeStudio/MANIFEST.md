@@ -1,0 +1,35 @@
+# MANIFEST — file copiati in VoiceBridgeStudio
+
+| File | Byte | SHA-256 |
+|---|---:|---|
+| `ENGINE_REFERENCE.md` | 5567 | `7d87f85653203798c0e5c52d61f08de4ecf7624363cde281ab1f78e464686070` |
+| `HANDOFF.md` | 6598 | `4bcea92a6201784a30c83dd37a0a37f75b1553b8dfae486d437fc594d13b73f1` |
+| `presets/nl_allinone_matrix.json` | 1491 | `12b399f2fa565df06ee7ba2669c05d42cc9450da76490e6366ac9007d8f7d422` |
+| `presets/rearoute_4ch_matrix.json` | 2418 | `1d9820d5530823cf5b17e7c5a4ce4dc98feaf7d5ae25534b6910aa98ae88c6ae` |
+| `presets/rearoute_4ch_mixer.json` | 2981 | `114143e5d4ebc8587907908299a6b0a81a3ea2ca9667c49995577f452aae8f35` |
+| `presets/vaio_allinone_matrix.json` | 1466 | `8ddf17f173a881d9c893ad0a97b1cc6f5a40485803f1ca4be45f2c0cbdb79385` |
+| `presets/vbmatrix_vasio8_matrix.json` | 3642 | `96934522a0a91af39d6f2c42bd08342d165bc9316c69e062966a62cf375f1b02` |
+| `presets/vbmatrix_vasio8_mixer.json` | 5814 | `74dc06faa7d77c2694afae1d13c54d921399b7c26f099d11906455801a81b2de` |
+| `README.md` | 2073 | `1580be8874540ff26a23f8033769d03b2e79e9c5bcff12617fc61c78880716c4` |
+| `REAPER_ANALYSIS.md` | 1602 | `f5c8e3ec297c637518095704186095a3aa94d232d12ef094414b2030fe6ffe0e` |
+| `samples/apollo-to-cable.example.json` | 1598 | `9e52280fb92fd984338f653071966108b89a51927a127093a9a72d6d1ff1efb9` |
+| `samples/remote-spec.example.json` | 325 | `b5a500af240d857325219a0d1c04f20e0dbceaf7bc8e5e77cc33a8333baddb71` |
+| `source/build_info.h` | 1079 | `0c91a35848428d605fb2cfd401e441abdeb9c59e884410f168badc5b8cf798ca` |
+| `source/CMakeLists.txt` | 7827 | `6beb5c4bab2bb013dba03f9c99af23e4e0065914859e562905c7736fc9959cc8` |
+| `source/engine_tuning.h` | 7102 | `fb019be89e3bb00630f13d1edcb6d3a2747f1dc230cad2610f5deffb8c87e98a` |
+| `source/matrix_engine.h` | 10370 | `d815204c77eda690d9d745d9698b13107a393ff840cd461cf3ed2b9df8d65351` |
+| `source/mixer_main.cpp` | 200522 | `5b4996c6a14d232708d634c00aab36584555b6e4b3799f5380fce35ef8e6628e` |
+| `source/mixer_panel.h` | 24141 | `6b863aebeccbed6244ac185a7cc7f56a978a311b26fb5e084a37da2fcc00adf0` |
+| `source/mixer_remote_setup.h` | 10159 | `22e63d75aac4125553cd8447b8b897c8ada70f0f5815c25d32aa70b449d74ef5` |
+| `source/nl_driver_client.cpp` | 4450 | `d998b32d60d4ddfeab47db346d5d1e39f7927db7360aeca69cc238274590f403` |
+| `source/nl_driver_client.h` | 1287 | `bffe87d398cca92f2aef6c466b705325da9a9a681b9ae838e0b773135c47912e` |
+| `source/process_loopback.cpp` | 11425 | `4fcb37b33fde649c2de4727bec1eb46466d8b0ccb4bb54eb43e23808eb141734` |
+| `source/process_loopback.h` | 1477 | `e6164bc86892614e534614aa79abbd4b3056db036b13be3a6f833675c90a39fc` |
+| `source/router_main.cpp` | 334007 | `3a0dac759ebed054140b0481911b022ec6447affb74dd11141fc8c1471435f03` |
+| `source/vaio_bridge.cpp` | 7144 | `090d6c97ad82e2d9da17d460976f62f2d3891e778a4062da36ecf0d34a3f53fc` |
+| `source/vaio_bridge.h` | 1062 | `3a7dff54dd72b3798404b08d7a48d38c678d568bda27bbbac3461b8ffe7c4667` |
+| `source/vasio_host.cpp` | 12476 | `e4eb03df369172dd594a31cee8f4b656a7b63f5c281271fc4f586e1e5e986662` |
+| `source/vasio_host.h` | 2886 | `bbb9386f9ba2d6a874b7377032af3be0c52b28ac96ed7220bfefa62abb2b32c3` |
+| `source/wasapi_loopback.cpp` | 15327 | `0b9b59497b4f242720e9bf0b4718e0f977efa9a5f21dac09fed867426e93831a` |
+| `source/wasapi_loopback.h` | 3156 | `f32f5dea5b66e81174a4a96c628461ea3ded7ed556d20e574024dac68d3d81b1` |
+| `WEB_INTEGRATION.md` | 6191 | `6260bc3ad75d51c388aa006f9727b6627a276dfa34f0fc4e9592c315c1e81e50` |

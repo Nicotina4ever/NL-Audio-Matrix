@@ -3799,13 +3799,11 @@ namespace
             configureLabel (channelLabel, L10n::tr ("Canale ASIO (1 = primo)",
                                                     "ASIO channel (1 = first)"));
             addAndMakeVisible (channelLabel);
-            channel.setText (juce::String (juce::jmax (1, initialChannel)),
-                             juce::dontSendNotification);
-            channel.setInputRestrictions (3, "0123456789");
-            channel.setJustification (juce::Justification::centredLeft);
-            channel.setTooltip (L10n::tr ("Un solo canale ASIO, numerazione 1-based",
-                                          "One ASIO channel, 1-based numbering"));
-            channel.onReturnKey = [this] { start.triggerClick(); };
+            for (int i = 1; i <= 128; ++i)
+                channel.addItem (L10n::tr ("Canale ", "Channel ") + juce::String (i), i);
+            channel.setSelectedId (juce::jlimit (1, 128, initialChannel), juce::dontSendNotification);
+            channel.setTooltip (L10n::tr ("Scegli il canale ASIO dall'elenco (1 = primo canale)",
+                                          "Choose the ASIO channel from the list (1 = first channel)"));
             addAndMakeVisible (channel);
 
             configureLabel (nlEndpointLabel, L10n::tr ("Endpoint NL Mic", "NL Mic endpoint"));
@@ -3886,7 +3884,7 @@ namespace
 
         bool isWindowsEndpointMode() const { return mode.getSelectedId() == 2; }
         juce::String getDriver() const { return driver.getText().trim(); }
-        int getChannel() const { return juce::jlimit (1, 128, channel.getText().getIntValue()); }
+        int getChannel() const { return juce::jlimit (1, 128, channel.getSelectedId()); }
         int getNlEndpointIndex() const
         {
             return juce::jlimit (0, 3, nlEndpoint.getSelectedId() - 1);
@@ -4028,7 +4026,7 @@ namespace
         juce::ComboBox mode, driver, nlEndpoint, render, capture, direction;
         juce::Label modeLabel, driverLabel, channelLabel, nlEndpointLabel, renderLabel,
                     captureLabel, directionLabel, hint;
-        juce::TextEditor channel;
+        juce::ComboBox channel;
         juce::TextButton start, cancel;
 
         JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (QuickConnectDialogComponent)
@@ -4141,7 +4139,7 @@ namespace
                 setStatus (L10n::tr ("Routing: patchbay centrale", "Routing: central patchbay"));
             };
             sectionStudio.onClick = [this] { openStudio(); };
-            sectionMixer.onClick = [this] { openMixer(); };
+            sectionMixer.onClick = [this] { toggleMixer(); };
             sectionDevices.onClick = [this] { setDevicesPanelVisible (! devicesPanelVisible); };
             sectionDiagnostics.onClick = [this] { openDiagnostics(); };
 
@@ -4150,7 +4148,7 @@ namespace
             // intrusive.  It now lives as a compact toolbar button in the top
             // action row and opens exactly the same dialog.
             addAndMakeVisible (quickConnectButton);
-            quickConnectButton.setButtonText (L10n::tr ("Connessione rapida", "Quick Connect"));
+            quickConnectButton.setButtonText (L10n::tr ("Avvio guidato (semplice)", "Guided setup (simple)"));
             quickConnectButton.setTooltip (L10n::tr (
                 "Crea al volo il routing minimo (ASIO -> endpoint NL o endpoint Windows già firmato). "
                 "Il preset Connessione rapida non sovrascrive i profili Studio.",
@@ -4238,8 +4236,12 @@ namespace
                                                        "Independent virtual endpoint pair used by this source. "
                                                        "Pair 1 is NL Return 1; pair N is NL Return N."));
             addAndMakeVisible (sourceDriverEndpoint);
-            sourceName.setTextToShowWhenEmpty ("source name", Palette::muted);
-            sourceChannels.setTextToShowWhenEmpty ("ASIO channels, e.g. 1,2", Palette::muted);
+            sourceName.setTitle ("Nome sorgente");
+            sourceName.setDescription ("Nome leggibile della sorgente");
+            sourceName.setTextToShowWhenEmpty ("Nome sorgente", Palette::muted);
+            sourceChannels.setTitle ("Canali sorgente");
+            sourceChannels.setDescription ("Canali 1-based separati da virgola; usa il pulsante Scegli canali per l'elenco");
+            sourceChannels.setTextToShowWhenEmpty ("1,2 (oppure Scegli canali...)", Palette::muted);
             sourceChannels.setTooltip (L10n::tr ("Numeri di canale ASIO come mostrati dal driver (1-based), "
                                                  "separati da virgola. Ignorati dalle sorgenti non ASIO.",
                                                  "ASIO channel numbers as shown by the ASIO driver (1-based), "
@@ -4250,7 +4252,7 @@ namespace
                                                 "Application to capture: executable name (e.g. Source-Connect.exe) "
                                                 "or process id. The whole process tree can be included."));
             addAndMakeVisible (sourceName);
-            sourcePickChannels.setButtonText ("Scegli canali...");
+            sourcePickChannels.setButtonText ("Scegli canali (1,2...)");
             sourcePickChannels.setTooltip ("Elenca i canali reali del dispositivo selezionato.");
             sourcePickChannels.onClick = [this] { openChannelPicker (true); };
             addAndMakeVisible (sourcePickChannels);
@@ -4312,7 +4314,7 @@ namespace
             addAndMakeVisible (updateSourceButton);
             addAndMakeVisible (removeSourceButton);
             addSourceButton.setButtonText ("Add source");
-            updateSourceButton.setButtonText ("Update");
+            updateSourceButton.setButtonText (L10n::tr ("Aggiorna / Rinomina", "Update / Rename"));
             removeSourceButton.setButtonText ("Remove");
 
             addSection (destinationTitle, "Destinations (outputs)");
@@ -4339,14 +4341,18 @@ namespace
                                                             "Independent virtual endpoint pair used by this destination. "
                                                             "Pair 1 is NL Mic 1; pair N is NL Mic N."));
             addAndMakeVisible (destinationDriverEndpoint);
-            destinationName.setTextToShowWhenEmpty ("destination name", Palette::muted);
-            destinationChannels.setTextToShowWhenEmpty ("ASIO channels, e.g. 1,2", Palette::muted);
+            destinationName.setTitle ("Nome destinazione");
+            destinationName.setDescription ("Nome leggibile della destinazione");
+            destinationName.setTextToShowWhenEmpty ("Nome destinazione", Palette::muted);
+            destinationChannels.setTitle ("Canali destinazione");
+            destinationChannels.setDescription ("Canali 1-based separati da virgola; usa il pulsante Scegli canali per l'elenco");
+            destinationChannels.setTextToShowWhenEmpty ("1,2 (oppure Scegli canali...)", Palette::muted);
             destinationChannels.setTooltip (L10n::tr ("Numeri di canale di uscita ASIO (1-based), separati da virgola. "
                                                       "Ignorati dalle destinazioni non ASIO.",
                                                       "ASIO output channel numbers (1-based), comma separated. "
                                                       "Ignored by non-ASIO destinations."));
             addAndMakeVisible (destinationName);
-            destinationPickChannels.setButtonText ("Scegli canali...");
+            destinationPickChannels.setButtonText ("Scegli canali (1,2...)");
             destinationPickChannels.setTooltip ("Elenca i canali reali della destinazione selezionata.");
             destinationPickChannels.onClick = [this] { openChannelPicker (false); };
             addAndMakeVisible (destinationPickChannels);
@@ -4356,7 +4362,7 @@ namespace
             addAndMakeVisible (updateDestinationButton);
             addAndMakeVisible (removeDestinationButton);
             addDestinationButton.setButtonText ("Add destination");
-            updateDestinationButton.setButtonText ("Update");
+            updateDestinationButton.setButtonText (L10n::tr ("Aggiorna / Rinomina", "Update / Rename"));
             removeDestinationButton.setButtonText ("Remove");
 
             addSection (busTitle, "Internal buses (no Windows device)");
@@ -4600,6 +4606,7 @@ namespace
                 if (row >= 0 && row < (int) sources.size())
                 {
                     fillSourceFields (row);
+                    leftViewport.setViewPosition (0, juce::jmax (0, sourceName.getY() - 90));
                     patchbay.selectNode ("source", sources[(size_t) row].id);
                 }
             };
@@ -4617,6 +4624,7 @@ namespace
                 if (row >= 0 && row < (int) destinations.size())
                 {
                     fillDestinationFields (row);
+                    leftViewport.setViewPosition (0, juce::jmax (0, destinationName.getY() - 90));
                     patchbay.selectNode ("destination", destinations[(size_t) row].id);
                 }
             };
@@ -4793,7 +4801,11 @@ namespace
 
         void startEngine() { startRouter(); }
         void stopEngine() { stopRouter(); }
-        bool isEngineRunning() const { return router != nullptr && router->isRunning(); }
+        bool isEngineRunning() const
+        {
+            return (router != nullptr && router->isRunning())
+                   || (adoptedRouter && countRouterProcesses() > 0);
+        }
 
         void runRealInputTest()
         {
@@ -7039,7 +7051,7 @@ namespace
             const int barHeight = devicesPanelVisible ? audioBar.getPreferredHeight() : 0;
             auto top = area.removeFromTop (76 + barHeight + 30);
             auto topRow = top.removeFromTop (36);
-            const bool compact = area.getWidth() < 1200;
+            const bool compact = area.getWidth() < 1500;
             profileName.setBounds (topRow.removeFromLeft (compact ? 128 : 220));
             topRow.removeFromLeft (compact ? 4 : 6);
             asioLabel.setBounds (topRow.removeFromLeft (compact ? 140 : 175));
@@ -7087,8 +7099,9 @@ namespace
                 // A mixer strip needs ~324 px for name+fader+dB+buttons; keep the
                 // dock tall enough that nothing is cut off at 1366x768 and above,
                 // while still leaving the routing area usable on very small windows.
-                const int minDock = 330;
-                const int dockHeight = juce::jlimit (160, juce::jmax (160, area.getHeight() - 120),
+                const int minDock = 308;
+                const int maxDock = juce::jmax (minDock, area.getHeight() - 40);
+                const int dockHeight = juce::jlimit (minDock, maxDock,
                                                      juce::jmax (minDock, mixerHeight));
                 auto mixerArea = area.removeFromBottom (dockHeight);
                 mixerResizer.setBounds (mixerArea.removeFromTop (8));
@@ -7160,8 +7173,8 @@ namespace
             else
             {
                 leftViewport.setBounds (leftArea);
-                const int sourceHeight = sourcesCollapsed ? 32 : 530;
-                const int destinationHeight = destinationsCollapsed ? 32 : 540;
+                const int sourceHeight = sourcesCollapsed ? 32 : 620;
+                const int destinationHeight = destinationsCollapsed ? 32 : 620;
                 const int busHeight = busesCollapsed ? 32 : 215;
                 // Row heights grew with the +1 pt legibility pass; the content is
                 // sized to the visible sections so closed sections collapse and the
@@ -7202,16 +7215,6 @@ namespace
                     placeSource (sourceEnabled);
                     placeSource (sourceType);
                     placeSource (sourceName);
-                    placeSource (sourceGain);
-                    {
-                        auto panRow = sourceFields.removeFromTop (34);
-                        sourcePan.setBounds (panRow.removeFromLeft (124));
-                        panRow.removeFromLeft (6);
-                        sourcePolarity.setBounds (panRow.removeFromLeft (200));
-                        sourceFields.removeFromTop (3);
-                    }
-                    placeSource (sourceDevice);
-                    placeSource (sourceEndpoint);
                     if (sourceChannels.isVisible())
                     {
                         auto channelRow = sourceFields.removeFromTop (34);
@@ -7221,6 +7224,9 @@ namespace
                         sourcePickChannels.setBounds (channelRow);
                         sourceFields.removeFromTop (3);
                     }
+                    placeSource (sourceDevice);
+                    placeSource (sourceEndpoint);
+                    placeSource (sourceBus);
                     if (sourceProcess.isVisible())
                     {
                         auto processRow = sourceFields.removeFromTop (34);
@@ -7231,8 +7237,15 @@ namespace
                         sourceProcessTree.setBounds (sourceFields.removeFromTop (26));
                         sourceFields.removeFromTop (3);
                     }
-                    placeSource (sourceBus);
                     placeSource (sourceDriverEndpoint);
+                    placeSource (sourceGain);
+                    {
+                        auto panRow = sourceFields.removeFromTop (34);
+                        sourcePan.setBounds (panRow.removeFromLeft (124));
+                        panRow.removeFromLeft (6);
+                        sourcePolarity.setBounds (panRow.removeFromLeft (200));
+                        sourceFields.removeFromTop (3);
+                    }
                 }
 
                 left.removeFromTop (4);
@@ -7264,11 +7277,6 @@ namespace
                     };
                     placeDest (destinationType);
                     placeDest (destinationName);
-                    placeDest (destinationGain);
-                    placeDest (destinationDevice);
-                    placeDest (destinationMonitor);
-                    placeDest (destinationMixMinus);
-                    placeDest (destinationEndpoint);
                     if (destinationChannels.isVisible())
                     {
                         auto channelRow = destFields.removeFromTop (34);
@@ -7278,8 +7286,13 @@ namespace
                         destinationPickChannels.setBounds (channelRow);
                         destFields.removeFromTop (3);
                     }
+                    placeDest (destinationEndpoint);
+                    placeDest (destinationDevice);
                     placeDest (destinationDriverEndpoint);
                     placeDest (destinationDriverTarget);
+                    placeDest (destinationGain);
+                    placeDest (destinationMonitor);
+                    placeDest (destinationMixMinus);
                 }
 
                 left.removeFromTop (4);
@@ -7529,8 +7542,9 @@ namespace
                     busesCollapsed = (bool) ui->getProperty ("busesCollapsed");
                     // Modular surface (new keys; defaults keep the patchbay
                     // clean and the engine autostarting, as requested).
-                    if (ui->hasProperty ("devicesPanelVisible"))
-                        devicesPanelVisible = (bool) ui->getProperty ("devicesPanelVisible");
+                    // Devices/format details are on-demand: always start with the
+                    // compact routing surface, even for older saved layouts.
+                    devicesPanelVisible = false;
                     if (ui->hasProperty ("engineAutostart"))
                         engineAutostart = (bool) ui->getProperty ("engineAutostart");
                     if (ui->hasProperty ("exitOnClose"))
@@ -7635,14 +7649,24 @@ namespace
                 const int y = (int) o->getProperty ("y");
                 const int requestedW = juce::jmax (900, (int) o->getProperty ("w"));
                 const int requestedH = juce::jmax (520, (int) o->getProperty ("h"));
-                if (const auto* display = juce::Desktop::getInstance().getDisplays()
-                                              .getDisplayForRect ({ x, y, requestedW, requestedH }))
+                // Always bring the restored window onto the primary display: a
+                // saved layout from a different monitor/resolution must never
+                // leave the application off-screen or wider than the monitor.
+                const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay();
+                if (display != nullptr)
                 {
                     const auto area = display->userArea;
-                    const int w = juce::jmin (requestedW, area.getWidth() - 40);
-                    const int h = juce::jmin (requestedH, area.getHeight() - 80);
-                    const int nx = juce::jlimit (area.getX() + 20, area.getRight() - w - 20, x);
-                    const int ny = juce::jlimit (area.getY() + 20, area.getBottom() - h - 20, y);
+                    const int w = juce::jlimit (900, juce::jmax (900, area.getWidth() - 40), requestedW);
+                    const int h = juce::jlimit (520, juce::jmax (520, area.getHeight() - 80), requestedH);
+                    int nx = x, ny = y;
+                    if (x < area.getX() || x + w > area.getRight()
+                        || y < area.getY() || y + h > area.getBottom())
+                    {
+                        nx = area.getCentreX() - w / 2;
+                        ny = area.getCentreY() - h / 2;
+                    }
+                    nx = juce::jlimit (area.getX(), juce::jmax (area.getX(), area.getRight() - w), nx);
+                    ny = juce::jlimit (area.getY(), juce::jmax (area.getY(), area.getBottom() - h), ny);
                     top->setBounds (nx, ny, w, h);
                 }
                 else
@@ -8358,6 +8382,7 @@ namespace
                     showMixMinusMenu (id, anchor);
             };
             mixerPanel.onClose = [this] { setMixerVisible (false); };
+            mixerPanel.onDetach = [this] { openDetachedMixer(); };
             mixerResizer.onDragDelta = [this] (int delta)
             {
                 mixerHeight = juce::jlimit (160, juce::jmax (220, getHeight() / 2), mixerHeight + delta);
@@ -8375,6 +8400,29 @@ namespace
             resized();
             setStatus (visible ? L10n::tr ("Mixer visibile", "Mixer visible")
                              : L10n::tr ("Mixer nascosto", "Mixer hidden"));
+        }
+
+        void openDetachedMixer()
+        {
+            configureMixer();
+            auto* detached = new MixerComponent();
+            detached->getStrips = mixerPanel.getStrips;
+            detached->getLevels = mixerPanel.getLevels;
+            detached->onGain = mixerPanel.onGain;
+            detached->onPan = mixerPanel.onPan;
+            detached->onMute = mixerPanel.onMute;
+            detached->onSolo = mixerPanel.onSolo;
+            detached->onPolarity = mixerPanel.onPolarity;
+            detached->onEnabled = mixerPanel.onEnabled;
+            detached->onMonitor = mixerPanel.onMonitor;
+            detached->onMixMinus = mixerPanel.onMixMinus;
+            detached->onClose = [detached]
+            {
+                if (auto* w = detached->findParentComponentOfClass<juce::DocumentWindow>())
+                    w->setVisible (false);
+            };
+            new MixerWindow (detached);
+            setStatus (L10n::tr ("Mixer staccato in finestra", "Mixer detached to a window"));
         }
 
         void openMixer() { setMixerVisible (true); }
@@ -8918,6 +8966,7 @@ namespace
                 case 4003: saveLayoutInteractive(); break;
                 case 4004: loadLayoutInteractive(); break;
                 case 4005: setMixerVisible (false); break;
+                case 4006: openDetachedMixer(); break;
                 case 3003:
                     juce::AlertWindow::showMessageBoxAsync (
                         juce::MessageBoxIconType::InfoIcon,
@@ -9284,7 +9333,11 @@ namespace
 
         void updateEngineStatusBar()
         {
-            const bool running = router != nullptr && router->isRunning();
+            const bool childRunning = router != nullptr && router->isRunning();
+            const bool externalRunning = adoptedRouter && countRouterProcesses() > 0;
+            if (adoptedRouter && ! externalRunning)
+                adoptedRouter = false;
+            const bool running = childRunning || externalRunning;
             const double now = juce::Time::getMillisecondCounterHiRes();
             const double meterAgeSec = lastEngineMeterMs > 0.0 ? (now - lastEngineMeterMs) / 1000.0 : 1.0e9;
 
@@ -9297,9 +9350,13 @@ namespace
             }
             else if (running)
             {
-                if (lastEngineMeterMs <= 0.0)
+                if (lastEngineMeterMs <= 0.0 && ! externalRunning)
                 {
                     stateKey = "Starting"; state = L10n::tr ("Avvio", "Starting"); colour = Palette::cyan;
+                }
+                else if (externalRunning && lastEngineMeterMs <= 0.0)
+                {
+                    stateKey = "Running"; state = L10n::tr ("In esecuzione", "Running"); colour = Palette::success;
                 }
                 else if (! engineHealthy || meterAgeSec > 5.0 || lastCallbackAgeMs > 500.0)
                 {
@@ -9325,6 +9382,8 @@ namespace
             if (engineBuffer > 0 && engineRate > 0.0)
                 detail << "  ·  " << juce::String (engineBuffer) << " smp ("
                        << juce::String (1000.0 * engineBuffer / engineRate, 1) << " ms)";
+            if (externalRunning)
+                detail << (detail.isNotEmpty() ? "  ·  " : "") << L10n::tr ("motore esterno", "external engine");
             if (stateKey == "Error")
                 detail << (detail.isNotEmpty() ? "  ·  " : "") << engineLastError;
             else if (! running && engineLastError.isEmpty())
@@ -9529,7 +9588,12 @@ namespace
             if (type != "asio-in" && type != "asio-out")
                 return {};
 
-            const auto names = discoverChannels (forSource);
+            auto names = discoverChannels (forSource);
+            if (names.isEmpty())
+            {
+                for (int i = 1; i <= 32; ++i)
+                    names.add ("Canale " + juce::String (i));
+            }
             if (names.isEmpty() || names[0].containsIgnoreCase ("offline")
                 || names[0].containsIgnoreCase ("Windows endpoint"))
                 return {};
@@ -9592,13 +9656,64 @@ namespace
                                                                   : destinationDriverEndpoint.getSelectedId()));
             else if (type == "bus")
                 device = forSource ? sourceBus.getText() : "Internal";
+            else if (type == "vasio-in" || type == "vasio-out" || type == "vaio-in" || type == "vaio-out")
+                device = juce::String (type.startsWith ("vasio") ? "VASIO " : "VAIO ")
+                         + juce::String (forSource ? "In " : "Out ")
+                         + juce::String (juce::jmax (1, forSource ? sourceDriverEndpoint.getSelectedId()
+                                                                   : destinationDriverEndpoint.getSelectedId()));
             else if (type == "process")
                 device = sourceProcess.getText().isNotEmpty() ? sourceProcess.getText() : "Process";
             if (device.isEmpty()) device = type;
+            const int paren = device.indexOfChar ('(');
+            if (paren > 0) device = device.substring (0, paren).trim();
             const auto channelText = displayChannels (channels);
             return channelText.isEmpty() ? device
                                         : device + L10n::utf8 (" · ") + (forSource ? "Input " : "Output ")
                                               + channelText;
+        }
+
+        juce::String uniqueNodeName (const juce::String& base, bool forSource) const
+        {
+            auto used = [&] (const juce::String& candidate)
+            {
+                if (forSource)
+                {
+                    for (const auto& s : sources) if (s.name == candidate) return true;
+                }
+                else
+                {
+                    for (const auto& d : destinations) if (d.name == candidate) return true;
+                }
+                return false;
+            };
+            if (! used (base)) return base;
+            for (int i = 2; i < 10000; ++i)
+            {
+                const auto candidate = base + " " + juce::String (i);
+                if (! used (candidate)) return candidate;
+            }
+            return base;
+        }
+
+        void ensureUniqueNodeNames()
+        {
+            std::set<juce::String> usedSources, usedDestinations;
+            for (auto& s : sources)
+            {
+                auto base = s.name.isNotEmpty() ? s.name : juce::String ("Sorgente");
+                auto name = base;
+                for (int i = 2; usedSources.count (name) != 0; ++i) name = base + " " + juce::String (i);
+                s.name = name;
+                usedSources.insert (name);
+            }
+            for (auto& d : destinations)
+            {
+                auto base = d.name.isNotEmpty() ? d.name : juce::String ("Destinazione");
+                auto name = base;
+                for (int i = 2; usedDestinations.count (name) != 0; ++i) name = base + " " + juce::String (i);
+                d.name = name;
+                usedDestinations.insert (name);
+            }
         }
 
         void openProcessPicker()
@@ -10000,7 +10115,7 @@ namespace
             s.type = sourceTypeKey (sourceType.getSelectedId());
             s.name = sourceName.getText().trim();
             if (s.name.isEmpty())
-                s.name = autoNodeName (true);
+                s.name = uniqueNodeName (autoNodeName (true), true);
             s.endpoint = sourceEndpoint.getText();
             s.deviceId = sourceDevice.getSelectedId() <= 1
                              ? juce::String() : "asio:" + sourceDevice.getText();
@@ -10043,7 +10158,7 @@ namespace
 
             sources.push_back (s);
             sourceName.clear();
-            sourceChannels.clear();
+            sourceChannels.setText ("1,2", juce::dontSendNotification);
             sourceProcess.clear();
             refreshAll();
             setStatus (L10n::tr ("Sorgente aggiunta", "Source added"));
@@ -10073,7 +10188,7 @@ namespace
             d.type = destinationTypeKey (destinationType.getSelectedId());
             d.name = destinationName.getText().trim();
             if (d.name.isEmpty())
-                d.name = autoNodeName (false);
+                d.name = uniqueNodeName (autoNodeName (false), false);
             d.endpoint = destinationEndpoint.getText();
             d.deviceId = destinationDevice.getSelectedId() <= 1
                              ? juce::String() : "asio:" + destinationDevice.getText();
@@ -10103,7 +10218,7 @@ namespace
 
             destinations.push_back (d);
             destinationName.clear();
-            destinationChannels.clear();
+            destinationChannels.setText ("1,2", juce::dontSendNotification);
             refreshAll();
             setStatus (L10n::tr ("Destinazione aggiunta", "Destination added"));
         }
@@ -10990,6 +11105,7 @@ namespace
                 savePreferences(); // keep preferences.json in sync with the profile
             // C16: a loaded profile is authoritative for devices[] format/Auto
             // and for the engine buffer, so the main-window bar must follow it.
+            ensureUniqueNodeNames();
             refreshAudioBar();
             refreshAll();
             return true;
@@ -11053,7 +11169,11 @@ namespace
                                                 stopRouter();
                                                 juce::String error;
                                                 if (readProfile (file, error))
+                                                {
+                                                    ensureUniqueNodeNames();
+                                                    refreshAll();
                                                     setStatus (L10n::tr ("Caricato ", "Loaded ") + file.getFileName());
+                                                }
                                                 else
                                                     setStatus (error);
                                             }
@@ -11148,6 +11268,25 @@ namespace
             audioBar.setActuals ({});
         }
 
+        void adoptExternalRouter (const juce::String& why)
+        {
+            adoptedRouter = true;
+            engineLastError.clear();
+            idleStopped = false;
+            telemetryFile = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                .getChildFile ("nlmatrix_router_telemetry.log");
+            routerLogFile = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                .getChildFile ("nlmatrix_router.log");
+            routerControlFile = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                    .getChildFile ("nlmatrix_router_control.txt");
+            lastEngineMeterMs = 0.0;
+            startStop.setButtonText (L10n::tr ("Ferma"));
+            logLine ("external router adopted; " + why);
+            setStatus (L10n::tr ("Motore NL Audio Matrix gia' attivo: adottato dall'applicazione",
+                                 "NL Audio Matrix engine already running: adopted by the application"));
+            updateEngineStatusBar();
+        }
+
         void startRouter()
         {
             if (router != nullptr && router->isRunning())
@@ -11166,9 +11305,7 @@ namespace
                 juce::String slotReason;
                 if (! clearStrayRouterForStart (slotReason))
                 {
-                    engineLastError = slotReason;
-                    setStatus (slotReason);
-                    updateEngineStatusBar();
+                    adoptExternalRouter (slotReason);
                     return;
                 }
             }
@@ -11287,6 +11424,22 @@ namespace
 
         void stopRouter()
         {
+            if (adoptedRouter)
+            {
+                if (routerControlFile.existsAsFile())
+                    routerControlFile.replaceWithText ("stop\n");
+                const auto deadline = juce::Time::getMillisecondCounterHiRes() + 2500.0;
+                while (countRouterProcesses() > 0
+                       && juce::Time::getMillisecondCounterHiRes() < deadline)
+                    juce::Thread::sleep (50);
+                if (countRouterProcesses() > 0)
+                {
+                    setStatus (L10n::tr ("Il motore esterno non risponde al canale di stop: chiudilo dal tray",
+                                         "The external engine does not answer the stop channel: close it from the tray"));
+                    return;
+                }
+                adoptedRouter = false;
+            }
             if (router != nullptr)
                 stopRouterGracefully();
             engineLastError.clear();
@@ -11299,7 +11452,7 @@ namespace
 
         void toggleRouter()
         {
-            if (router != nullptr && router->isRunning())
+            if (isEngineRunning())
             {
                 stopRouter();
                 setStatus (L10n::tr ("Router fermato", "Router stopped"));
@@ -11753,7 +11906,9 @@ namespace
             // setting live.  This only polls the registry on the existing UI
             // timer; the audio/meter path is untouched.
             pollSystemTheme();
-            if (router == nullptr)
+            if (router == nullptr && ! adoptedRouter && countRouterProcesses() > 0)
+                adoptExternalRouter ("timer detected an existing NLMatrixRouter");
+            if (router == nullptr && ! adoptedRouter)
                 return;
 
             juce::String output;
@@ -11805,7 +11960,7 @@ namespace
                     }
             }
 
-            if (telemetryFile.existsAsFile())
+            if ((router != nullptr || adoptedRouter) && telemetryFile.existsAsFile())
             {
                 auto text = telemetryFile.loadFileAsString();
                 if (text.length() > 65536)
@@ -11821,7 +11976,19 @@ namespace
                     }
             }
 
-            if (! router->isRunning())
+            if (adoptedRouter && countRouterProcesses() <= 0)
+            {
+                adoptedRouter = false;
+                engineLastError.clear();
+                resetEngineTelemetry();
+                meterStates.clear();
+                metersPanel.setRows ({});
+                startStop.setButtonText (L10n::tr ("Avvia"));
+                setStatus (L10n::tr ("Motore esterno terminato", "External engine ended"));
+                updateEngineStatusBar();
+                return;
+            }
+            if (router != nullptr && ! router->isRunning())
             {
                 joinRouterReader();
                 juce::String lateOutput;
@@ -12196,6 +12363,7 @@ namespace
         bool idleStopped = false;
         std::thread routerReader;
         std::atomic<bool> routerReaderStop { false };
+        bool adoptedRouter = false;
         juce::CriticalSection routerOutputLock;
         juce::String routerOutputBuffer;
         std::unique_ptr<juce::FileChooser> activeChooser;
@@ -12267,8 +12435,8 @@ namespace
             if (const auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
             {
                 const auto screen = display->userBounds.toNearestInt();
-                const int w = juce::jlimit (900, 1600, screen.getWidth() - 24);
-                const int h = juce::jlimit (520, 1000, screen.getHeight() - 56);
+                const int w = juce::jlimit (900, 1440, screen.getWidth() - 40);
+                const int h = juce::jlimit (520, 900, screen.getHeight() - 80);
                 setBounds (screen.withSizeKeepingCentre (w, h));
             }
             else
@@ -12368,6 +12536,7 @@ namespace
             {
                 menu.addItem (4001, L10n::tr ("Adatta canvas"));
                 menu.addItem (4002, "Mixer...");
+                menu.addItem (4006, L10n::tr ("Mixer in finestra...", "Mixer in window..."));
                 menu.addItem (4003, L10n::tr ("Salva layout..."));
                 menu.addItem (4004, L10n::tr ("Carica layout..."));
                 menu.addItem (4005, L10n::tr ("Ripristina pannelli"));

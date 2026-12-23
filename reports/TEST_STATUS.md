@@ -1140,3 +1140,7 @@ sessione Studio, perche' un flusso render in exclusive non e' catturabile dal lo
 
 | Release VAIO prodotto | PASS | Host | release router + `vaio-product-test.json` | f1f579b | 999.75/1039.75 Hz, amp 0.12445/0.12442, RMS 0.12448 | `reports/vbmatrix-engine/tests/vaio-product-test.json` | — |
 | Release VAIO fallback | PASS | Host | release router + `vaio-fallback-out-test.json` | f1f579b | 1000/1040 Hz, amp 0.2489/0.2488, RMS 0.1765 | `reports/vbmatrix-engine/tests/vaio-fallback-out-test.json` | — |
+
+| NL Mixer Quanti | PASS | Host | `--ui-selftest mixer-ui-selftest.json` | locale | source/destination count persistono; verdict PASS | `app/build/mixer-ui-selftest.json` | — |
+| UI engine tray adoption | PASS | Host | router esterno senza --control + UI `--profile` | locale | log `external router adopted`; stato In esecuzione | `reports/ui-live3.png` | — |
+| UI layout 0.6.0+ | PASS | Host | `--selftest`, `--layouttest`, `--mixertest` | locale | 102/103 (solo format restore ambiente); mixer layout PASS; layout roundtrip PASS | temp logs | restyling avanzato da fare |

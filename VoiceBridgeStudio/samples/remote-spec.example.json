@@ -1,0 +1,14 @@
+{
+  "inputBackend": "asio",
+  "inputDevice": "Universal Audio USB",
+  "firstChannel": 0,
+  "channelCount": 2,
+  "sendRender": "CABLE Input (VB-Audio Virtual Cable)",
+  "sendChannels": 2,
+  "returnMode": "direct",
+  "returnDevice": "",
+  "manualFormat": false,
+  "sampleRate": 48000,
+  "buffer": 256,
+  "engineMode": "safe"
+}

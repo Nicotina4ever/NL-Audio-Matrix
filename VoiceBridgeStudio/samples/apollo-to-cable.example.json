@@ -1,0 +1,88 @@
+{
+  "name": "VoiceBridge — Apollo 1/2 to CABLE",
+  "version": 3,
+  "asio": "Universal Audio USB",
+  "graphClock": "asio",
+  "graphSampleRate": 48000,
+  "graphBuffer": 256,
+  "engine": {
+    "bufferMode": "safe"
+  },
+  "devices": [
+    {
+      "id": "main",
+      "backend": "asio",
+      "driver": "Universal Audio USB",
+      "sampleRate": 0,
+      "buffer": 0,
+      "clockMaster": true,
+      "rateAuto": true
+    }
+  ],
+  "sources": [
+    {
+      "id": "src-1",
+      "name": "Apollo MIC/LINE/HIZ 1",
+      "type": "asio-in",
+      "deviceId": "main",
+      "channels": [
+        0
+      ],
+      "gainDb": 0,
+      "pan": 0,
+      "polarity": false,
+      "muted": false,
+      "enabled": true
+    },
+    {
+      "id": "src-2",
+      "name": "Apollo MIC/LINE 2",
+      "type": "asio-in",
+      "deviceId": "main",
+      "channels": [
+        1
+      ],
+      "gainDb": 0,
+      "pan": 0,
+      "polarity": false,
+      "muted": false,
+      "enabled": true
+    }
+  ],
+  "destinations": [
+    {
+      "id": "dst-1",
+      "name": "Invio CABLE",
+      "type": "render",
+      "endpoint": "CABLE Input (VB-Audio Virtual Cable)",
+      "channels": [
+        0,
+        1
+      ],
+      "gainDb": 0,
+      "muted": false,
+      "enabled": true,
+      "mixMinus": []
+    }
+  ],
+  "routes": [
+    {
+      "source": "src-1",
+      "destination": "dst-1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        0
+      ]
+    },
+    {
+      "source": "src-2",
+      "destination": "dst-1",
+      "gainDb": 0,
+      "enabled": true,
+      "channelMap": [
+        1
+      ]
+    }
+  ]
+}
