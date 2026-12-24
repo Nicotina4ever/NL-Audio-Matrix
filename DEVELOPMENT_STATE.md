@@ -7,7 +7,7 @@
 
 - Eliminati `app/build` (405 MB), `installer/build` (27 MB), output generati driver (`package`, `bin`, `test-certs`) e cartelle NVIDIA spurie.
 - Spostati in `da_eliminare/old_reports*` report/artefatti obsoleti non tracciati (~180 MB); mantenuti in `reports` documenti tracciati, `gui-tests-*` e screenshot essenziali.
-- VM di test (55 GB) spostata in `da_eliminare/vm` (integrità preservata; per riprendere i test driver spostarla in `vm/`). `da_eliminare/` è ignorata da git e può essere eliminata per liberare spazio.
+- VM di test (55 GB) **lasciata in `vm/`** (integrità preservata); `da_eliminare/` contiene solo report/log obsoleti (~180 MB) ed è ignorata da git; può essere eliminata per liberare spazio.
 - `git status` pulito; `RELEASE/` 0.6.7 intatta; collegamenti desktop invariati.
 
 ## Incremento 2026-12-23e — Dispositivi riempie lo spazio, campi avanzati leggibili (sostituzione 0.6.7)
