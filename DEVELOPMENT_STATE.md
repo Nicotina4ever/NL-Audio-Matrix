@@ -3,6 +3,13 @@
 **Updated:** 2026-12-21 (Europe/Rome)
 **Objective:** complete the audio engine, real Focusrite validation and professional GUI without false PASSes.
 
+## Pulizia 2026-12-24 — cartella progetto
+
+- Eliminati `app/build` (405 MB), `installer/build` (27 MB), output generati driver (`package`, `bin`, `test-certs`) e cartelle NVIDIA spurie.
+- Spostati in `da_eliminare/old_reports*` report/artefatti obsoleti non tracciati (~180 MB); mantenuti in `reports` documenti tracciati, `gui-tests-*` e screenshot essenziali.
+- VM di test (55 GB) spostata in `da_eliminare/vm` (integrità preservata; per riprendere i test driver spostarla in `vm/`). `da_eliminare/` è ignorata da git e può essere eliminata per liberare spazio.
+- `git status` pulito; `RELEASE/` 0.6.7 intatta; collegamenti desktop invariati.
+
 ## Incremento 2026-12-23e — Dispositivi riempie lo spazio, campi avanzati leggibili (sostituzione 0.6.7)
 
 - Colonna destra: Misuratori 100 px, Connessioni 120 px, Dispositivi occupa l'altezza residua; `rightContent` alta come la viewport.
